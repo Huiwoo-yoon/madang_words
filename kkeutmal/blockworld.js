@@ -2,6 +2,8 @@
 // 내 맵 올리기: 내 세계에 출발·도착 블록을 놓고 → 모험 모드로 직접 깨면 → 올릴 수 있다 (깰 수 없는 맵을 막으려고)
 // 모두의 맵: 하기는 공짜. 남의 맵을 처음 깨면 50 에메랄드, 만든 사람은 누가 처음 깰 때마다 10 (💎 받기)
 // 파쿠르 20단계: 레벨마다 순위 (실패 적은 순 → 시간 빠른 순). 모험 모드에는 체력·배고픔이 있어서 음식을 챙긴다
+// 🏆 트로피: 파쿠르 20·미로 10·방탈출 5 (마지막 단계)를 처음 깨면 하나씩 (모두 3개).
+//    점수 = 처음 깬 단계마다 (파쿠르 단계×10, 미로 단계×20, 방탈출 단계×50) + 트로피마다 1,000. 순위는 트로피 → 점수
 const BlockWorld = (() => {
   let lastCourse = null; // 다시 하기용: ['p'|'m'|'e', 레벨] 또는 ['u', 맵 번호]
   const fmt = (ms) => (ms / 1000).toFixed(1) + '초';
@@ -10,6 +12,18 @@ const BlockWorld = (() => {
   const MAX = () => ({ p: Maps.PARKOUR_LEVELS, m: Maps.MAZE_LEVELS, e: Escape.LEVELS.length });
   const KIND = { parkour: '🏃 파쿠르', maze: '🌀 미로', free: '🏞️ 자유' };
   const FOOD_PRICE = { apple: 10, bread: 20, steak: 40 };
+  const CUPS = { p: '🏃', m: '🌀', e: '🔐' };
+  const PTS = { p: 10, m: 20, e: 50 };
+  const cupCount = () => Object.keys(S.cups).length;
+  const worldScore = () => Object.keys(S.cleared).reduce((a, k) => a + (PTS[k[0]] || 0) * (+k.slice(1) || 0), 0) + cupCount() * 1000;
+  // 내 트로피·점수를 순위에 올린다 (바뀌었을 때만)
+  async function pushWorld() {
+    const score = worldScore(), sig = `${cupCount()}:${score}`;
+    if (S.wsent === sig) return;
+    await API.worldSubmit(cupCount(), { score, cups: Object.keys(S.cups) });
+    S.wsent = sig;
+    save();
+  }
   const fails = (n) => `💀 ${n}`;
   const record = (r) => `${fails(r.fails)} · ⏱ ${fmt(r.ms)}`;
   // 실패가 적은 기록이 더 좋고, 실패가 같으면 빠른 기록이 더 좋다
@@ -17,6 +31,8 @@ const BlockWorld = (() => {
   function ready() {
     S.food = S.food || { apple: 3, bread: 2 }; // 처음 오면 음식 선물
     S.pbest = S.pbest || {};
+    S.cups = S.cups || {};
+    Object.entries(MAX()).forEach(([k, n]) => { if (S.cleared[k + n]) S.cups[k] = true; }); // 예전에 이미 깬 마지막 단계도 트로피
     if (S.pkv !== 2) { // 파쿠르가 20단계 새 맵으로 바뀌어서, 예전 5단계 기록은 지운다
       Object.keys(S.cleared).filter((k) => k[0] === 'p').forEach((k) => { delete S.cleared[k]; delete S.times[k]; });
       S.pkv = 2;
@@ -28,6 +44,7 @@ const BlockWorld = (() => {
   function render() {
     ready();
     renderTop();
+    pushWorld().catch((e) => console.warn('블록 세상 순위 올리기 실패', e));
     const course = (kind, n, label) => Array.from({ length: n }, (_, i) => {
       const lv = i + 1, key = kind + lv;
       const locked = lv > 1 && !S.cleared[kind + (lv - 1)];
@@ -43,6 +60,12 @@ const BlockWorld = (() => {
     }).join('');
     const owned = Blocks.LIST.filter((b) => (S.inv[b.id] || 0) > 0);
     $('bwList').innerHTML = `
+      <div class="ag">
+        <div class="ag-head"><span class="ie">🏆</span><div><b>트로피와 점수</b><span>파쿠르 20단계 · 미로 10단계 · 방탈출 5단계를 처음 깨면 트로피를 하나씩 받아요. 단계를 처음 깰 때마다 점수도 올라요.</span></div></div>
+        <div class="bw-cups">${Object.entries(CUPS).map(([k, c]) => `<span class="${S.cups[k] ? 'on' : ''}">${S.cups[k] ? '🏆' : '⬜'} ${c} ${NAME[k]}</span>`).join('')}
+          <span class="score">⭐ 점수 ${worldScore().toLocaleString('ko-KR')}</span></div>
+        <p><button class="btn small" data-bw="world">🏆 블록 세상 순위 (트로피 → 점수)</button></p>
+      </div>
       <div class="ag">
         <div class="ag-head"><span class="ie">🏠</span><div><b>내 세계</b><span>모은 블록으로 마음대로 지어요. 출발·체크포인트·도착 블록은 공짜로 놓을 수 있어서, 나만의 파쿠르·미로를 만들 수 있어요.</span></div></div>
         <div class="bw-two">
@@ -201,10 +224,14 @@ const BlockWorld = (() => {
     const run = { fails: nFail, ms };
     const pb = kind === 'p' && better(run, S.pbest[key]);
     if (pb) S.pbest[key] = run;
+    const cup = lv === MAX()[kind] && !S.cups[kind]; // 마지막 단계를 처음 깼다 → 트로피
+    if (cup) { S.cups[kind] = true; setTimeout(() => Sfx.play('fanfare'), 700); }
     save();
+    pushWorld().catch((e) => console.warn('블록 세상 순위 올리기 실패', e));
     World3D.close(false);
     const head = `<div class="big">🏁</div><h2>${NAME[kind]} ${lv} ${kind === 'e' ? '탈출 성공!' : '도착!'}</h2>
       <p>${kind === 'p' ? `${fails(nFail)} 실패 · ` : ''}⏱ ${fmt(ms)}${(kind === 'p' ? pb : best) ? ' · 🏅 내 최고 기록!' : ''}</p>
+      ${cup ? `<p class="gain">${ICON.trophy} ${CUPS[kind]} ${NAME[kind]} 트로피를 받았어요!</p>` : ''}
       <p class="gain">${ICON.gem} +${won(reward)}</p>
       ${got.length ? `<p class="sub">받은 블록: ${got.map((b) => Blocks.icon(b)).join(' ')}</p>` : ''}`;
     const buttons = `<button class="btn primary" data-act="bw:again">다시 하기</button>
@@ -218,6 +245,23 @@ const BlockWorld = (() => {
       table = rankTable(await API.parkourRanking(lv));
     } catch (e) { table = `<p class="sub">순위를 올리지 못했어요: ${esc(e.message)}</p>`; }
     if (!$('overlay').classList.contains('hidden')) modal(head + table + buttons); // 그새 창을 닫았으면 다시 열지 않는다
+  }
+
+  // ----- 🏆 블록 세상 순위: 트로피 많은 순 → 점수 높은 순 -----
+  async function worldModal() {
+    const head = `<h2>🏆 블록 세상 순위</h2><p class="sub">트로피(🏃 파쿠르 · 🌀 미로 · 🔐 방탈출) 많은 순, 같으면 ⭐ 점수 높은 순</p>`;
+    const foot = '<button class="btn ghost" data-act="blocks">닫기</button>';
+    modal(head + '<p class="sub">불러오는 중…</p>' + foot);
+    let body;
+    try {
+      await pushWorld();
+      const rows = await API.worldRanking(), me = API.myId();
+      body = rows.length ? `<table class="bw-rank"><tr><th>#</th><th>이름</th><th>트로피</th><th>점수</th></tr>${rows.map((r, i) =>
+        `<tr class="${r.id === me ? 'me' : ''}"><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(r.nickname)}</td>
+          <td>🏆 ${r.trophies} ${(Array.isArray(r.cups) ? r.cups : []).filter((c) => CUPS[c]).map((c) => CUPS[c]).join('')}</td><td>⭐ ${(+r.score || 0).toLocaleString('ko-KR')}</td></tr>`).join('')}</table>`
+        : '<p class="sub">아직 아무도 없어요.</p>';
+    } catch (e) { body = `<p class="sub">순위를 불러오지 못했어요: ${esc(e.message)}</p>`; }
+    modal(head + body + foot);
   }
 
   // ----- 🏅 파쿠르 순위: 레벨마다 실패 적은 순 → 시간 빠른 순 -----
@@ -249,6 +293,7 @@ const BlockWorld = (() => {
     if (name === 'publishForm') return publishForm();
     if (name === 'publish') return publish();
     if (name.startsWith('rank:')) return rankModal(+name.slice(5));
+    if (name === 'world') return worldModal();
     if (name === 'next' && lastCourse) return openCourse(lastCourse[0], lastCourse[1] + 1);
     render();
   }

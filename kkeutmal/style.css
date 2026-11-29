@@ -277,3 +277,9 @@ img.blk { image-rendering: pixelated; width: 1.4em; height: 1.4em; vertical-alig
 .w3-code .digits { display: flex; gap: 8px; justify-content: center; }
 .w3-code .digits span { width: 36px; height: 44px; background: #0a2a12; color: #3aff7a; font-size: 28px; display: flex; align-items: center; justify-content: center; border: 2px solid #3aff7a; }
 .w3-code small { font-size: 12px; color: #ccc; }
+
+/* 🏆 블록 세상 트로피 */
+.bw-cups { display: flex; flex-wrap: wrap; gap: 6px; }
+.bw-cups span { background: #0005; border: 2px solid var(--ink); padding: 4px 8px; font-size: 14px; opacity: 0.6; }
+.bw-cups span.on, .bw-cups span.score { opacity: 1; }
+.bw-cups span.on { background: #6a5a10; }

@@ -29,6 +29,7 @@
 | `supabase/functions/dict-check/index.ts`, `dict.sql` | 온라인 국어사전 확인 함수와 찾은 단어 표 |
 | `maps.sql` | 🌍 모두의 맵: 올린 맵, 깬 기록, 보상 함수 |
 | `parkour.sql` | 🏃 파쿠르 20단계 레벨별 순위 (실패 횟수·시간) |
+| `world.sql` | 🏆 블록 세상 트로피·점수 순위 (뷰 하나) |
 
 ## 처음 한 번: 온라인 준비
 
@@ -39,7 +40,8 @@
    - 그 함수의 Details(설정)에서 **Verify JWT with legacy secret**(JWT 확인)을 끄고 Save. (게임의 공개 키로 부를 수 있게)
 3. 🌍 모두의 맵: SQL Editor에 `maps.sql`을 붙여 넣고 Run.
 4. 🏃 파쿠르 순위: SQL Editor에 `parkour.sql`을 붙여 넣고 Run.
-5. (Confirm email은 이미 꺼져 있어야 합니다. 타자연습·마당과 같은 설정)
+5. 🏆 블록 세상 순위: SQL Editor에 `world.sql`을 붙여 넣고 Run.
+6. (Confirm email은 이미 꺼져 있어야 합니다. 타자연습·마당과 같은 설정)
 
 ## 이 컴퓨터에서 해 보기
 

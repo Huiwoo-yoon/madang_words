@@ -161,6 +161,19 @@ var API = (() => {
         if (error) throw new Error(/bm_parkour/.test(error.message) ? '관리자가 Supabase에서 parkour.sql을 실행해야 해요.' : error.message);
         return data;
       },
+      // ----- 🏆 블록 세상 순위 (world.sql): bm_saves의 'blockworld' 줄에 트로피와 {score, cups}를 둔다 -----
+      async worldSubmit(trophies, data) {
+        const { data: row, error } = await sb.from('bm_saves').select('game').eq('user_id', uid).eq('game', 'blockworld').maybeSingle();
+        if (error) throw error;
+        if (!row) must(await sb.from('bm_saves').insert({ user_id: uid, game: 'blockworld' }));
+        must(await sb.from('bm_saves').update({ trophies, data }).eq('user_id', uid).eq('game', 'blockworld'));
+      },
+      async worldRanking() {
+        const { data, error } = await sb.from('bm_world_ranking').select('id, nickname, trophies, score, cups')
+          .order('trophies', { ascending: false }).order('score', { ascending: false }).limit(50);
+        if (error) throw new Error(/bm_world_ranking/.test(error.message) ? '관리자가 Supabase에서 world.sql을 실행해야 해요.' : error.message);
+        return data;
+      },
       // ----- 끝말잇기 국어사전 확인: Supabase 함수 dict-check (찾은 결과는 bm_dict 표에 쌓인다) -----
       async dictCheck(word) {
         try {
@@ -349,6 +362,13 @@ var API = (() => {
       const nick = (id) => (Object.values(db.users).find((u) => u.id === id) || {}).nickname;
       return Object.entries((db.parkour || {})[level] || {}).map(([id, r]) => ({ user_id: id, nickname: nick(id), ...r }))
         .sort((a, b) => a.fails - b.fails || a.ms - b.ms).slice(0, 10);
+    },
+    // 🏆 블록 세상 순위 (이 브라우저 안에서만)
+    async worldSubmit(trophies, data) { reload(); cur().saves.blockworld = { trophies, level: 1, data }; persist(); },
+    async worldRanking() {
+      reload();
+      return Object.values(db.users).filter((u) => u.saves.blockworld).map((u) => ({ id: u.id, nickname: u.nickname, trophies: u.saves.blockworld.trophies,
+        score: u.saves.blockworld.data.score || 0, cups: u.saves.blockworld.data.cups || [] })).sort((a, b) => b.trophies - a.trophies || b.score - a.score);
     },
     // 국어사전 확인: 이 컴퓨터의 server.js가 대신 찾아본다
     async dictCheck(word) {
