@@ -10,6 +10,7 @@
 //   food: 음식 가방 {apple, bread, steak} (먹으면 줄고, 맵에서 주우면 는다)
 //   mobs: [{type:'zombie'|'slime'|'skeleton', x, y, z}], items: [{type:'apple'|'bread'|'steak'|'key_red'…, x, y, z}]
 //   dark: 이 높이보다 아래로 내려가면 어두운 지하 (안개가 짙어진다)
+//   plateOnly: 발사기가 저절로 쏘지 않고, 가까운 압력판을 밟을 때만 쏜다 (미로 함정)
 //   방탈출: actions = { 'x,y,z': {type:'sign', text} | {type:'chest', give, text} | {type:'code', code, opens:[[x,y,z]…]} },
 //           puzzles = [{ levers:['x,y,z'…], want:[1,0,1…], opens:[[x,y,z]…] }]  (레버를 want대로 맞추면 opens 블록이 사라진다)
 //           잠긴 문(lock_red…)은 같은 색 열쇠로, 금 간 벽은 왼쪽 클릭으로 연다
@@ -50,6 +51,7 @@ const World3D = (() => {
     hp: MAX_HP, food: MAX_FOOD, exhaust: 0, fallTop: 0, safeUntil: 0, burn: 0, burnTick: 0, regenT: 0, starveT: 0, eatT: 0, hungryWarn: 0 };
   let respawn = null;
   let mobs = [], arrows = [], items = [], dispensers = [];
+  let plates = {}, trapSaid = false; // 압력판마다 다시 쏠 수 있는 시각, 함정 알림을 했는지
   let keyBag = new Set(), codeMode = null, dark = false, lastHint = '', signTimer = null; // 방탈출: 가진 열쇠, 번호 넣는 중
   const keys = {};
   let stepDist = 0; // 발소리: 이만큼 걸을 때마다 한 번
@@ -70,7 +72,7 @@ const World3D = (() => {
     const v = get(x, y, z);
     if (!v) return false;
     const b = Blocks.BY_NUM[v];
-    if (b.liquid || b.climb) return false;
+    if (b.liquid || b.climb || b.trap) return false; // 가짜 바닥(함정)은 빠진다
     if (b.ghost) return ghostOn(b.ghost);
     return true;
   }
@@ -292,6 +294,7 @@ const World3D = (() => {
     hud.fails.textContent = o.timer ? `💀 실패 ${fails}` : '';
   }
   function restore() {
+    trapSaid = false;
     Object.assign(P, { hp: MAX_HP, food: MAX_FOOD, exhaust: 0, burn: 0, regenT: 0, starveT: 0, kx: 0, kz: 0, safeUntil: clock + 1 });
     hud.fire.classList.add('hidden');
     drawStats();
@@ -396,6 +399,8 @@ const World3D = (() => {
     }
     // 발밑 블록: 체크포인트·도착
     const under = blockAt(P.x, P.y - 0.05, P.z);
+    if (under && under.trap && !P.ground && !trapSaid && survival()) { trapSaid = true; toast('🕳️ 앗! 가짜 바닥 함정이다!'); Sfx.play('fall'); }
+    if (under && P.ground && under.id === 'plate') pressPlate(Math.floor(P.x), Math.floor(P.y - 0.05), Math.floor(P.z));
     if (under && P.ground) {
       if (under.id === 'check') {
         const c = [Math.floor(P.x) + 0.5, Math.floor(P.y), Math.floor(P.z) + 0.5];
@@ -424,14 +429,13 @@ const World3D = (() => {
   // ----- 몹·화살·발사기·음식 -----
   function world(dt) {
     for (let k = 1; k <= 2; k++) ghostMat[k].opacity = ghostAlpha(k);
-    dispensers.forEach((d) => {
+    if (!o.plateOnly) dispensers.forEach((d) => {
       const dx = P.x - d.x, dy = P.y + 1.2 - d.y, dz = P.z - d.z;
       if (dx * dx + dy * dy + dz * dz > 13 * 13 || P.hp <= 0) return;
       d.t -= dt;
       if (d.t > 0) return;
       d.t = o.fireEvery || 2.6;
-      const l = Math.hypot(dx, dy, dz) || 1;
-      shoot(d.x + (dx / l) * 0.75, d.y + (dy / l) * 0.75, d.z + (dz / l) * 0.75);
+      fire(d);
     });
     mobs.forEach((m) => updateMob(m, dt));
     mobs = mobs.filter((m) => m.alive);
@@ -449,6 +453,20 @@ const World3D = (() => {
         drawStats();
       }
     });
+  }
+
+  // 발사기 하나가 나를 향해 쏜다
+  function fire(d) {
+    const dx = P.x - d.x, dy = P.y + 1.2 - d.y, dz = P.z - d.z, l = Math.hypot(dx, dy, dz) || 1;
+    shoot(d.x + (dx / l) * 0.75, d.y + (dy / l) * 0.75, d.z + (dz / l) * 0.75);
+  }
+  // 압력판을 밟으면: 딸깍 소리와 함께 가까운(3칸 안) 발사기가 쏜다. 같은 판은 1.5초 뒤에 다시
+  function pressPlate(x, y, z) {
+    const k = `${x},${y},${z}`;
+    if (!survival() || (plates[k] || 0) > clock) return;
+    plates[k] = clock + 1.5;
+    Sfx.play('click');
+    dispensers.filter((d) => Math.hypot(d.x - x - 0.5, d.z - z - 0.5) < 3 && Math.abs(d.y - y) < 4).forEach(fire);
   }
 
   // 몹 모양: 상자 몇 개로 (앞쪽이 +z)
@@ -650,6 +668,7 @@ const World3D = (() => {
     if (b.id === 'codelock' && act) return '🔢 오른쪽 클릭: 번호 넣기';
     if (b.id === 'cracked') return '⛏️ 금 간 벽! 왼쪽 클릭으로 부숴요';
     if (b.id === 'gate') return '철창 — 레버나 번호 자물쇠로 열려요';
+    if (b.id === 'plate') return '⚠️ 압력판! 밟으면 화살이 날아와요 (뛰어넘기)';
     if (b.climb) return '🪜 W·스페이스 오르기 · 시프트 내려가기';
     return '';
   }
@@ -891,6 +910,7 @@ const World3D = (() => {
     respawn = o.spawn;
     spawnAt(o.spawn);
     keyBag = new Set();
+    plates = {};
     codeMode = null;
     dark = false;
     lastHint = '';

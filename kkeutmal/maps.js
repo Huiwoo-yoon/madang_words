@@ -4,7 +4,7 @@ const Maps = (() => {
   const N = (id) => Blocks.BY_ID[id].num;
   function blank(W, H, D) {
     const data = new Uint8Array(W * H * D);
-    const set = (x, y, z, id) => { if (x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < D) data[x + W * (z + D * y)] = N(id); };
+    const set = (x, y, z, id) => { if (x >= 0 && y >= 0 && z >= 0 && x < W && y < H && z < D) data[x + W * (z + D * y)] = id ? N(id) : 0; };
     return { data, set };
   }
 
@@ -182,16 +182,20 @@ const Maps = (() => {
     const r = rooms[Math.floor(Math.random() * Math.max(1, Math.floor(rooms.length / 4)))];
     return { cell: [r[0], r[1]], rooms };
   }
+  // 함정 (2단계부터): 🟫 압력판 = 옆 벽 발사기가 화살 · 🕳️ 가짜 바닥(4단계부터, 맨 아래층) = 밑은 용암 구덩이
+  //   · 👻 사라지는 바닥(6단계부터, 맨 아래층) = 고스트 블록 밑 용암 구덩이. 모두 곧은 복도에만 놓아서 뛰어넘을 수 있다
+  const BASE = 3; // 맨 아래층 바닥 높이 (밑에 구덩이 자리)
   function maze(lv) {
     const floors = lv >= 9 ? 3 : lv >= 6 ? 2 : 1;
     const n = floors > 1 ? 6 + (lv - 6) * 2 : 4 + lv * 2; // 방 개수 (가로·세로)
-    const S = 2 * n + 1, H = floors * 4 + 3;              // 블록 칸 수, 층마다 4칸 높이
-    const top = (floors - 1) * 4;                          // 땅 위 층 바닥 높이
+    const S = 2 * n + 1, H = BASE + floors * 4 + 3;       // 블록 칸 수, 층마다 4칸 높이
+    const top = BASE + (floors - 1) * 4;                   // 땅 위 층 바닥 높이
     const wall = lv >= 4 ? 'stone' : 'leaves';
     const m = blank(S, H, S), mobs = [], items = [];
-    let from = [1, 1], topOpen;
+    for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) for (let y = 0; y < BASE; y++) m.set(x, y, z, 'stone'); // 맨 아래 땅
+    let from = [1, 1], topOpen, ghostK = 1;
     for (let f = 0; f < floors; f++) {
-      const yb = top - f * 4, open = carve(n), under = f > 0;
+      const yb = top - f * 4, open = carve(n), under = f > 0, bottom = f === floors - 1;
       if (!under) topOpen = open;
       for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) {
         m.set(x, yb, z, under ? 'stone' : 'grass');
@@ -199,17 +203,50 @@ const Maps = (() => {
       }
       const { cell, rooms } = farRoom(open, from);
       if (floors === 1) cell[0] = cell[1] = S - 2; // 한 층 미로는 예전처럼 맨 끝 구석이 도착
-      if (f === floors - 1) m.set(cell[0], yb, cell[1], 'goal');
+      if (bottom) m.set(cell[0], yb, cell[1], 'goal');
       else for (let y = yb - 3; y <= yb + 1; y++) m.set(cell[0], y, cell[1], 'ladder'); // 사다리 구멍: 이 층 바닥을 뚫고 아래층까지
+      if (under) m.set(from[0], yb, from[1], 'check'); // 사다리 밑 = 체크포인트
+      const used = [from, cell];
       if (under) { // 지하실: 사과 두 개, 8단계부터 좀비
         const spots = rooms.filter((r) => r[2] >= 6).sort(() => Math.random() - 0.5);
-        spots.slice(0, 2).forEach(([x, z]) => items.push({ type: 'apple', x: x + 0.5, y: yb + 1, z: z + 0.5 }));
-        if (lv >= 8) spots.slice(2, lv >= 10 ? 4 : 3).forEach(([x, z]) => mobs.push({ type: 'zombie', x: x + 0.5, y: yb + 1, z: z + 0.5 }));
+        spots.slice(0, 2).forEach(([x, z]) => { used.push([x, z]); items.push({ type: 'apple', x: x + 0.5, y: yb + 1, z: z + 0.5 }); });
+        if (lv >= 8) spots.slice(2, lv >= 10 ? 4 : 3).forEach(([x, z]) => { used.push([x, z]); mobs.push({ type: 'zombie', x: x + 0.5, y: yb + 1, z: z + 0.5 }); });
+      }
+      // 함정 자리: 양옆이 벽인 곧은 복도 칸, 출발·사다리·도착·다른 함정에서 떨어진 곳
+      if (lv >= 2) {
+        const O = (x, z) => x >= 0 && z >= 0 && x < S && z < S && open[x][z];
+        const spots = [];
+        for (let x = 1; x < S - 1; x++) for (let z = 1; z < S - 1; z++) {
+          if (!open[x][z]) continue;
+          const alongX = O(x - 1, z) && O(x + 1, z) && !O(x, z - 1) && !O(x, z + 1);
+          const alongZ = O(x, z - 1) && O(x, z + 1) && !O(x - 1, z) && !O(x + 1, z);
+          if (alongX || alongZ) spots.push([x, z, alongX]);
+        }
+        spots.sort(() => Math.random() - 0.5);
+        const count = Math.round(n * (0.3 + lv * 0.05) * (bottom ? 1 : 0.5)); // 위층은 압력판만이라 반만
+        const kinds = ['plate'].concat(bottom && lv >= 4 ? ['pit'] : [], bottom && lv >= 6 ? ['ghost'] : []);
+        let made = 0;
+        for (const [x, z, alongX] of spots) {
+          if (made >= count) break;
+          if (used.some(([a, b]) => Math.abs(a - x) + Math.abs(b - z) < 3)) continue;
+          used.push([x, z]);
+          made++;
+          const kind = kinds[made % kinds.length];
+          if (kind === 'plate') {
+            m.set(x, yb, z, 'plate');
+            if (alongX) m.set(x, yb + 2, z + (made % 2 ? 1 : -1), 'dispenser'); else m.set(x + (made % 2 ? 1 : -1), yb + 2, z, 'dispenser');
+          } else { // 구덩이: 바닥 밑 한 칸은 비우고, 그 밑은 용암
+            m.set(x, yb, z, kind === 'pit' ? (under ? 'fakestone' : 'fakegrass') : ghostK === 1 ? 'ghost1' : 'ghost2');
+            if (kind === 'ghost') ghostK = 3 - ghostK;
+            m.set(x, yb - 1, z, null);
+            m.set(x, yb - 2, z, 'lava');
+          }
+        }
       }
       from = cell;
     }
     const yaw = topOpen[2][1] ? -Math.PI / 2 : Math.PI; // 처음에 열린 길 쪽을 바라보게
-    return { size: [S, H, S], data: m.data, spawn: [1.5, top + 1, 1.5], yaw, sky: '#a8d8ff', timer: true,
+    return { size: [S, H, S], data: m.data, spawn: [1.5, top + 1, 1.5], yaw, sky: '#a8d8ff', timer: true, plateOnly: true,
       dark: floors > 1 ? top + 0.5 : undefined, mobs, items };
   }
 

@@ -116,6 +116,15 @@ const Blocks = (() => {
       return crack ? '#2a2a2a' : STONE; } },
     { id: 'bookshelf', name: '책장', tier: -1, paint: (x, y) => (y === 0 || y === 15 || y === 7 || y === 8 ? '#6e5230'
       : ['#b03030', '#3050b0', '#30a040', '#c0a030', '#8040a0'][Math.floor(x / 2 + (y > 7 ? 2 : 0)) % 5]), top: (x, y) => (y % 4 === 3 ? '#6e5230' : ['#a8864f', '#9c7b47']) },
+    // ----- 미로 함정 (맵 전용) -----
+    // 가짜 바닥: 진짜 바닥처럼 보이지만 밟으면 빠진다. 잘 보면 가는 금이 있다
+    { id: 'fakegrass', name: '가짜 잔디', tier: -1, trap: true, paint: () => DIRT,
+      top: (x, y) => ((Math.abs(x - y) <= 0.5 || Math.abs(x + y - 15) <= 0.5 || x - y === 1 || x + y === 16) && x > 1 && x < 14 ? '#2a4a12' : GRASS) },
+    { id: 'fakestone', name: '가짜 돌 바닥', tier: -1, trap: true, paint: () => STONE,
+      top: (x, y) => ((x === y || x + y === 15 || x - y === 1 || x + y === 16) && x > 1 && x < 14 ? '#2a2a2a' : STONE) },
+    // 압력판: 밟으면 옆 벽의 발사기가 화살을 쏜다
+    { id: 'plate', name: '압력판', tier: -1, paint: () => STONE,
+      top: (x, y) => (x >= 3 && x <= 12 && y >= 3 && y <= 12 ? (x === 3 || y === 3 ? '#b8b8b8' : x === 12 || y === 12 ? '#5a5a5a' : ['#9a9a9a', '#a4a4a4']) : STONE) },
   ];
   const PRICE = { 1: 20, 2: 40, 3: 80, 4: 200, 0: 150 };
 

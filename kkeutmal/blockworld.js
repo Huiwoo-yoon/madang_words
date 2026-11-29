@@ -63,7 +63,8 @@ const BlockWorld = (() => {
       </div>
       <div class="ag">
         <div class="ag-head"><span class="ie">🌀</span><div><b>미로</b><span>벽 사이 길을 찾아 초록 도착 블록을 밟아요. 할 때마다 길이 바뀌어요.
-          6단계부터는 어두운 🪜 지하실 층이 있어요 (9단계부터 지하 2층). 사다리 구멍을 찾아 내려가요!</span></div></div>
+          6단계부터는 어두운 🪜 지하실 층이 있어요 (9단계부터 지하 2층). 사다리 구멍을 찾아 내려가요!
+          ⚠️ 함정 조심: 🟫 압력판(2단계~, 밟으면 화살) · 🕳️ 금 간 가짜 바닥(4단계~, 밑은 용암) · 👻 사라지는 바닥(6단계~). 뛰어넘어 피해요!</span></div></div>
         <div class="ag-levels five">${course('m', Maps.MAZE_LEVELS, '미로')}</div>
       </div>
       <div class="ag">
