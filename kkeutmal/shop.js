@@ -25,6 +25,10 @@ const upgradeCost = (u, n) => u.base * (n + 1) * (n + 1); // n단계 → n+1단�
 // ⛏️ 광부 알바: 고용하면 1초마다 에메랄드를 캐 온다. 레벨 = 1초에 캐는 양 (최대 10)
 const ALBA_MAX = 10;
 const albaCost = (n) => 500 * (n + 1) * (n + 1); // 고용 500, 2단계 2,000 …
+// 👷 알바 인원: 같은 레벨의 광부를 더 고용한다 (최대 5명). 1초에 버는 양 = 레벨 × 인원
+const CREW_MAX = 5;
+const crewCost = (k) => 10000 * k * k; // 지금 k명 → 한 명 더: 2명째 10,000, 3명째 40,000, 4명째 90,000, 5명째 160,000
+const albaIncome = () => S.alba * (S.crew || 1);
 
 // 🧑 캐릭터: 하나를 골라 함께 싸운다. 저마다 능력이 있다 (id는 저장 기록 때문에 그대로 둔다)
 const hero = (hat, eye = '#3a5ad0') => Pix.img('hero', { h: hat, a: '#e0a878', w: '#ffffff', e: eye, x: '#c08060', m: '#8a4a3a' });

@@ -105,7 +105,7 @@ function loadState(p) {
   P = p;
   P.data = P.data || {};
   const first = !P.data.kk;
-  S = Object.assign({ trophies: 0, level: 1, best: 1, inMatch: false, alba: 0, chars: ['me'], char: 'me' }, P.data.kk || {});
+  S = Object.assign({ trophies: 0, level: 1, best: 1, inMatch: false, alba: 0, crew: 1, chars: ['me'], char: 'me' }, P.data.kk || {});
   S.money = P.points + (first ? START_MONEY : 0);
   S.inv = P.data.inv || {};
   if (first) for (const [id, n] of Object.entries({ grass: 20, dirt: 20, log: 10, planks: 10, glass: 4 })) S.inv[id] = (S.inv[id] || 0) + n; // 처음 선물
@@ -160,7 +160,7 @@ function renderTop() {
   $('money').innerHTML = ICON.gem + ' ' + S.money.toLocaleString('ko-KR');
   $('trophy').innerHTML = ICON.trophy + ' ' + S.trophies;
   $('albaChip').classList.toggle('hidden', !S.alba);
-  $('albaChip').innerHTML = `${ICON.miner} +${S.alba}/초`;
+  $('albaChip').innerHTML = `${ICON.miner}${S.crew > 1 ? `×${S.crew}` : ''} +${albaIncome()}/초`;
 }
 // 5레벨마다 바뀌는 배경
 let bgShown = null;
@@ -448,11 +448,16 @@ function renderShop() {
       return shopItem(u.emoji, u.name, desc, maxed ? '최대' : won(upgradeCost(u, n)), 'up:' + u.id, maxed);
     }).join('');
   } else if (shopTab === 'alba') {
-    const n = S.alba, maxed = n >= ALBA_MAX;
+    const n = S.alba, maxed = n >= ALBA_MAX, k = S.crew;
     const desc = n
-      ? `레벨 ${n} · 1초에 ${won(n)}씩 벌어 와요 (게임이 켜져 있는 동안).${maxed ? '' : ` 다음 레벨: 1초에 ${won(n + 1)}`}`
+      ? `레벨 ${n} · 한 명이 1초에 ${won(n)}씩 캐요 (게임이 켜져 있는 동안). 지금 ${k}명 → 1초에 ${won(albaIncome())}.${maxed ? '' : ` 다음 레벨: 1초에 ${won((n + 1) * k)}`}`
       : '고용하면 게임이 켜져 있는 동안 1초에 에메랄드 1개씩 캐 와요. 레벨을 올리면 더 많이 캐요.';
     html = shopItem(ICON.miner, n ? '광부 알바' : '광부 알바 고용', desc, maxed ? '최대' : won(albaCost(n)), 'alba', maxed);
+    if (n) { // 알바를 고용한 뒤에는 인원을 늘릴 수 있다
+      const full = k >= CREW_MAX;
+      const crewDesc = `${k}/${CREW_MAX}명 · 모두 레벨 ${n}로 같이 캐요.${full ? '' : ` 한 명 더 → 1초에 ${won(n * (k + 1))}`}`;
+      html += shopItem(ICON.miner, '알바 한 명 더 고용', crewDesc, full ? '최대' : won(crewCost(k)), 'crew', full);
+    }
   } else if (shopTab === 'block') {
     html = Blocks.LIST.filter((b) => b.tier >= 0).map((b) => `<div class="item"><div class="ie">${Blocks.icon(b)}</div>
       <div class="it"><b>${b.name}</b><span>가진 것 ${S.inv[b.id] || 0}개 · 1개 ${won(b.price)}</span></div>
@@ -480,6 +485,9 @@ function onBuy(act) {
     buy(upgradeCost(u, S.up[id]), () => S.up[id]++, `${u.emoji} ${u.name} ${S.up[id] + 1}단계!`);
   } else if (kind === 'alba') {
     buy(albaCost(S.alba), () => S.alba++, S.alba ? `${ICON.miner} 알바 레벨 ${S.alba + 1}!` : `${ICON.miner} 광부 알바를 고용했어요!`);
+  } else if (kind === 'crew') {
+    if (S.crew >= CREW_MAX) return;
+    buy(crewCost(S.crew), () => S.crew++, `${ICON.miner} 알바가 ${S.crew + 1}명이 됐어요!`);
   } else if (kind === 'char') {
     const c = CHARACTERS.find((x) => x.id === id);
     if (S.chars.includes(id)) { S.char = id; save(); renderShop(); $('shopMsg').innerHTML = `${c.emoji} ${c.name}와(과) 함께해요!`; Sfx.play(c.voice); return; }
@@ -491,7 +499,7 @@ function onBuy(act) {
 // ===== 알바: 1초마다 돈 벌기 =====
 setInterval(() => {
   if (!S || !S.alba) return;
-  S.money += S.alba;
+  S.money += albaIncome();
   save();
   renderTop();
 }, 1000);
