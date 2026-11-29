@@ -1,11 +1,13 @@
-// ===== 🧱 블록 세상 화면: 내 세계(건축/모험), 🌍 모두의 맵, 파쿠르, 미로, 내 블록 =====
+// ===== 🧱 블록 세상 화면: 내 세계(건축/모험), 🌍 모두의 맵, 파쿠르, 미로, 방탈출, 내 블록 =====
 // 내 맵 올리기: 내 세계에 출발·도착 블록을 놓고 → 모험 모드로 직접 깨면 → 올릴 수 있다 (깰 수 없는 맵을 막으려고)
 // 모두의 맵: 하기는 공짜. 남의 맵을 처음 깨면 50 에메랄드, 만든 사람은 누가 처음 깰 때마다 10 (💎 받기)
 // 파쿠르 20단계: 레벨마다 순위 (실패 적은 순 → 시간 빠른 순). 모험 모드에는 체력·배고픔이 있어서 음식을 챙긴다
 const BlockWorld = (() => {
-  let lastCourse = null; // 다시 하기용: ['p'|'m', 레벨] 또는 ['u', 맵 번호]
+  let lastCourse = null; // 다시 하기용: ['p'|'m'|'e', 레벨] 또는 ['u', 맵 번호]
   const fmt = (ms) => (ms / 1000).toFixed(1) + '초';
   const courseReward = (lv, first) => (first ? 500 * lv : 50 * lv);
+  const NAME = { p: '파쿠르', m: '미로', e: '방탈출' };
+  const MAX = () => ({ p: Maps.PARKOUR_LEVELS, m: Maps.MAZE_LEVELS, e: Escape.LEVELS.length });
   const KIND = { parkour: '🏃 파쿠르', maze: '🌀 미로', free: '🏞️ 자유' };
   const FOOD_PRICE = { apple: 10, bread: 20, steak: 40 };
   const fails = (n) => `💀 ${n}`;
@@ -30,7 +32,7 @@ const BlockWorld = (() => {
       const lv = i + 1, key = kind + lv;
       const locked = lv > 1 && !S.cleared[kind + (lv - 1)];
       const done = S.cleared[key];
-      const info = kind === 'p' && Maps.parkourInfo(lv);
+      const info = kind === 'p' ? Maps.parkourInfo(lv) : kind === 'e' ? { theme: Escape.LEVELS[i], feats: [[Escape.LEVELS[i].name, Escape.LEVELS[i].desc]] } : null;
       const best = kind === 'p' && S.pbest[key];
       return `<button class="lvbtn" data-course="${kind}" data-lv="${lv}" ${locked ? 'disabled' : ''}>
         <b>${locked ? '🔒' : done ? '✔' : ''} ${info ? info.theme.icon : ''}${label} ${lv}</b>
@@ -60,8 +62,14 @@ const BlockWorld = (() => {
         <p><button class="btn small" data-bw="rank:1">🏅 파쿠르 순위 (레벨마다 · 실패 적은 순 → 빠른 순)</button></p>
       </div>
       <div class="ag">
-        <div class="ag-head"><span class="ie">🌀</span><div><b>미로</b><span>벽 사이 길을 찾아 초록 도착 블록을 밟아요. 할 때마다 길이 바뀌어요.</span></div></div>
+        <div class="ag-head"><span class="ie">🌀</span><div><b>미로</b><span>벽 사이 길을 찾아 초록 도착 블록을 밟아요. 할 때마다 길이 바뀌어요.
+          6단계부터는 어두운 🪜 지하실 층이 있어요 (9단계부터 지하 2층). 사다리 구멍을 찾아 내려가요!</span></div></div>
         <div class="ag-levels five">${course('m', Maps.MAZE_LEVELS, '미로')}</div>
+      </div>
+      <div class="ag">
+        <div class="ag-head"><span class="ie">🔐</span><div><b>방탈출</b><span>잠긴 방을 하나씩 풀고 나가요! 📦 상자를 열고, 🔑 같은 색 열쇠로 문을 열고, 🕹️ 레버를 맞추고,
+          📜 표지판 힌트로 🔢 번호 자물쇠를 풀어요. ⛏️ 금 간 벽은 부술 수 있어요. 오른쪽 클릭 = 열기·읽기·당기기.</span></div></div>
+        <div class="ag-levels five">${course('e', Escape.LEVELS.length, '')}</div>
       </div>
       <div class="ag">
         <div class="ag-head"><span class="ie">🍖</span><div><b>음식 가게</b><span>모험 모드에서는 배고픔이 있어요. 배가 부르면 하트가 차고, 배고픔이 바닥나면 하트가 줄고 달릴 수 없어요. E나 오른쪽 클릭으로 먹어요.</span></div></div>
@@ -171,9 +179,11 @@ const BlockWorld = (() => {
   // ----- 기본 파쿠르·미로 -----
   function openCourse(kind, lv) {
     lastCourse = [kind, lv];
-    const m = kind === 'p' ? Maps.parkour(lv) : Maps.maze(lv);
+    const m = kind === 'p' ? Maps.parkour(lv) : kind === 'e' ? Escape.build(lv) : Maps.maze(lv);
+    const title = kind === 'p' ? `🏃 파쿠르 ${lv} ${Maps.parkourInfo(lv).theme.name}`
+      : kind === 'e' ? `🔐 방탈출 ${lv} ${Escape.LEVELS[lv - 1].icon} ${Escape.LEVELS[lv - 1].name}` : `🌀 미로 ${lv}${lv >= 6 ? ' (지하실)' : ''}`;
     World3D.open({
-      ...m, title: `${kind === 'p' ? `🏃 파쿠르 ${lv} ${Maps.parkourInfo(lv).theme.name}` : `🌀 미로 ${lv}`}`, mode: 'adventure', canSwitch: false, inv: S.inv, food: S.food,
+      ...m, title, mode: 'adventure', canSwitch: false, inv: S.inv, food: S.food,
       onGoal: (ms, f) => finish(kind, lv, ms, f),
       onExit: exited,
     });
@@ -192,12 +202,12 @@ const BlockWorld = (() => {
     if (pb) S.pbest[key] = run;
     save();
     World3D.close(false);
-    const head = `<div class="big">🏁</div><h2>${kind === 'p' ? '파쿠르' : '미로'} ${lv} 도착!</h2>
+    const head = `<div class="big">🏁</div><h2>${NAME[kind]} ${lv} ${kind === 'e' ? '탈출 성공!' : '도착!'}</h2>
       <p>${kind === 'p' ? `${fails(nFail)} 실패 · ` : ''}⏱ ${fmt(ms)}${(kind === 'p' ? pb : best) ? ' · 🏅 내 최고 기록!' : ''}</p>
       <p class="gain">${ICON.gem} +${won(reward)}</p>
       ${got.length ? `<p class="sub">받은 블록: ${got.map((b) => Blocks.icon(b)).join(' ')}</p>` : ''}`;
     const buttons = `<button class="btn primary" data-act="bw:again">다시 하기</button>
-      ${kind === 'p' && lv < Maps.PARKOUR_LEVELS ? `<button class="btn" data-act="bw:next">다음 레벨 ▶</button>` : ''}
+      ${lv < MAX()[kind] ? `<button class="btn" data-act="bw:next">다음 레벨 ▶</button>` : ''}
       <button class="btn ghost" data-act="blocks">블록 세상</button>`;
     if (kind !== 'p') return modal(head + buttons);
     modal(head + '<p class="sub">순위 올리는 중…</p>' + buttons);

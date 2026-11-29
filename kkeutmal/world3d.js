@@ -8,7 +8,11 @@
 //                         onSave, onGoal(ms, fails), onExit })
 //   tools: 내 세계처럼 맵 도구(출발·체크포인트·도착 블록)를 공짜로 놓을 수 있는지
 //   food: 음식 가방 {apple, bread, steak} (먹으면 줄고, 맵에서 주우면 는다)
-//   mobs: [{type:'zombie'|'slime'|'skeleton', x, y, z}], items: [{type:'apple'|'bread'|'steak', x, y, z}]
+//   mobs: [{type:'zombie'|'slime'|'skeleton', x, y, z}], items: [{type:'apple'|'bread'|'steak'|'key_red'…, x, y, z}]
+//   dark: 이 높이보다 아래로 내려가면 어두운 지하 (안개가 짙어진다)
+//   방탈출: actions = { 'x,y,z': {type:'sign', text} | {type:'chest', give, text} | {type:'code', code, opens:[[x,y,z]…]} },
+//           puzzles = [{ levers:['x,y,z'…], want:[1,0,1…], opens:[[x,y,z]…] }]  (레버를 want대로 맞추면 opens 블록이 사라진다)
+//           잠긴 문(lock_red…)은 같은 색 열쇠로, 금 간 벽은 왼쪽 클릭으로 연다
 const World3D = (() => {
   const GRAVITY = 28, JUMP = 9, WALK = 4.3, RUN = 6, FLY = 9, REACH = 6, HIT_REACH = 3.5;
   const HALF = 0.3, HEIGHT = 1.8, EYE = 1.6;
@@ -23,6 +27,7 @@ const World3D = (() => {
     slime: { name: '슬라임', hp: 8, half: 0.45, h: 0.9, dmg: 2, push: 4, voice: 'slime' },
     skeleton: { name: '해골', hp: 8, half: 0.3, h: 1.9, dmg: 0, voice: 'skeleton', shoot: 2.6 },
   };
+  const KEYS = { red: ['빨간', '🟥', '#e03030'], blue: ['파란', '🟦', '#3a6ae8'], yellow: ['노란', '🟨', '#f0c020'] };
   const DEATH = { fall: '쿵! 너무 높은 데서 떨어졌어요', lava: '🔥 용암에 빠졌어요', fire: '🔥 불에 탔어요', cactus: '🌵 선인장에 찔렸어요',
     arrow: '🏹 화살에 맞았어요', zombie: '🧟 좀비에게 당했어요', slime: '🟢 슬라임에게 당했어요', starve: '배가 고파요', void: '아래로 떨어졌어요' };
 
@@ -45,6 +50,7 @@ const World3D = (() => {
     hp: MAX_HP, food: MAX_FOOD, exhaust: 0, fallTop: 0, safeUntil: 0, burn: 0, burnTick: 0, regenT: 0, starveT: 0, eatT: 0, hungryWarn: 0 };
   let respawn = null;
   let mobs = [], arrows = [], items = [], dispensers = [];
+  let keyBag = new Set(), codeMode = null, dark = false, lastHint = '', signTimer = null; // 방탈출: 가진 열쇠, 번호 넣는 중
   const keys = {};
   let stepDist = 0; // 발소리: 이만큼 걸을 때마다 한 번
   // 블록 재질 → 소리 색 (sfx.js)
@@ -64,7 +70,7 @@ const World3D = (() => {
     const v = get(x, y, z);
     if (!v) return false;
     const b = Blocks.BY_NUM[v];
-    if (b.liquid) return false;
+    if (b.liquid || b.climb) return false;
     if (b.ghost) return ghostOn(b.ghost);
     return true;
   }
@@ -100,7 +106,8 @@ const World3D = (() => {
     hud.hearts.classList.toggle('low', P.hp <= 6);
     hud.foodRow.innerHTML = iconRow(P.food, ICONS.meat, ICONS.meatE);
     const bag = Object.entries(FOODS).map(([k, f]) => `${f.icon}${o.food[k] || 0}`).join(' ');
-    hud.bag.textContent = `${bag} · E 먹기`;
+    const keyText = keyBag.size ? ' · 🔑' + [...keyBag].map((c) => KEYS[c][1]).join('') : '';
+    hud.bag.textContent = `${bag} · E 먹기${keyText}`;
   }
 
   function setup() {
@@ -108,6 +115,7 @@ const World3D = (() => {
     hud = {
       mode: $('w3Mode'), msg: $('w3Msg'), time: $('w3Time'), fails: $('w3Fails'), bar: $('w3Hotbar'), pause: $('w3Pause'), help: $('w3Help'),
       stats: $('w3Stats'), hearts: $('w3Hearts'), foodRow: $('w3Food'), bag: $('w3Bag'), hurt: $('w3Hurt'), fire: $('w3Fire'),
+      hint: $('w3Hint'), sign: $('w3Sign'), code: $('w3Code'),
     };
     renderer = new THREE.WebGLRenderer({ canvas: $('w3Canvas'), antialias: false });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
@@ -132,6 +140,7 @@ const World3D = (() => {
     window.addEventListener('resize', resize);
     document.addEventListener('keydown', (e) => {
       if (!running) return;
+      if (codeMode) { codeKey(e); return; } // 번호 자물쇠에 숫자 넣는 중
       keys[e.code] = true;
       if (/^Digit[1-9]$/.test(e.code)) { sel = +e.code.slice(5) - 1; drawHotbar(); }
       if (e.code === 'KeyF' && o.mode === 'build') { P.fly = !P.fly; P.vy = 0; toast(P.fly ? '🕊️ 날기 켜짐 (스페이스 위, 시프트 아래)' : '날기 꺼짐'); Sfx.play('fly'); }
@@ -148,7 +157,8 @@ const World3D = (() => {
     root.addEventListener('mousedown', (e) => {
       if (!running || e.target.closest('.w3-panel')) return; // 멈춤 창의 버튼은 따로 처리
       if (!active) { resume(); return; }
-      if (e.button === 0) { if (!attack()) breakBlock(); } else if (e.button === 2) { if (o.mode === 'build') placeBlock(); else eat(); }
+      if (codeMode) return;
+      if (e.button === 0) { if (!attack()) breakBlock(); } else if (e.button === 2) { if (o.mode === 'build') placeBlock(); else if (!interact()) eat(); }
     });
     root.addEventListener('contextmenu', (e) => e.preventDefault());
     root.addEventListener('wheel', (e) => { if (!running) return; const n = hotbarItems().length || 1; sel = (sel + (e.deltaY > 0 ? 1 : -1) + n) % n; drawHotbar(); });
@@ -342,6 +352,7 @@ const World3D = (() => {
     if (shift && hungry && (f || s) && !P.fly && clock > P.hungryWarn) { P.hungryWarn = clock + 4; toast('🍗 배가 고파서 달릴 수 없어요. E를 눌러 먹어요.'); }
     const sprinting = !P.fly && shift && !hungry && (f || s);
     const inLava = survival() && boxTouches(P.x, P.y, P.z, HALF, HEIGHT, 'lava');
+    const onLadder = !P.fly && boxTouches(P.x, P.y, P.z, HALF, HEIGHT, 'ladder');
     const sp = (P.fly ? FLY : sprinting ? RUN : WALK) * (inLava ? 0.4 : 1);
     const sin = Math.sin(P.yaw), cos = Math.cos(P.yaw);
     let vx = -sin * f + cos * s, vz = -cos * f - sin * s;
@@ -352,6 +363,8 @@ const World3D = (() => {
     P.vz = (vz / len) * (f || s ? sp : 0) + P.kz;
     if (P.fly) {
       P.vy = (keys.Space ? FLY : 0) - (shift ? FLY : 0);
+    } else if (onLadder) { // 사다리: W·스페이스 오르기, 시프트 빨리 내려가기, 가만히 있으면 천천히 미끄러진다
+      P.vy = keys.Space || f > 0 ? 3.2 : shift ? -3.2 : -1.2;
     } else if (inLava) { // 용암 속: 천천히 가라앉고, 스페이스로 천천히 헤엄쳐 오른다
       P.vy = keys.Space ? 3 : Math.max(P.vy - GRAVITY * 0.25 * dt, -2);
     } else {
@@ -364,7 +377,7 @@ const World3D = (() => {
     move(P, 'z', P.vz * dt);
     move(P, 'y', P.vy * dt);
     const moved = Math.hypot(P.x - ox, P.z - oz);
-    if (P.fly || inLava) P.fallTop = P.y;
+    if (P.fly || inLava || onLadder) P.fallTop = P.y;
     else if (!P.ground) P.fallTop = Math.max(P.fallTop, P.y);
     if (P.ground && !wasGround && !P.fly) {
       const drop = P.fallTop - P.y;
@@ -397,6 +410,9 @@ const World3D = (() => {
       }
     }
     world(dt);
+    if (o.dark !== undefined && (P.y < o.dark) !== dark) { dark = !dark; sky(); }
+    const hint = o.mode === 'adventure' ? hintOf(target()) : '';
+    if (hint !== lastHint) { lastHint = hint; hud.hint.textContent = hint; hud.hint.classList.toggle('hidden', !hint); }
     pose();
     // 바라보는 블록에 테두리
     const hit = o.mode === 'build' ? ray() : null;
@@ -426,6 +442,7 @@ const World3D = (() => {
       if (Math.hypot(P.x - it.x, P.y + 0.8 - it.y, P.z - it.z) < 1.1) {
         it.got = true;
         scene.remove(it.sprite);
+        if (it.type.startsWith('key_')) { gotKey(it.type.slice(4)); drawStats(); return; }
         o.food[it.type] = (o.food[it.type] || 0) + 1;
         Sfx.play('pop');
         toast(`${FOODS[it.type].icon} ${FOODS[it.type].name}을(를) 주웠어요! (E로 먹기)`);
@@ -601,13 +618,143 @@ const World3D = (() => {
       const c = document.createElement('canvas');
       c.width = c.height = 64;
       const g = c.getContext('2d');
-      g.font = '52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(FOODS[type].icon, 32, 36);
+      if (type.startsWith('key_')) { // 열쇠 그림 (색깔별)
+        g.fillStyle = '#222'; g.fillRect(6, 18, 30, 30); g.fillRect(30, 28, 30, 10); g.fillRect(46, 36, 8, 14); g.fillRect(56, 36, 6, 10);
+        g.fillStyle = KEYS[type.slice(4)][2]; g.fillRect(10, 22, 22, 22); g.fillRect(32, 30, 26, 6); g.fillRect(48, 36, 4, 10); g.fillRect(57, 36, 3, 7);
+        g.fillStyle = '#222'; g.fillRect(17, 29, 8, 8);
+      } else {
+        g.font = '52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(FOODS[type].icon, 32, 36);
+      }
       foodTex[type] = new THREE.CanvasTexture(c);
     }
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: foodTex[type], transparent: true }));
     s.scale.set(0.6, 0.6, 0.6);
     return s;
+  }
+
+  // ----- 🔐 방탈출: 열쇠·잠긴 문·레버·표지판·상자·번호 자물쇠·금 간 벽 -----
+  function target() {
+    const h = ray();
+    if (!h) return null;
+    const key = `${h.x},${h.y},${h.z}`;
+    return { h, key, b: Blocks.BY_NUM[get(h.x, h.y, h.z)], act: (o.actions || {})[key] };
+  }
+  function hintOf(t) {
+    if (!t) return '';
+    const { b, act } = t;
+    if (b.lock) return keyBag.has(b.lock) ? `🔑 오른쪽 클릭: ${KEYS[b.lock][0]} 문 열기` : `🔒 ${KEYS[b.lock][0]} 열쇠가 있어야 열려요`;
+    if (b.id === 'sign' && act) return '📜 오른쪽 클릭: 읽기';
+    if (b.id === 'chest' && act) return act.opened ? '빈 상자' : '📦 오른쪽 클릭: 열기';
+    if (b.id.startsWith('lever')) return '🕹️ 오른쪽 클릭: 레버 당기기';
+    if (b.id === 'codelock' && act) return '🔢 오른쪽 클릭: 번호 넣기';
+    if (b.id === 'cracked') return '⛏️ 금 간 벽! 왼쪽 클릭으로 부숴요';
+    if (b.id === 'gate') return '철창 — 레버나 번호 자물쇠로 열려요';
+    if (b.climb) return '🪜 W·스페이스 오르기 · 시프트 내려가기';
+    return '';
+  }
+  function say(text) { // 표지판·쪽지 글 (조금 길게 보여 준다)
+    hud.sign.textContent = text;
+    hud.sign.classList.remove('hidden');
+    clearTimeout(signTimer);
+    signTimer = setTimeout(() => hud.sign.classList.add('hidden'), 7000);
+  }
+  function gotKey(c) {
+    keyBag.add(c);
+    Sfx.play('coin');
+    toast(`🔑 ${KEYS[c][0]} 열쇠를 찾았어요! ${KEYS[c][1]} 문을 열 수 있어요.`);
+  }
+  function remove(list) { // 블록 여러 개 없애기 (문·철창 열기)
+    list.forEach(([x, y, z]) => { if (inside(x, y, z)) vox[idx(x, y, z)] = 0; });
+    rebuild();
+  }
+  function interact() {
+    const t = target();
+    if (!t) return false;
+    const { h, b, act, key } = t;
+    if (b.lock) {
+      if (!keyBag.has(b.lock)) { Sfx.play('deny'); toast(`🔒 ${KEYS[b.lock][0]} 열쇠가 필요해요.`); return true; }
+      // 붙어 있는 같은 문 블록을 한꺼번에 연다
+      const seen = new Set([key]), todo = [[h.x, h.y, h.z]], list = [];
+      while (todo.length) {
+        const [x, y, z] = todo.pop();
+        list.push([x, y, z]);
+        [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(([a, c, d]) => {
+          const n = [x + a, y + c, z + d], k = n.join(',');
+          if (!seen.has(k) && get(...n) === b.num) { seen.add(k); todo.push(n); }
+        });
+      }
+      remove(list);
+      Sfx.play('clang');
+      toast(`🔓 ${KEYS[b.lock][0]} 문이 열렸어요!`);
+      return true;
+    }
+    if (b.id === 'sign' && act) { Sfx.play('click'); say('📜 ' + act.text); return true; }
+    if (b.id === 'chest' && act) {
+      if (act.opened) { toast('빈 상자예요.'); return true; }
+      act.opened = true;
+      Sfx.play('pop');
+      if (act.give && act.give.startsWith('key_')) gotKey(act.give.slice(4));
+      else if (act.give) { o.food[act.give] = (o.food[act.give] || 0) + 1; toast(`📦 ${FOODS[act.give].icon} ${FOODS[act.give].name}이(가) 들어 있었어요!`); }
+      if (act.text) say('📦 ' + act.text);
+      drawStats();
+      return true;
+    }
+    if (b.id.startsWith('lever')) {
+      vox[idx(h.x, h.y, h.z)] = Blocks.BY_ID[b.id === 'lever_on' ? 'lever_off' : 'lever_on'].num;
+      rebuild();
+      Sfx.play('ttak');
+      (o.puzzles || []).forEach((pz) => {
+        if (pz.done || !pz.levers.includes(key)) return;
+        const now = pz.levers.map((k) => (get(...k.split(',').map(Number)) === Blocks.BY_ID.lever_on.num ? 1 : 0));
+        if (now.every((v, i) => v === pz.want[i])) { pz.done = true; remove(pz.opens); Sfx.play('checkpoint'); toast('🔓 덜컥! 철창이 열렸어요!'); }
+      });
+      return true;
+    }
+    if (b.id === 'codelock' && act) {
+      if (act.done) { toast('이미 열었어요.'); return true; }
+      codeMode = { act, typed: '' };
+      Object.keys(keys).forEach((k) => (keys[k] = false));
+      drawCode('숫자 키로 번호를 넣고 Enter (Esc 그만두기)');
+      Sfx.play('click');
+      return true;
+    }
+    return false;
+  }
+  function drawCode(msg) {
+    hud.code.classList.toggle('hidden', !codeMode);
+    if (!codeMode) return;
+    const n = codeMode.act.code.length, t = codeMode.typed;
+    hud.code.innerHTML = `<b>🔢 번호 자물쇠</b><div class="digits">${Array.from({ length: n }, (_, i) => `<span>${t[i] || '_'}</span>`).join('')}</div><small>${msg}</small>`;
+  }
+  function codeKey(e) {
+    e.preventDefault();
+    const c = codeMode;
+    if (/^(Digit|Numpad)[0-9]$/.test(e.code)) {
+      if (c.typed.length < c.act.code.length) { c.typed += e.code.slice(-1); Sfx.play('tick'); }
+      return drawCode('Enter로 열어 봐요');
+    }
+    if (e.code === 'Backspace') { c.typed = c.typed.slice(0, -1); return drawCode('숫자 키로 번호를 넣고 Enter'); }
+    if (e.code === 'Escape') { codeMode = null; return drawCode(); }
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') {
+      if (c.typed === c.act.code) {
+        c.act.done = true;
+        codeMode = null;
+        drawCode();
+        remove(c.act.opens || []);
+        Sfx.play('checkpoint');
+        toast('🔓 딸깍! 번호가 맞았어요!');
+      } else {
+        c.typed = '';
+        Sfx.play('wrong');
+        drawCode('❌ 틀렸어요. 힌트를 다시 찾아봐요');
+      }
+    }
+  }
+  function sky() {
+    const c = dark ? '#06060c' : o.sky || '#8ec8ff';
+    scene.background = new THREE.Color(c);
+    scene.fog = new THREE.Fog(c, dark ? 1 : 30, dark ? 13 : 90);
   }
 
   // ----- 바라보는 방향으로 블록 찾기 (칸을 하나씩 건너가는 방법) -----
@@ -643,8 +790,10 @@ const World3D = (() => {
   }
 
   function breakBlock() {
-    if (o.mode !== 'build') { // 모험 모드: 블록을 겨눴을 때만 알려 준다 (허공을 때리면 휙)
-      if (ray()) { Sfx.play('deny'); toast('⛔ 모험 모드에서는 블록을 부술 수 없어요.'); } else Sfx.play('whiff');
+    if (o.mode !== 'build') { // 모험 모드: 금 간 벽만 부순다. 다른 블록을 겨눴을 때만 알려 준다 (허공을 때리면 휙)
+      const t = target();
+      if (t && t.b.id === 'cracked') { remove([[t.h.x, t.h.y, t.h.z]]); Sfx.play('breakBlock', 'stone'); toast('⛏️ 와르르! 숨은 길이다!'); return; }
+      if (t) { Sfx.play('deny'); toast('⛔ 모험 모드에서는 블록을 부술 수 없어요.'); } else Sfx.play('whiff');
       return;
     }
     const h = ray();
@@ -691,7 +840,7 @@ const World3D = (() => {
     hud.mode.textContent = m === 'build' ? '🔨 건축 모드' : '🧭 모험 모드';
     hud.help.textContent = m === 'build'
       ? 'WASD 이동 · 마우스/화살표 둘러보기 · 스페이스 점프 · 시프트 달리기 · 왼쪽 클릭 부수기 · 오른쪽 클릭 놓기 · 1~9/휠 블록 · F 날기 · Esc 멈춤'
-      : 'WASD 이동 · 마우스/화살표 둘러보기 · 스페이스 점프 · 시프트 달리기 · 왼쪽 클릭 몹 때리기 · E/오른쪽 클릭 먹기 · Esc 멈춤';
+      : 'WASD 이동 · 마우스/화살표 둘러보기 · 스페이스 점프 · 시프트 달리기 · 왼쪽 클릭 때리기 · 오른쪽 클릭 열기·읽기 · E 먹기 · Esc 멈춤';
     $('w3Switch').classList.toggle('hidden', !o.canSwitch);
     $('w3Switch').textContent = m === 'build' ? '🧭 모험 모드로 바꾸기' : '🔨 건축 모드로 바꾸기';
     if (m !== 'build') restore(); // 모험을 시작할 때는 체력·배고픔 가득
@@ -741,8 +890,14 @@ const World3D = (() => {
     P.yaw = o.yaw || 0; P.pitch = 0; P.fly = false;
     respawn = o.spawn;
     spawnAt(o.spawn);
-    scene.background = new THREE.Color(o.sky || '#8ec8ff');
-    scene.fog = new THREE.Fog(o.sky || '#8ec8ff', 30, 90);
+    keyBag = new Set();
+    codeMode = null;
+    dark = false;
+    lastHint = '';
+    sky();
+    drawCode();
+    hud.sign.classList.add('hidden');
+    hud.hint.classList.add('hidden');
     hud.time.textContent = '';
     hud.time.classList.toggle('hidden', !o.timer);
     hud.fails.textContent = o.timer ? '💀 실패 0' : '';
@@ -772,5 +927,5 @@ const World3D = (() => {
     root.classList.add('hidden');
     if (o.onExit) o.onExit(byUser);
   }
-  return { open, close, FOODS };
+  return { open, close, FOODS, _player: P }; // _player: 시험(테스트)용
 })();

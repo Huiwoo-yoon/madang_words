@@ -143,13 +143,12 @@ const Maps = (() => {
       mobs: mobs.map(mv), items: items.map(mv), fireEvery: 3.2 - 1.2 * t };
   }
 
-  // 🌀 미로: 높은 울타리 벽 사이를 지나 도착 블록 찾기. 레벨이 오를수록 넓어진다
-  const MAZE_LEVELS = 5;
-  function maze(lv) {
-    const n = 4 + lv * 2;                 // 방 개수 (가로·세로)
-    const S = 2 * n + 1;                  // 블록 칸 수
+  // 🌀 미로: 높은 벽 사이를 지나 도착 블록 찾기. 레벨이 오를수록 넓어진다
+  // 6단계부터는 땅 밑에 어두운 지하실 층이 있다 (9단계부터 지하 2층). 사다리 구멍을 찾아 내려가야 맨 아래층에 도착 블록이 있다
+  const MAZE_LEVELS = 10;
+  function carve(n) { // 길 파기: 아무 방에서 시작해 아직 안 간 옆방으로 벽을 허물며 간다
+    const S = 2 * n + 1;
     const open = Array.from({ length: S }, () => new Array(S).fill(false));
-    // 길 파기: 아무 방에서 시작해 아직 안 간 옆방으로 벽을 허물며 간다
     const stack = [[0, 0]];
     const seen = new Set(['0,0']);
     open[1][1] = true;
@@ -164,15 +163,54 @@ const Maps = (() => {
       seen.add(x + ',' + y);
       stack.push([x, y]);
     }
-    const H = 6, wall = lv >= 4 ? 'stone' : 'leaves';
-    const m = blank(S, H, S);
-    for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) {
-      m.set(x, 0, z, 'grass');
-      if (!open[x][z]) for (let y = 1; y <= 3; y++) m.set(x, y, z, wall);
+    return open;
+  }
+  // 한 칸에서 다른 방(홀수 칸)까지 걸음 수 → 먼 방 하나 (가장 먼 쪽 1/4 중에서 아무거나)
+  function farRoom(open, [sx, sz]) {
+    const S = open.length, dist = open.map((r) => r.map(() => -1)), q = [[sx, sz]];
+    dist[sx][sz] = 0;
+    while (q.length) {
+      const [x, z] = q.shift();
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => {
+        const nx = x + a, nz = z + b;
+        if (nx >= 0 && nz >= 0 && nx < S && nz < S && open[nx][nz] && dist[nx][nz] < 0) { dist[nx][nz] = dist[x][z] + 1; q.push([nx, nz]); }
+      });
     }
-    m.set(S - 2, 0, S - 2, 'goal');
-    const yaw = open[2][1] ? -Math.PI / 2 : Math.PI; // 처음에 열린 길 쪽을 바라보게
-    return { size: [S, H, S], data: m.data, spawn: [1.5, 1, 1.5], yaw, sky: '#a8d8ff', timer: true };
+    const rooms = [];
+    for (let x = 1; x < S; x += 2) for (let z = 1; z < S; z += 2) rooms.push([x, z, dist[x][z]]);
+    rooms.sort((a, b) => b[2] - a[2]);
+    const r = rooms[Math.floor(Math.random() * Math.max(1, Math.floor(rooms.length / 4)))];
+    return { cell: [r[0], r[1]], rooms };
+  }
+  function maze(lv) {
+    const floors = lv >= 9 ? 3 : lv >= 6 ? 2 : 1;
+    const n = floors > 1 ? 6 + (lv - 6) * 2 : 4 + lv * 2; // 방 개수 (가로·세로)
+    const S = 2 * n + 1, H = floors * 4 + 3;              // 블록 칸 수, 층마다 4칸 높이
+    const top = (floors - 1) * 4;                          // 땅 위 층 바닥 높이
+    const wall = lv >= 4 ? 'stone' : 'leaves';
+    const m = blank(S, H, S), mobs = [], items = [];
+    let from = [1, 1], topOpen;
+    for (let f = 0; f < floors; f++) {
+      const yb = top - f * 4, open = carve(n), under = f > 0;
+      if (!under) topOpen = open;
+      for (let x = 0; x < S; x++) for (let z = 0; z < S; z++) {
+        m.set(x, yb, z, under ? 'stone' : 'grass');
+        if (!open[x][z]) for (let y = 1; y <= 3; y++) m.set(x, yb + y, z, under ? 'cobble' : wall);
+      }
+      const { cell, rooms } = farRoom(open, from);
+      if (floors === 1) cell[0] = cell[1] = S - 2; // 한 층 미로는 예전처럼 맨 끝 구석이 도착
+      if (f === floors - 1) m.set(cell[0], yb, cell[1], 'goal');
+      else for (let y = yb - 3; y <= yb + 1; y++) m.set(cell[0], y, cell[1], 'ladder'); // 사다리 구멍: 이 층 바닥을 뚫고 아래층까지
+      if (under) { // 지하실: 사과 두 개, 8단계부터 좀비
+        const spots = rooms.filter((r) => r[2] >= 6).sort(() => Math.random() - 0.5);
+        spots.slice(0, 2).forEach(([x, z]) => items.push({ type: 'apple', x: x + 0.5, y: yb + 1, z: z + 0.5 }));
+        if (lv >= 8) spots.slice(2, lv >= 10 ? 4 : 3).forEach(([x, z]) => mobs.push({ type: 'zombie', x: x + 0.5, y: yb + 1, z: z + 0.5 }));
+      }
+      from = cell;
+    }
+    const yaw = topOpen[2][1] ? -Math.PI / 2 : Math.PI; // 처음에 열린 길 쪽을 바라보게
+    return { size: [S, H, S], data: m.data, spawn: [1.5, top + 1, 1.5], yaw, sky: '#a8d8ff', timer: true,
+      dark: floors > 1 ? top + 0.5 : undefined, mobs, items };
   }
 
   // 출발 블록 위를 시작 위치로 (없으면 null)
