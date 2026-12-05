@@ -9,7 +9,10 @@
 // 💎 에메랄드: 수학 문제를 맞히면 블록 마당 지갑(profile.points)에 더한다. (수학 게임의 '점수'는 그 게임 안에서만 쓰는 돈)
 // 🧱 블록: 블록 마당 공용 가방의 블록을 만들기 땅으로 보낼 수 있다 (한 방향만. 만들기 땅은 끝없이 캘 수 있어서 거꾸로는 안 돼요)
 const M50 = (() => {
-  const SK = 'math50.v1', WK = 'math50.world.v1', OWN = 'm50.owner', PUSHED = 'm50.pushed';
+  const SK = 'math50.v1', WK = 'math50.world.v1', META = 'm50.meta', OWN = 'm50.owner', PUSHED = 'm50.pushed';
+  // 🌍 세상 여러 개: 'math50' 줄 = { s: 가방·점수, meta: { active, worlds: [{ id, name, seed, t }] } }, 세상마다 'm50w_<id>' 줄 = { w }
+  const MAX_WORLDS = 5;
+  const wrow = (id) => 'm50w_' + id;
   // 블록 마당 블록 id → 만들기 땅 아이템 id, 이름
   const BRIDGE = {
     grass: ['grass', '잔디'], dirt: ['dirt', '흙'], log: ['wood', '나무'], leaves: ['leaf', '나뭇잎'], stone: ['stone', '돌'], cobble: ['cobble', '조약돌'],
@@ -18,9 +21,16 @@ const M50 = (() => {
     crafting_table: ['crafting', '제작대'], furnace: ['furnace', '화로'],
   };
   let prof = null, gemsPending = 0, pushing = null;
+  const made = new Set(); // 이번에 줄이 있는지 확인한 세상
   const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + ':' + s.length; };
-  const snap = () => (localStorage.getItem(SK) || '') + '\u0000' + (localStorage.getItem(WK) || '');
+  const snap = () => [SK, WK, META].map((k) => localStorage.getItem(k) || '').join('\u0000');
   const load = (src) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(src + ' 불러오기 실패')); document.body.appendChild(s); });
+  function getMeta() {
+    try { const m = JSON.parse(localStorage.getItem(META)); if (m && Array.isArray(m.worlds) && m.worlds.length) return m; } catch {}
+    return { active: 'w1', worlds: [{ id: 'w1', name: '나의 첫 세상', t: Date.now() }] };
+  }
+  const setMeta = (m) => localStorage.setItem(META, JSON.stringify(m));
+  async function worldRow(id) { const r = await API.loadGame(wrow(id)); made.add(id); return (r.data || {}).w || null; }
 
   async function boot(scripts) {
     try { prof = await API.restore(); } catch (e) { prof = null; }
@@ -30,9 +40,13 @@ const M50 = (() => {
       const unsynced = localStorage.getItem(OWN) === prof.id && hash(snap()) !== localStorage.getItem(PUSHED);
       if (!unsynced) { // 계정에 있는 저장을 깐다 (다른 아이디가 남긴 저장은 덮어쓴다)
         if (d.s) localStorage.setItem(SK, d.s); else localStorage.removeItem(SK);
-        if (d.w) localStorage.setItem(WK, d.w); else localStorage.removeItem(WK);
+        let meta = d.meta, w;
+        if (meta) w = await worldRow(meta.active);
+        else { meta = getMetaDefault(); w = d.w || null; } // 예전 저장(세상 하나)은 '나의 첫 세상'이 된다
+        setMeta(meta);
+        if (w) localStorage.setItem(WK, w); else localStorage.removeItem(WK);
         localStorage.setItem(OWN, prof.id);
-        localStorage.setItem(PUSHED, hash(snap()));
+        localStorage.setItem(PUSHED, d.meta ? hash(snap()) : '');
       }
     } catch (e) {
       console.warn('수학 50단계 저장 불러오기 실패', e);
@@ -44,16 +58,60 @@ const M50 = (() => {
     setInterval(() => flushGems(), 3000);
     addEventListener('pagehide', () => { flushGems(); push().catch(() => {}); });
   }
+  const getMetaDefault = () => { localStorage.removeItem(META); return getMeta(); };
 
-  // 바뀐 저장을 계정에 올린다
+  // 바뀐 저장을 계정에 올린다 (지금 세상은 그 세상의 줄에)
   function push() {
-    if (pushing) return pushing;
-    const h = hash(snap());
-    if (h === localStorage.getItem(PUSHED)) return Promise.resolve();
-    pushing = API.saveData('math50', { s: localStorage.getItem(SK), w: localStorage.getItem(WK), t: Date.now() })
-      .then(() => localStorage.setItem(PUSHED, h))
-      .finally(() => { pushing = null; });
+    if (pushing) return pushing.then(() => push());
+    if (hash(snap()) === localStorage.getItem(PUSHED)) return Promise.resolve();
+    const meta = getMeta(), cur = meta.worlds.find((x) => x.id === meta.active) || meta.worlds[0];
+    meta.active = cur.id; cur.t = Date.now();
+    try { cur.seed = cur.seed || JSON.parse(localStorage.getItem(WK) || '{}').seed; } catch {}
+    setMeta(meta);
+    const h = hash(snap()), w = localStorage.getItem(WK);
+    pushing = (async () => {
+      if (!made.has(meta.active)) await worldRow(meta.active);
+      if (w) await API.saveData(wrow(meta.active), { w });
+      await API.saveData('math50', { s: localStorage.getItem(SK), meta, t: Date.now() });
+      localStorage.setItem(PUSHED, h);
+    })().finally(() => { pushing = null; });
     return pushing;
+  }
+
+  // ----- 🌍 세상 고르기·만들기 (world.js가 부른다. 바꾼 뒤에는 페이지를 새로 연다) -----
+  const lock = () => { M50.locked = true; }; // 다시 열 때 world.js가 옛 세상을 덮어쓰지 않게
+  async function switchTo(id) {
+    await push();
+    const meta = getMeta();
+    if (!meta.worlds.some((x) => x.id === id)) throw new Error('없는 세상이에요');
+    const w = await worldRow(id);
+    lock();
+    if (w) localStorage.setItem(WK, w); else localStorage.removeItem(WK);
+    meta.active = id; setMeta(meta);
+    await push();
+    location.reload();
+  }
+  async function create({ name, seed, mode, difficulty }) {
+    const meta0 = getMeta();
+    if (meta0.worlds.length >= MAX_WORLDS) throw new Error(`세상은 ${MAX_WORLDS}개까지예요. 안 쓰는 세상을 지우고 만들어요.`);
+    await push();
+    const meta = getMeta(), id = 'w' + Date.now().toString(36);
+    lock();
+    localStorage.setItem(WK, JSON.stringify({ seed, edits: {}, crops: {}, mobs: [], player: null, spawn: null, rules: { mode, difficulty } }));
+    meta.worlds.push({ id, name, seed, t: Date.now() }); meta.active = id; setMeta(meta);
+    await push();
+    location.reload();
+  }
+  async function remove(id) {
+    const meta = getMeta();
+    if (id === meta.active) throw new Error('지금 있는 세상은 지울 수 없어요. 다른 세상으로 간 뒤에 지워요.');
+    meta.worlds = meta.worlds.filter((x) => x.id !== id); setMeta(meta);
+    await API.loadGame(wrow(id)); await API.saveData(wrow(id), {});
+    await push();
+  }
+  async function rename(id, name) {
+    const meta = getMeta(), x = meta.worlds.find((w) => w.id === id);
+    if (x) { x.name = name; setMeta(meta); await push(); }
   }
 
   // 💎 에메랄드는 모았다가 3초마다 지갑에 더한다 (다른 놀이가 바꾼 지갑을 덮어쓰지 않게, 새로 읽어서 더한다)
@@ -98,5 +156,6 @@ const M50 = (() => {
     return true;
   }
 
-  return { boot, push, gems, go, sharedBlocks, takeShared, BRIDGE, get nickname() { return prof && prof.nickname; } };
+  return { boot, push, gems, go, sharedBlocks, takeShared, BRIDGE, worlds: getMeta, switchTo, create, remove, rename, MAX_WORLDS, locked: false,
+    get nickname() { return prof && prof.nickname; } };
 })();

@@ -104,7 +104,7 @@
 
 <div id="menu" class="overlay">
   <div class="box" style="max-width:560px">
-    <h1>🌍 만들기 땅</h1>
+    <h1>🌍 만들기 땅 · <span id="worldName"></span></h1>
     <div style="font-size:14px;color:#444">세상 크기 10000 × 10000 × 높이 100 블록 · 수학 게임의 가방과 이어져 있어요</div>
     <div class="keys">
       <b>W A S D</b><span>걷기 (Shift 누르면 달리기)</span>
@@ -119,9 +119,11 @@
     </div>
     <div class="row">
       <button class="go" id="play">▶ 땅으로 들어가기</button>
+      <button id="saveWorld">💾 지금 세상 저장하기</button>
       <button id="saveQuit">💾 저장하고 끝내기</button>
       <button id="toMath">🧮 수학 게임으로</button>
       <button id="toSpawn">🏠 처음 자리로</button>
+      <button id="worlds">🌍 세상 고르기 · 새 세상</button>
       <button id="mute">🔊</button>
     </div>
     <div class="row">난이도: <button data-diff="peaceful">평화로움</button><button data-diff="easy">쉬움</button><button data-diff="normal">보통</button><button data-diff="hard">어려움</button></div>

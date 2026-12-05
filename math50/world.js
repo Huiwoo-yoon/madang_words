@@ -17,6 +17,7 @@ let W = JSON.parse(localStorage.getItem(WKEY) || 'null') ||
   { seed: 1 + Math.floor(Math.random() * 1e6), edits: {}, crops: {}, mobs: [], player: null, spawn: null };
 let dirtyS = false, dirtyW = false;
 function saveNow() {
+  if (M50.locked) return;   // 다른 세상으로 바꾸는 중: 옛 세상으로 덮어쓰지 않아요
   W.player = { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, hp: P.hp, food: P.food, sat: P.sat, exh: P.exh, air: P.air, fly: P.fly };
   W.mobs = mobs.filter(m => !MOB[m.type].hostile && (m.pet || dist2(m, P) < 80 * 80)).map(({ type, x, y, z, yaw, hp, pet }) => ({ type, x, y, z, yaw, hp, pet }));
   localStorage.setItem(KEY, JSON.stringify(S));
@@ -1131,6 +1132,7 @@ function openStation(name) {
 }
 function refreshPanel() {
   if (!panel || panel === 'chest') return;
+  if (panel === 'worlds') return openWorlds();
   const scroll = $('pBody').parentElement.scrollTop;
   $('pBody').innerHTML = panel === 'inv' ? invBody() : stationBody(panel);
   $('pBody').parentElement.scrollTop = scroll;
@@ -1150,6 +1152,7 @@ $('pBody').addEventListener('click', e => {
   if (!b) return;
   if (b.dataset.shared) return showShared();
   if (b.dataset.loot) return takeLoot();
+  if (b.dataset.w) return worldAction(b.dataset.w, b.dataset.id);
   if (b.dataset.take) return takeShared(b.dataset.take, +b.dataset.n);
   if (b.dataset.r !== undefined) { const st = STATIONS[panel === 'inv' ? 'hand' : panel]; craft(st.recipes[+b.dataset.r], +b.dataset.t); }
   if (b.dataset.fuel) { const k = b.dataset.fuel; if (take(k)) { S.fuel += FUEL[k]; dirtyS = true; SFX.pop(); } }
@@ -1190,6 +1193,58 @@ function takeLoot() {
   W.chests[chestOpen.key] = 'empty'; dirtyW = true; chestOpen = null;
   SFX.craft(); closePanel(true);
 }
+
+// ===================== 🌍 세상 고르기 · 새 세상 만들기 =====================
+// 세상마다 땅·위치·규칙이 따로 저장돼요. 가방(아이템)은 수학 게임과 같이 써서 모든 세상이 같아요.
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function openWorlds() {
+  const meta = M50.worlds(), when = (t) => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const list = meta.worlds.map((w) => `<div class="rec ${w.id === meta.active ? '' : ''}">
+    <div class="out">${w.id === meta.active ? '▶ ' : ''}${esc(w.name)}</div>
+    <span style="font-size:13px">씨앗 ${esc(w.seed ?? SEED)} · ${when(w.t)}${w.id === meta.active ? ' · <b>지금 여기</b>' : ''}</span>
+    <span class="btns">${w.id === meta.active ? '' : `<button class="go" data-w="go" data-id="${w.id}">들어가기</button>`}
+      <button data-w="rename" data-id="${w.id}">이름 바꾸기</button>${w.id === meta.active ? '' : `<button data-w="del" data-id="${w.id}">🗑 지우기</button>`}</span></div>`).join('');
+  const full = meta.worlds.length >= M50.MAX_WORLDS;
+  openPanel('worlds', '🌍 세상 고르기', `<div class="recipes">${list}</div>
+    <h2 style="margin-top:16px">➕ 새 세상 만들기 ${full ? `<small style="font-size:13px">(세상은 ${M50.MAX_WORLDS}개까지예요)</small>` : ''}</h2>
+    <div class="row">이름 <input id="wName" maxlength="20" placeholder="새로운 세상" style="font:inherit;padding:6px;width:180px">
+      씨앗 <input id="wSeed" maxlength="20" placeholder="비우면 아무거나" style="font:inherit;padding:6px;width:150px"></div>
+    <div class="row">게임 모드 <select id="wMode" style="font:inherit;padding:6px"><option value="survival">서바이벌</option><option value="creative">크리에이티브</option><option value="adventure">모험</option></select>
+      난이도 <select id="wDiff" style="font:inherit;padding:6px"><option value="peaceful">평화로움</option><option value="easy" selected>쉬움</option><option value="normal">보통</option><option value="hard">어려움</option></select>
+      <button class="go" data-w="new" ${full ? 'disabled' : ''}>🌱 새 세상 만들기</button></div>
+    <p style="font-size:13px">지금 세상은 저장되고 언제든 다시 들어올 수 있어요. 가방은 모든 세상이 같이 써요.</p>`);
+}
+// 씨앗: 숫자면 그대로, 글자면 숫자로 바꿔요 (마인크래프트처럼)
+function seedOf(t) {
+  t = String(t || '').trim();
+  if (!t) return 1 + Math.floor(Math.random() * 1e6);
+  if (/^-?\d+$/.test(t)) return Math.abs(parseInt(t, 10)) % 2147483647 || 1;
+  let h = 0; for (const c of t) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return Math.abs(h) % 2147483647 || 1;
+}
+async function worldAction(act, id) {
+  try {
+    if (act === 'go') { saveNow(); toast('🌍 세상을 바꾸는 중…'); await M50.switchTo(id); }
+    else if (act === 'new') {
+      const name = $('wName').value.trim() || '새로운 세상';
+      saveNow(); toast('🌱 새 세상을 만드는 중…');
+      await M50.create({ name, seed: seedOf($('wSeed').value), mode: $('wMode').value, difficulty: $('wDiff').value });
+    } else if (act === 'rename') {
+      const w = M50.worlds().worlds.find((x) => x.id === id), name = prompt('새 이름 (20자까지)', w ? w.name : '');
+      if (name && name.trim()) { await M50.rename(id, name.trim().slice(0, 20)); showWorldName(); openWorlds(); }
+    } else if (act === 'del') {
+      const w = M50.worlds().worlds.find((x) => x.id === id);
+      if (w && confirm(`'${w.name}' 세상을 지울까요? 이 세상에 지은 것이 모두 사라지고 되돌릴 수 없어요. (가방은 그대로예요)`)) { await M50.remove(id); openWorlds(); }
+    }
+  } catch (e) { toast('⚠️ ' + e.message); }
+}
+function showWorldName() { const m = M50.worlds(), w = m.worlds.find((x) => x.id === m.active); $('worldName').textContent = w ? w.name : ''; }
+$('saveWorld').onclick = async () => {
+  saveNow();
+  try { await M50.push(); toast('💾 저장했어요! 다음에 이 자리에서 이어서 해요'); } catch (e) { toast('⚠️ 계정에 저장하지 못했어요 (이 컴퓨터에는 저장됐어요)'); }
+};
+$('worlds').onclick = openWorlds;
+showWorldName();
 
 // ===================== 가방 (E) =====================
 function invBody() {
@@ -1310,7 +1365,7 @@ addEventListener('mouseup', e => { if (e.button === 0) { mining = false; minePro
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 addEventListener('wheel', e => { if (!playing()) return; sel = (sel + (e.deltaY > 0 ? 1 : 8)) % 9; renderHotbar(); });
 addEventListener('keydown', e => {
-  if (chatOpen) return;   // 채팅 창이 키를 받아요 (cheats.js)
+  if (chatOpen || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;   // 글자 칸에 쓰는 중   // 채팅 창이 키를 받아요 (cheats.js)
   if ((e.code === 'KeyT' || e.code === 'Slash') && playing()) { e.preventDefault(); openChat(e.code === 'Slash' ? '/' : ''); return; }
   if (e.code === 'KeyE') { if (panel) closePanel(true); else if (playing()) openInv(); return; }
   if (e.code === 'Escape') {
