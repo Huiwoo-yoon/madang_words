@@ -18,7 +18,7 @@ let W = JSON.parse(localStorage.getItem(WKEY) || 'null') ||
 let dirtyS = false, dirtyW = false;
 function saveNow() {
   W.player = { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, hp: P.hp, food: P.food, sat: P.sat, exh: P.exh, air: P.air, fly: P.fly };
-  W.mobs = mobs.filter(m => m.pet || dist2(m, P) < 80 * 80).map(({ type, x, y, z, yaw, hp, pet }) => ({ type, x, y, z, yaw, hp, pet }));
+  W.mobs = mobs.filter(m => !MOB[m.type].hostile && (m.pet || dist2(m, P) < 80 * 80)).map(({ type, x, y, z, yaw, hp, pet }) => ({ type, x, y, z, yaw, hp, pet }));
   localStorage.setItem(KEY, JSON.stringify(S));
   try { localStorage.setItem(WKEY, JSON.stringify(W)); } catch (e) { toast('⚠️ 저장 공간이 가득 찼어요'); }
   dirtyS = dirtyW = false;
@@ -67,6 +67,7 @@ const SFX = {
   eat: () => { for (let i = 0; i < 3; i++) setTimeout(() => hiss(.06, 1800, .14), i * 110); tone(300, .1, { type: 'sine', slide: 150, vol: .1, delay: .36 }); },
   death: () => tone(330, .6, { type: 'sawtooth', slide: 80, vol: .09 }),
   bubble: () => tone(900, .05, { type: 'sine', slide: 1400, vol: .05 }),
+  groan: () => tone(110, .7, { type: 'sawtooth', slide: 80, vol: .07 }),
 };
 
 // ===================== 블록 종류 =====================
@@ -79,7 +80,7 @@ function reg(key, o) {
 const HARD = {
   grass: [.6, 'shovel'], dirt: [.5, 'shovel'], sand: [.5, 'shovel'], gravel: [.6, 'shovel'], clay: [.6, 'shovel'], snow: [.2, 'shovel'],
   stone: [1.5, 'pick', 1], cobble: [2, 'pick', 1], sandstone: [.8, 'pick', 1], stonebrick: [1.5, 'pick', 1], bricks: [2, 'pick', 1],
-  coal: [3, 'pick', 1], iron: [3, 'pick', 2], lapis: [3, 'pick', 2], gold: [3, 'pick', 3], redstone: [3, 'pick', 3], diamond: [3, 'pick', 3], emerald: [3, 'pick', 3],
+  coal: [3, 'pick', 1], iron: [3, 'pick', 2], copper: [3, 'pick', 2], chest: [2.5, 'axe'], lapis: [3, 'pick', 2], gold: [3, 'pick', 3], redstone: [3, 'pick', 3], diamond: [3, 'pick', 3], emerald: [3, 'pick', 3],
   obsidian: [50, 'pick', 4], iron_block: [5, 'pick', 2], gold_block: [3, 'pick', 3], diamond_block: [5, 'pick', 3], emerald_block: [5, 'pick', 3],
   lapis_block: [3, 'pick', 2], coal_block: [5, 'pick', 1], ice: [.5, 'pick'],
   wood: [2, 'axe'], birch_log: [2, 'axe'], spruce_log: [2, 'axe'], planks: [2, 'axe'], bookshelf: [1.5, 'axe'], pumpkin: [1, 'axe'], melon: [1, 'axe'],
@@ -144,6 +145,10 @@ const T = {
   chicken: solidTile(['#f5f5f5', '#ececec', '#ffffff']), beak: solidTile(['#f0a020']), wattle: solidTile(['#d42a2a']),
   wool: solidTile(['#eeeeee', '#e2e2e2', '#f6f6f6']), skin: solidTile(['#d8c0a8', '#ccb49c']),
   rabbit: solidTile(['#9a7a5a', '#8a6a4a', '#a8886a']), white: solidTile(['#ffffff']),
+  // 몬스터
+  zskin: solidTile(['#5a9a4a', '#4e8a40', '#64a854']), zshirt: solidTile(['#2f8a9a', '#287a8a', '#3696a6']), zpants: solidTile(['#3a3a8a', '#32327a', '#42429a']),
+  bone: solidTile(['#d8d8d0', '#c8c8c0', '#e4e4dc']), creeper: solidTile(['#5ec44a', '#4aa83a', '#7ad860', '#3e9a30']), spider: solidTile(['#2e2622', '#3a302a', '#241e1a']),
+  redeye: solidTile(['#e02020']), arrow: solidTile(['#8a6a3a']),
 };
 
 // ===================== 땅 만들기 (노이즈) =====================
@@ -245,15 +250,17 @@ function genChunk(cx, cz) {
       const i = I(lx, y, lz); if (d[i] !== B.stone) continue;
       const r = hash3(x >> 1, y >> 1, z >> 1, SEED + 5);
       if (hash3(x, y, z, SEED + 6) > .6) continue;
+      // 광물 (예전보다 5배쯤 많이)
       let ore = 0;
-      if (r < .012 && y < 70) ore = B.coal;
-      else if (r < .019 && y < 55) ore = B.iron;
-      else if (r < .0215 && y < 30) ore = B.gold;
-      else if (r < .025 && y < 28) ore = B.lapis;
-      else if (r < .03 && y < 16) ore = B.redstone;
-      else if (r < .0315 && y < 14) ore = B.diamond;
-      else if (r < .0335 && y < 10) ore = B.obsidian;
-      else if (r < .0355 && b === 'mountain') ore = B.emerald;
+      if (r < .06 && y < 70) ore = B.coal;
+      else if (r < .095 && y < 55) ore = B.iron;
+      else if (r < .125 && y < 60) ore = B.copper;
+      else if (r < .1375 && y < 30) ore = B.gold;
+      else if (r < .155 && y < 28) ore = B.lapis;
+      else if (r < .18 && y < 16) ore = B.redstone;
+      else if (r < .1875 && y < 14) ore = B.diamond;
+      else if (r < .1895 && y < 10) ore = B.obsidian;
+      else if (r < .1995 && b === 'mountain') ore = B.emerald;
       else if (r > .985) ore = B.gravel;
       else if (r > .975 && y > 20) ore = B.dirt;
       if (ore) d[i] = ore;
@@ -301,6 +308,15 @@ function genChunk(cx, cz) {
       const i = I(lx, y, lz), cur = BDEF[d[i]];
       if (d[i] === 0 || cur.cross || (isLog && (cur.key === 'leaf' || cur.key === 'birch_leaf' || cur.key === 'spruce_leaf'))) d[i] = B[key];
     }
+  }
+  // 📦 보물 상자: 땅 위(청크 30개에 하나쯤)와 동굴 속(청크 18개에 하나쯤)
+  if (hash2(cx, cz, SEED + 777) < 1 / 30) {
+    const lx = Math.floor(hash2(cx, cz, SEED + 778) * 14) + 1, lz = Math.floor(hash2(cx, cz, SEED + 779) * 14) + 1, t = cols[lx + lz * CS];
+    if (t && t.h > SEA && t.h + 2 < H && d[I(lx, t.h + 1, lz)] === 0 && [B.grass, B.sand, B.snow].includes(d[I(lx, t.h, lz)])) d[I(lx, t.h + 1, lz)] = B.chest;
+  }
+  if (hash2(cx, cz, SEED + 780) < 1 / 18) {
+    const lx = Math.floor(hash2(cx, cz, SEED + 781) * 14) + 1, lz = Math.floor(hash2(cx, cz, SEED + 782) * 14) + 1, t = cols[lx + lz * CS];
+    if (t) for (let y = 5; y < t.h - 5; y++) if (d[I(lx, y, lz)] === 0 && d[I(lx, y + 1, lz)] === 0 && BDEF[d[I(lx, y - 1, lz)]].solid) { d[I(lx, y, lz)] = B.chest; break; }
   }
   const e = W.edits[cx + ',' + cz];
   if (e) for (const k in e) d[+k] = e[k];
@@ -517,7 +533,7 @@ const creative = () => RULES.mode === 'creative';
 // 음식: [배고픔, 포만감] (마인크래프트 값)
 const FOOD = { apple: [4, 2.4], bread: [5, 6], baked_potato: [5, 6], cooked_pork: [8, 12.8], steak: [8, 12.8], cooked_chicken: [6, 7.2], cooked_mutton: [6, 9.6],
   pork: [3, 1.8], beef: [3, 1.8], chicken: [2, 1.2], mutton: [2, 1.2], cookie: [2, .4], cake: [14, 2.8], pumpkin_pie: [8, 4.8], melon_slice: [2, 1.2],
-  golden_apple: [4, 9.6], golden_carrot: [6, 14.4], carrot: [3, 3.6], potato: [1, .6], beetroot: [1, 1.2] };
+  golden_apple: [4, 9.6], golden_carrot: [6, 14.4], carrot: [3, 3.6], potato: [1, .6], beetroot: [1, 1.2], rotten_flesh: [4, .8] };
 const effx = {};   // 명령어 /effect 로 걸린 효과: 이름 → { until, amp }
 const hasEff = (k) => effx[k] && effx[k].until > performance.now();
 let dead = false, safeUntil = 0, fallTop = P.y, regenT = 0, starveT = 0, cactusT = 0, airT = 0, lastVitals = '';
@@ -532,7 +548,7 @@ function hurt(n, why) {
   SFX.hurt(); drawVitals();
   if (P.hp <= 0) die(why);
 }
-const DEATH_KO = { fall: '높은 곳에서 떨어졌어요', drown: '물에 빠졌어요', cactus: '선인장에 찔렸어요', starve: '굶주렸어요', void: '세상 밖으로 떨어졌어요', kill: '명령어로 쓰러졌어요', magic: '마법에 다쳤어요' };
+const DEATH_KO = { zombie: '좀비에게 당했어요', skeleton: '스켈레톤의 화살에 맞았어요', creeper: '크리퍼가 터졌어요', spider: '거미에게 당했어요', fall: '높은 곳에서 떨어졌어요', drown: '물에 빠졌어요', cactus: '선인장에 찔렸어요', starve: '굶주렸어요', void: '세상 밖으로 떨어졌어요', kill: '명령어로 쓰러졌어요', magic: '마법에 다쳤어요' };
 function die(why) {
   dead = true; mining = false; SFX.death();
   $('deadWhy').textContent = DEATH_KO[why] || '쓰러졌어요';
@@ -552,6 +568,7 @@ function eatFood(id) {
   take(id); SFX.eat();
   P.food = Math.min(20, P.food + f[0]); P.sat = Math.min(P.food, P.sat + f[1]);
   if (id === 'golden_apple') effx.regeneration = { until: performance.now() + 5000, amp: 1 };
+  if (id === 'rotten_flesh' && Math.random() < .8) { effx.hunger = { until: performance.now() + 30000, amp: 0 }; toast('🤢 배탈이 났어요 (30초 동안 빨리 배고파요)'); }
   toast(`😋 ${nameOf(id)} 냠냠! 배고픔 +${f[0] / 2}`); drawVitals(); return true;
 }
 // 하트·고기 그림 (8×8 픽셀)
@@ -642,12 +659,26 @@ const MOB = {
   rabbit: { name: '토끼', hp: 3, speed: 1.6, parts: [['rabbit', 0, .12, 0, .35, .3, .45], ['rabbit', 0, .3, .28, .28, .28, .28], ['rabbit', -.07, .58, .28, .06, .22, .04], ['rabbit', .07, .58, .28, .06, .22, .04],
     ['white', 0, .18, -.25, .14, .14, .06], ...[[-.12, -.15], [.12, -.15], [-.12, .15], [.12, .15]].map(([x, z]) => ['rabbit', x, 0, z, .1, .12, .14])],
     drops: () => [['leather', ri(1)]] },
+  // ----- 몬스터 (난이도 '쉬움'부터, 밤의 땅 위와 어두운 동굴에 나와요) -----
+  zombie: { name: '좀비', hp: 20, speed: 1.6, hostile: true, HW: .3, parts: [['zshirt', 0, .75, 0, .5, .75, .28], ['zskin', 0, 1.5, 0, .5, .5, .5],
+    ['zpants', -.13, 0, 0, .24, .75, .24], ['zpants', .13, 0, 0, .24, .75, .24], ['zskin', -.37, 1.25, .3, .2, .2, .65], ['zskin', .37, 1.25, .3, .2, .2, .65]],
+    drops: () => [['rotten_flesh', ri(2)]] },
+  skeleton: { name: '스켈레톤', hp: 20, speed: 1.6, hostile: true, HW: .3, parts: [['bone', 0, .75, 0, .4, .75, .2], ['bone', 0, 1.5, 0, .45, .45, .45],
+    ['bone', -.1, 0, 0, .12, .75, .12], ['bone', .1, 0, 0, .12, .75, .12], ['bone', -.27, 1.3, .25, .12, .12, .55], ['arrow', .3, 1.05, .45, .06, .7, .06]],
+    drops: () => [['bone', ri(2)], ['arrow', ri(2)]] },
+  creeper: { name: '크리퍼', hp: 20, speed: 1.4, hostile: true, HW: .3, parts: [['creeper', 0, .45, 0, .45, .85, .3], ['creeper', 0, 1.3, 0, .5, .5, .5],
+    ...[[-.13, -.18], [.13, -.18], [-.13, .18], [.13, .18]].map(([x, z]) => ['creeper', x, 0, z, .22, .45, .22]), ['black', 0, 1.36, .255, .16, .14, .02]],
+    drops: () => [['gunpowder', ri(2)]] },
+  spider: { name: '거미', hp: 16, speed: 2.4, hostile: true, HW: .55, parts: [['spider', 0, .25, -.35, .8, .55, .8], ['spider', 0, .28, .3, .55, .45, .5],
+    ...[-.4, -.15, .1, .35].flatMap((z) => [['spider', -.75, .3, z - .3, .8, .08, .08], ['spider', .75, .3, z - .3, .8, .08, .08]]),
+    ['redeye', -.12, .48, .555, .08, .06, .02], ['redeye', .12, .48, .555, .08, .06, .02]],
+    drops: () => [['string', ri(2)]] },
 };
 for (const k in MOB) {   // 눈과 크기
   const m = MOB[k], head = m.parts[1];
   m.parts.push(['black', head[1] - head[4] * .25, head[2] + head[5] * .55, head[3] + head[6] / 2 + .005, .08, .08, .02],
     ['black', head[1] + head[4] * .25, head[2] + head[5] * .55, head[3] + head[6] / 2 + .005, .08, .08, .02]);
-  m.hh = Math.max(...m.parts.map(p => p[2] + p[5])); m.hw = Math.max(...m.parts.slice(0, 1).map(p => Math.max(p[4], p[6]))) * .4;
+  m.hh = Math.max(...m.parts.map(p => p[2] + p[5])); m.hw = m.HW || Math.max(...m.parts.slice(0, 1).map(p => Math.max(p[4], p[6]))) * .4;
 }
 let mobs = (W.mobs || []).filter(m => MOB[m.type]).map(m => ({ ...m, vy: 0, t: 0, walk: false, kx: 0, kz: 0, hurt: 0, panic: 0 }));
 function spawnMob(type, x, y, z, pet) {
@@ -656,9 +687,11 @@ function spawnMob(type, x, y, z, pet) {
 }
 const loadedAt = (x, z) => chunks.has(ck(Math.floor(x) >> 4, Math.floor(z) >> 4));
 function updateMobs(dt) {
+  if (RULES.difficulty === 'peaceful' && mobs.some((m) => MOB[m.type].hostile)) mobs = mobs.filter((m) => !MOB[m.type].hostile); // 평화로움: 몬스터가 사라져요
   for (const m of mobs) {
     if (!loadedAt(m.x, m.z)) continue;
     const def = MOB[m.type];
+    if (def.hostile) { hostileAI(m, def, dt); continue; }
     m.t -= dt; m.hurt = Math.max(0, m.hurt - dt); m.panic = Math.max(0, m.panic - dt);
     if (m.t <= 0) { m.t = 2 + Math.random() * 4; m.walk = Math.random() < .55; if (m.walk) m.yaw = Math.random() * 6.28; }
     if (m.panic > 0 && Math.random() < dt * 2) m.yaw += (Math.random() - .5) * 2;
@@ -677,7 +710,7 @@ function naturalSpawn(dt) {
   if (!RULES.spawn_mobs) return;
   spawnTimer -= dt; if (spawnTimer > 0) return; spawnTimer = 4;
   mobs = mobs.filter(m => m.pet || dist2(m, P) < 110 * 110);
-  if (mobs.filter(m => dist2(m, P) < 64 * 64).length >= 10) return;
+  if (mobs.filter(m => !MOB[m.type].hostile && dist2(m, P) < 64 * 64).length >= 10) return;
   const a = Math.random() * 6.28, r = 20 + Math.random() * 24, x = Math.floor(P.x + Math.cos(a) * r), z = Math.floor(P.z + Math.sin(a) * r);
   if (!inWorld(x, z) || !loadedAt(x, z)) return;
   const y = topAt(x, z), ground = getBlock(x, y, z), biome = terrain(x, z).biome;
@@ -690,8 +723,116 @@ function naturalSpawn(dt) {
     if (!collides(sx, y + 1, sz, .3, 1)) spawnMob(type, sx, y + 1, sz, false);
   }
 }
+// ----- 몬스터가 하는 일 -----
+// 피해 (쉬움·보통·어려움), 하트 반 칸 = 1
+const HOSTILE_DMG = { zombie: [2, 3, 4.5], spider: [2, 2, 3], skeleton: [2, 3, 4], creeper: [12, 20, 28] };
+const dIdx = () => ({ easy: 0, normal: 1, hard: 2 })[RULES.difficulty] ?? 1;
+let arrows = [], hostileT = 0, groanT = 3;
+function knockPlayer(fromX, fromZ, power) {
+  const dx = P.x - fromX, dz = P.z - fromZ, l = Math.hypot(dx, dz) || 1;
+  P.kx = dx / l * power; P.kz = dz / l * power; P.vy = Math.max(P.vy, 4.5); P.ground = false;
+}
+function hostileAI(m, def, dt) {
+  const dx = P.x - m.x, dz = P.z - m.z, dist = Math.hypot(dx, dz) || .01, dy = P.y - m.y;
+  const sky = m.y >= topAt(Math.floor(m.x), Math.floor(m.z)), dayOut = daylight() > .6 && sky;
+  const chase = survivalLike() && !dead && dist < 16 && Math.abs(dy) < 8 && !(m.type === 'spider' && dayOut); // 거미는 낮에는 얌전해요
+  m.t -= dt; m.hurt = Math.max(0, m.hurt - dt); m.atk = Math.max(0, (m.atk || 0) - dt);
+  let sp = 0;
+  if (chase) {
+    m.yaw = Math.atan2(-dx, dz);
+    if (m.type === 'skeleton') { // 거리를 두고 활을 쏴요
+      sp = dist > 10 ? def.speed : dist < 5 ? -def.speed * .7 : 0;
+      if (m.atk <= 0 && dist < 15) {
+        const o = [m.x, m.y + 1.5, m.z], to = [P.x - o[0], P.y + 1.4 - o[1], P.z - o[2]], L = Math.hypot(...to), hit = raycast(o, to.map((v) => v / L), L);
+        if (!hit) { shootArrow(m); m.atk = [2.5, 2, 1.4][dIdx()]; }
+      }
+    } else if (m.type === 'creeper') { // 가까이 오면 쉬익… 1.5초 뒤 쾅!
+      if (dist < 2.6 || m.fuse > 0) {
+        if (!m.fuse) hiss(1.4, 3000, .12);
+        m.fuse = (m.fuse || 0) + dt;
+        if (dist > 5) m.fuse = 0; else if (m.fuse >= 1.5) return explode(m);
+      } else sp = def.speed;
+    } else { // 좀비·거미: 붙어서 때려요
+      sp = def.speed * (dist < 1.1 ? 0 : 1);
+      if (dist < 1.4 && Math.abs(dy) < 1.6 && m.atk <= 0) { m.atk = 1; SFX.hit(); hurt(HOSTILE_DMG[m.type][dIdx()], m.type); knockPlayer(m.x, m.z, 6); }
+    }
+  } else {
+    m.fuse = 0;
+    if (m.t <= 0) { m.t = 2 + Math.random() * 4; m.walk = Math.random() < .5; if (m.walk) m.yaw = Math.random() * 6.28; }
+    sp = m.walk ? def.speed * .5 : 0;
+  }
+  // 좀비·스켈레톤은 햇빛에 타요
+  if (dayOut && (m.type === 'zombie' || m.type === 'skeleton') && !liquidAt(m.x, m.y + .5, m.z)) {
+    m.burn = (m.burn || 0) + dt;
+    if (m.burn >= 1) { m.burn = 0; m.hp -= 2; m.hurt = .2; if (m.hp <= 0) { m.dead = true; return; } }
+  }
+  if (m.type === 'zombie' && chase && (groanT -= dt) <= 0) { groanT = 5 + Math.random() * 6; if (dist < 12) SFX.groan(); }
+  const water = liquidAt(m.x, m.y + .3, m.z);
+  m.vy = water ? Math.min(m.vy + 12 * dt, 2) : Math.max(m.vy - 28 * dt, -30);
+  const mx = (-Math.sin(m.yaw) * sp + m.kx) * dt, mz = (Math.cos(m.yaw) * sp + m.kz) * dt;
+  m.kx *= Math.pow(.02, dt); m.kz *= Math.pow(.02, dt);
+  m.walk = sp !== 0;
+  if (moveEntity(m, mx, m.vy * dt, mz, def.hw, def.hh) && m.ground) m.vy = 7.5;
+  if (m.y < -10) m.dead = true;
+}
+function shootArrow(m) {
+  const sx = m.x, sy = m.y + 1.5, sz = m.z, tx = P.x - sx, ty = P.y + 1.3 - sy, tz = P.z - sz;
+  const d = Math.hypot(tx, tz), t = d / 18 || .1, err = [.12, .07, .03][dIdx()];
+  arrows.push({ x: sx, y: sy, z: sz, vx: tx / t + (Math.random() - .5) * err * 18, vy: ty / t + 5 * t, vz: tz / t + (Math.random() - .5) * err * 18, life: 4, dmg: HOSTILE_DMG.skeleton[dIdx()] });
+  tone(500, .1, { type: 'triangle', slide: 250, vol: .06 });
+}
+function updateArrows(dt) {
+  for (const a of arrows) {
+    for (let k = 0; k < 3 && a.life > 0; k++) {
+      a.vy -= 10 * dt / 3;
+      a.x += a.vx * dt / 3; a.y += a.vy * dt / 3; a.z += a.vz * dt / 3;
+      if (solidAt(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z))) { a.life = 0; hiss(.05, 900, .08); }
+      else if (Math.abs(a.x - P.x) < .45 && Math.abs(a.z - P.z) < .45 && a.y > P.y && a.y < P.y + 1.9) {
+        a.life = 0; hurt(a.dmg, 'skeleton'); knockPlayer(a.x - a.vx, a.z - a.vz, 3);
+      }
+    }
+    a.life -= dt;
+  }
+  arrows = arrows.filter((a) => a.life > 0);
+}
+function explode(m) {
+  m.dead = true;
+  hiss(.8, 180, .4); tone(70, .6, { type: 'sine', slide: 30, vol: .3 });
+  const R = 2.6, cx = Math.floor(m.x), cy = Math.floor(m.y + .5), cz = Math.floor(m.z);
+  for (let x = cx - 3; x <= cx + 3; x++) for (let y = cy - 3; y <= cy + 3; y++) for (let z = cz - 3; z <= cz + 3; z++) {
+    if ((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2 > R * R + Math.random() * 2) continue;
+    const id = getBlock(x, y, z);
+    if (id && id !== BID.bedrock && !BDEF[id].liquid) { setBlock(x, y, z, 0); delete W.crops[`${x},${y},${z}`]; }
+  }
+  const d = Math.hypot(P.x - m.x, P.y - m.y, P.z - m.z);
+  if (d < 5) { safeUntil = 0; hurt(Math.round(HOSTILE_DMG.creeper[dIdx()] * (1 - d / 5)), 'creeper'); knockPlayer(m.x, m.z, 10 * (1 - d / 5)); }
+  toast('💥 쾅! 크리퍼가 터졌어요');
+}
+// 몬스터 생기기: 밤의 땅 위, 또는 언제든 어두운 동굴 속 (내 둘레 14~32블록)
+function hostileSpawn(dt) {
+  if (RULES.difficulty === 'peaceful' || !RULES.spawn_mobs) return;
+  hostileT -= dt; if (hostileT > 0) return; hostileT = 1.2;
+  mobs = mobs.filter((m) => !MOB[m.type].hostile || dist2(m, P) < 72 * 72); // 너무 멀어지면 사라져요
+  const cap = { easy: 4, normal: 7, hard: 10 }[RULES.difficulty] || 7;
+  if (mobs.filter((m) => MOB[m.type].hostile).length >= cap) return;
+  const a = Math.random() * 6.28, r = 14 + Math.random() * 18, x = Math.floor(P.x + Math.cos(a) * r), z = Math.floor(P.z + Math.sin(a) * r);
+  if (!inWorld(x, z) || !loadedAt(x, z)) return;
+  const top = topAt(x, z), ground = BDEF[getBlock(x, top, z)];
+  let y = -1;
+  if (daylight() < .5 && ground.solid && !/leaf/.test(ground.key) && getBlock(x, top + 1, z) === 0) y = top + 1;
+  else for (let k = 0; k < 12; k++) {
+    const yy = Math.floor(P.y) + ri(16) - 8;
+    if (yy > 2 && yy < top - 4 && getBlock(x, yy, z) === 0 && getBlock(x, yy + 1, z) === 0 && BDEF[getBlock(x, yy - 1, z)].solid) { y = yy; break; }
+  }
+  if (y < 0) return;
+  const k = Math.random(), type = k < .35 ? 'zombie' : k < .65 ? 'skeleton' : k < .85 ? 'creeper' : 'spider';
+  spawnMob(type, x + .5, y, z + .5, false);
+}
+function boxQuads(arr, x, y, z, sx, sy, sz, tile) {
+  for (const F of FACES) quad(arr, F.c.map(([a, b, e]) => [x - sx / 2 + a * sx, y + b * sy, z - sz / 2 + e * sz]), tile, F.s);
+}
 function mobBoxes(m, arr) {
-  const def = MOB[m.type], cs = Math.cos(m.yaw), sn = Math.sin(m.yaw), bright = m.hurt > 0 ? 1.9 : 1;
+  const def = MOB[m.type], cs = Math.cos(m.yaw), sn = Math.sin(m.yaw), bright = m.hurt > 0 || (m.fuse > 0 && Math.floor(m.fuse * 8) % 2) ? 1.9 : 1;
   const bob = m.walk || m.panic > 0 ? Math.abs(Math.sin(performance.now() / 120)) * .04 : 0;
   for (const [tile, px, py, pz, sx, sy, sz] of def.parts) {
     const pt = (a, b, e) => { const lx = px - sx / 2 + a * sx, lz = pz - sz / 2 + e * sz; return [m.x + lx * cs - lz * sn, m.y + py + b * sy + bob, m.z + lx * sn + lz * cs]; };
@@ -836,6 +977,7 @@ function placeAt(hit) {
 }
 function useItem() {
   const hit = target && target.block ? target : null;
+  if (hit && hit.id === BID.chest && !keys.ShiftLeft) return openChest(hit);
   if (hit && BDEF[hit.id].job && !keys.ShiftLeft) return openStation(BDEF[hit.id].key);
   const id = held(), it = id && ITEM[id];
   if (!it) { if (S.hotbar[sel]) toast(`${nameOf(S.hotbar[sel])}이(가) 가방에 없어요`); return; }
@@ -881,6 +1023,7 @@ function useItem() {
     if (hitsBox(P.x, P.y, P.z, .3, 1.8) || mobs.some(m => hitsBox(m.x, m.y, m.z, MOB[m.type].hw, MOB[m.type].hh))) return;
   }
   if (!creative()) take(id);   // 크리에이티브에서는 줄지 않아요
+  if (id === 'chest') (W.chests = W.chests || {})[`${x},${y},${z}`] = 'placed';   // 내가 놓은 상자는 빈 상자
   setBlock(x, y, z, BID[id]); SFX.place();
   if (it.tree) W.crops[`${x},${y},${z}`] = { type: 'tree', kind: it.tree, t: Date.now() };
 }
@@ -917,17 +1060,17 @@ const CRAFT = [...HAND,
   RC('iron_block', 1, { iron_ingot: 9 }), RC('gold_block', 1, { gold_ingot: 9 }), RC('diamond_block', 1, { diamond: 9 }), RC('emerald_block', 1, { emerald: 9 }),
   RC('lapis_block', 1, { lapis: 9 }), RC('coal_block', 1, { coal: 9 }), RC('arrow', 4, { flint: 1, stick: 1, feather: 1 }),
 ];
-const SMELT = [['iron', 'iron_ingot'], ['gold', 'gold_ingot'], ['sand', 'glass'], ['clay', 'bricks'], ['cobble', 'stone'],
+const SMELT = [['iron', 'iron_ingot'], ['gold', 'gold_ingot'], ['copper', 'copper_ingot'], ['sand', 'glass'], ['clay', 'bricks'], ['cobble', 'stone'],
   ['pork', 'cooked_pork'], ['beef', 'steak'], ['chicken', 'cooked_chicken'], ['mutton', 'cooked_mutton'], ['potato', 'baked_potato'],
   ['wood', 'charcoal'], ['birch_log', 'charcoal'], ['spruce_log', 'charcoal'], ['cactus', 'dye_green']];
-const FOOD_IN = ['pork', 'beef', 'chicken', 'mutton', 'potato'], ORE_IN = ['iron', 'gold'];
+const FOOD_IN = ['pork', 'beef', 'chicken', 'mutton', 'potato'], ORE_IN = ['iron', 'gold', 'copper'];
 const FUEL = { coal: 8, charcoal: 8, coal_block: 80, planks: 2, wood: 2, birch_log: 2, spruce_log: 2, stick: 1 };
 const STATIONS = {
   hand: { title: '🎒 손으로 만들기', recipes: HAND },
   crafting: { note: '목수의 제작대: 도구, 블록, 요리, 직업 블록을 만들어요', recipes: CRAFT },
   furnace: { note: '요리사의 화로: 연료를 넣고 굽거나 녹여요', recipes: SMELT.map(([a, b]) => RC(b, 1, { [a]: 1 }, { fuel: 1 })) },
   smoker: { note: '정육점 주인 보너스: 고기와 감자가 2배로 구워져요!', recipes: SMELT.filter(([a]) => FOOD_IN.includes(a)).map(([a, b]) => RC(b, 2, { [a]: 1 }, { fuel: 1 })) },
-  blast: { note: '대장장이 보너스: 철·금 광석에서 주괴가 2개씩 나와요!', recipes: SMELT.filter(([a]) => ORE_IN.includes(a)).map(([a, b]) => RC(b, 2, { [a]: 1 }, { fuel: 1 })) },
+  blast: { note: '대장장이 보너스: 철·금·구리 광석에서 주괴가 2개씩 나와요!', recipes: SMELT.filter(([a]) => ORE_IN.includes(a)).map(([a, b]) => RC(b, 2, { [a]: 1 }, { fuel: 1 })) },
   anvil: { note: '무기 장인 보너스: 검과 화살을 싸게 만들어요', recipes: [RC('wood_sword', 1, { planks: 1, stick: 1 }), RC('stone_sword', 1, { cobble: 1, stick: 1 }),
     RC('iron_sword', 1, { iron_ingot: 1, stick: 1 }), RC('diamond_sword', 1, { diamond: 1, stick: 1 }), RC('arrow', 8, { flint: 1, stick: 1, feather: 1 }),
     RC('iron_ingot', 9, { iron_block: 1 }), RC('gold_ingot', 9, { gold_block: 1 })] },
@@ -987,7 +1130,7 @@ function openStation(name) {
   openPanel(name, name === 'hand' ? STATIONS.hand.title : `${it.name} · ${it.job}`, stationBody(name));
 }
 function refreshPanel() {
-  if (!panel) return;
+  if (!panel || panel === 'chest') return;
   const scroll = $('pBody').parentElement.scrollTop;
   $('pBody').innerHTML = panel === 'inv' ? invBody() : stationBody(panel);
   $('pBody').parentElement.scrollTop = scroll;
@@ -1006,6 +1149,7 @@ $('pBody').addEventListener('click', e => {
   }
   if (!b) return;
   if (b.dataset.shared) return showShared();
+  if (b.dataset.loot) return takeLoot();
   if (b.dataset.take) return takeShared(b.dataset.take, +b.dataset.n);
   if (b.dataset.r !== undefined) { const st = STATIONS[panel === 'inv' ? 'hand' : panel]; craft(st.recipes[+b.dataset.r], +b.dataset.t); }
   if (b.dataset.fuel) { const k = b.dataset.fuel; if (take(k)) { S.fuel += FUEL[k]; dirtyS = true; SFX.pop(); } }
@@ -1013,6 +1157,39 @@ $('pBody').addEventListener('click', e => {
   refreshPanel();
 });
 $('pClose').addEventListener('click', () => closePanel(true));
+
+// ===================== 📦 보물 상자 =====================
+// 땅 위와 동굴 속에 가끔 있어요. 처음 열 때 안의 물건이 정해져요 (자리마다 늘 같아요). 동굴 상자가 더 좋아요.
+const LOOT_COMMON = [['bread', 1, 3], ['apple', 1, 3], ['coal', 2, 8], ['iron_ingot', 1, 4], ['copper_ingot', 2, 6], ['wheat', 2, 6], ['string', 1, 4], ['bone', 1, 4],
+  ['rotten_flesh', 1, 4], ['gunpowder', 1, 3], ['arrow', 2, 8], ['cooked_pork', 1, 3], ['carrot', 1, 4], ['potato', 1, 4], ['wheat_seeds', 2, 5], ['book', 1, 2], ['stick', 2, 6]];
+const LOOT_GOOD = [['diamond', 1, 3], ['gold_ingot', 2, 5], ['golden_apple', 1, 1], ['emerald', 1, 4], ['iron_pick', 1, 1], ['iron_sword', 1, 1], ['diamond_pick', 1, 1],
+  ['diamond_sword', 1, 1], ['obsidian', 1, 3], ['potion_speed', 1, 1], ['potion_jump', 1, 1], ['egg_cow', 1, 1], ['egg_pig', 1, 1], ['lapis', 3, 8], ['iron_block', 1, 1],
+  ['golden_carrot', 1, 3], ['cake', 1, 1]];
+let chestOpen = null;
+function rollLoot(key, cave) {
+  const r = mkRnd('chest' + key + SEED), got = {};
+  for (let i = 0, n = 4 + Math.floor(r() * 5); i < n; i++) {
+    const pool = r() < (cave ? .4 : .25) ? LOOT_GOOD : LOOT_COMMON, [id, a, b] = pool[Math.floor(r() * pool.length)];
+    if (ITEM[id]) got[id] = (got[id] || 0) + a + Math.floor(r() * (b - a + 1));
+  }
+  return got;
+}
+function openChest(hit) {
+  const key = `${hit.x},${hit.y},${hit.z}`;
+  W.chests = W.chests || {};
+  if (W.chests[key]) { SFX.pop(); return toast('📦 빈 상자예요'); }
+  const loot = rollLoot(key, hit.y < topAt(hit.x, hit.z) - 3);
+  chestOpen = { key, loot };
+  SFX.pop();
+  openPanel('chest', '📦 보물 상자', `<div class="grid">${Object.entries(loot).map(([id, n]) => `<div class="cell" title="${nameOf(id)}">${icon(id)}<b>${n}</b><div>${nameOf(id)}</div></div>`).join('')}</div>
+    <div class="row"><button class="go" data-loot="1">🎒 모두 가방에 넣기</button></div>`);
+}
+function takeLoot() {
+  if (!chestOpen) return;
+  Object.entries(chestOpen.loot).forEach(([id, n]) => give(id, n));
+  W.chests[chestOpen.key] = 'empty'; dirtyW = true; chestOpen = null;
+  SFX.craft(); closePanel(true);
+}
 
 // ===================== 가방 (E) =====================
 function invBody() {
@@ -1101,6 +1278,15 @@ $('toMath').onclick = () => { saveNow(); M50.go('index.html'); };
 $('saveQuit').onclick = () => { saveNow(); M50.go('../index.html'); };   // 💾 저장하고 끝내기: 지금 자리를 기억해요
 $('deadQuit').onclick = () => { respawn(); saveNow(); M50.go('../index.html'); };
 $('respawn').onclick = respawn;
+// Esc 메뉴의 난이도 버튼
+const DIFF_NOTE = { peaceful: '☮️ 몬스터가 없고, 배고프지 않고, 하트가 저절로 차요', easy: '🧟 밤의 땅 위와 어두운 동굴에 몬스터가 조금 나와요. 몬스터가 약해요',
+  normal: '🧟 마인크래프트 기본 난이도예요', hard: '💀 몬스터가 많고 세요. 굶으면 쓰러질 수도 있어요' };
+function drawDiff() {
+  document.querySelectorAll('[data-diff]').forEach((b) => b.classList.toggle('go', b.dataset.diff === RULES.difficulty));
+  $('diffNote').textContent = DIFF_NOTE[RULES.difficulty];
+}
+document.querySelectorAll('[data-diff]').forEach((b) => b.onclick = () => { RULES.difficulty = b.dataset.diff; dirtyW = true; drawDiff(); SFX.pop(); });
+drawDiff();
 $('toSpawn').onclick = () => { toSpawn(); enterPlay(); };
 canvas.addEventListener('click', () => { if (!playing() && !panel) enterPlay(); });
 document.addEventListener('pointerlockchange', () => {
@@ -1166,6 +1352,7 @@ function update(dt) {
   if (keys.KeyW) fz += 1; if (keys.KeyS) fz -= 1; if (keys.KeyA) fx -= 1; if (keys.KeyD) fx += 1;
   const len = Math.hypot(fx, fz) || 1, sy = Math.sin(P.yaw), cy = Math.cos(P.yaw);
   let vx = (fz * -sy + fx * cy) / len * speed, vz = (fz * -cy + fx * -sy) / len * speed;
+  vx += P.kx || 0; vz += P.kz || 0; P.kx = (P.kx || 0) * Math.pow(.01, dt); P.kz = (P.kz || 0) * Math.pow(.01, dt);   // 맞으면 밀려나요
   const water = liquidAt(P.x, P.y + .4, P.z), ox = P.x, oz = P.z, wasGround = P.ground;
   if (P.fly) { // 날기 (크리에이티브·관전자): 스페이스 위, 시프트 아래
     P.vy = (keys.Space ? 8 : 0) - (keys.ShiftLeft || keys.ShiftRight ? 8 : 0);
@@ -1204,7 +1391,8 @@ function update(dt) {
       if (mineProg >= 1) { breakBlock(target.x, target.y, target.z); mineProg = 0; mineKey = null; }
     }
   } else if (!mining) { mineProg = 0; mineKey = null; }
-  updateMobs(dt); naturalSpawn(dt);
+  updateMobs(dt); naturalSpawn(dt); hostileSpawn(dt); updateArrows(dt);
+  if (mobs.some((m) => m.dead)) mobs = mobs.filter((m) => !m.dead);
 }
 let neededList = [], lastPC = '';
 function scheduleChunks() {
@@ -1246,6 +1434,7 @@ function render() {
     vis.push(c); if (c.mesh) drawBuf(c.mesh);
   }
   const ent = []; for (const m of mobs) if (dist2(m, P) < (R * 16) ** 2) mobBoxes(m, ent);
+  for (const a of arrows) Math.abs(a.vx) > Math.abs(a.vz) ? boxQuads(ent, a.x, a.y, a.z, .5, .07, .07, T.arrow) : boxQuads(ent, a.x, a.y, a.z, .07, .07, .5, T.arrow);
   drawDyn(ent, gl.TRIANGLES);
   if (target && target.block) {   // 바라보는 블록 테두리
     const { x, y, z } = target, e = .003, [u0, v0] = UV[T.black], L = [];

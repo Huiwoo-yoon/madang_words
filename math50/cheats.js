@@ -13,6 +13,7 @@ const MC_ITEM = {
   blast_furnace: 'blast', brewing_stand: 'brewing', enchanting_table: 'enchant', red_mushroom: 'mushroom', brown_mushroom: 'mushroom', oak_sapling: 'sapling',
   sugar_cane: 'sugarcane', beetroot_seeds: 'beet_seeds', porkchop: 'pork', cooked_porkchop: 'cooked_pork', cooked_beef: 'steak', red_dye: 'dye_red',
   yellow_dye: 'dye_yellow', blue_dye: 'dye_blue', green_dye: 'dye_green', lapis_lazuli: 'lapis', coal: 'coal', raw_iron: 'iron', raw_gold: 'gold',
+  copper_ore: 'copper', raw_copper: 'copper', deepslate_copper_ore: 'copper',
   short_grass: 'tallgrass', tall_grass: 'tallgrass', grass: 'tallgrass', carved_pumpkin: 'pumpkin', melon: 'melon',
 };
 const MC_TOOL_MAT = { wooden: 'wood', stone: 'stone', iron: 'iron', golden: 'gold', diamond: 'diamond' }, MC_TOOL = { pickaxe: 'pick', axe: 'axe', hoe: 'hoe', shovel: 'shovel', sword: 'sword' };
@@ -195,11 +196,11 @@ const CMDS = {
     mobs = mobs.filter((m) => !m.dead);
     ok(`${n}개를 쓰러뜨렸어요`);
   }],
-  summon: ['/summon <pig|cow|sheep|chicken|rabbit> [x y z]', '동물 부르기', (a) => {
+  summon: ['/summon <동물·몬스터> [x y z]', '동물·몬스터 부르기 (pig, cow, zombie, skeleton, creeper, spider …)', (a) => {
     const t = (a[0] || '').replace(/^minecraft:/, '');
-    if (!MOB[t]) throw new Error(`부를 수 있는 동물: ${Object.keys(MOB).join(', ')}`);
+    if (!MOB[t]) throw new Error(`부를 수 있는 것: ${Object.keys(MOB).join(', ')}`);
     const [x, y, z] = a.length >= 4 ? pos3(a, 1, true) : [P.x - Math.sin(P.yaw) * 2, P.y, P.z - Math.cos(P.yaw) * 2];
-    spawnMob(t, x, y, z, true); ok(`${eul(MOB[t].name)} 불렀어요`);
+    spawnMob(t, x, y, z, !MOB[t].hostile); ok(`${eul(MOB[t].name)} 불렀어요`);
   }],
   setblock: ['/setblock <x y z> <블록> [replace|keep|destroy]', '블록 하나 놓기', (a) => {
     const [x, y, z] = bpos(a, 0), b = resolveBlock(a[3]);
@@ -256,7 +257,7 @@ const CMDS = {
     const ko = { peaceful: '평화로움', easy: '쉬움', normal: '보통', hard: '어려움' };
     if (!a[0]) return ok(`지금 난이도: ${ko[RULES.difficulty]}`);
     if (!ko[a[0]]) throw new Error(CMDS.difficulty[0]);
-    RULES.difficulty = a[0]; ok(`난이도를 ${ro(ko[a[0]])} 바꿨어요`);
+    RULES.difficulty = a[0]; drawDiff(); ok(`난이도를 ${ro(ko[a[0]])} 바꿨어요`);
   }],
   gamerule: ['/gamerule <규칙> [true|false]', '게임 규칙 (keep_inventory, advance_time, fall_damage, …)', (a) => {
     if (!a[0]) throw new Error(`규칙: ${Object.keys(BOOL_RULES).join(', ')}`);

@@ -204,6 +204,14 @@ const ITEMS = [
   { id: 'loom', cat: 'job', name: '베틀', job: '양치기', tier: 2, w: 1,
     pat: ['PPPPPPPP', 'PkPPPPkP', 'WRWRWRWR', 'RWRWRWRW', 'WRWRWRWR', 'PPPPPPPP', 'PkPPPPkP', 'PPPPPPPP'],
     pal: { P: '#b8945a', k: '#6a4a24', W: '#eeeeee', R: '#d42a2a' } },
+  // ── 만들기 땅에서만 얻는 것 (w: 0 = 수학 보상으로는 안 나와요) ──
+  blk('copper', '구리', 1, 0, STONE_C, { ore: ['#e0804a', '#c4643a', '#4fb08a'] }),
+  pic('copper_ingot', 'mat', '구리 주괴', 1, 0, 'ingot', { A: '#e0804a', a: '#a8582c' }),
+  pic('rotten_flesh', 'food', '썩은 고기', 0, 0, 'meat', { A: '#8a5a3a', a: '#6a8a3a', B: '#d8c8a8' }),
+  pic('gunpowder', 'mat', '화약', 1, 0, 'dust', { A: '#5a5a5a' }),
+  { id: 'chest', cat: 'block', name: '상자', tier: 1, w: 0,
+    pat: ['kkkkkkkk', 'kPPPPPPk', 'kPpPPpPk', 'kkkYYkkk', 'kPPYYPPk', 'kPpPPpPk', 'kPPPPPPk', 'kkkkkkkk'],
+    pal: { k: '#4a2e12', P: '#a8742c', p: '#8a5c20', Y: '#d8d8d8' } },
 ];
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 
