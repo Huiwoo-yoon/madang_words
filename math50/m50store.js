@@ -32,6 +32,10 @@ const M50 = (() => {
   const setMeta = (m) => localStorage.setItem(META, JSON.stringify(m));
   async function worldRow(id) { const r = await API.loadGame(wrow(id)); made.add(id); return (r.data || {}).w || null; }
 
+  // 🌐 같이하기 손님: 다른 사람 세상에 들어간 동안은 그 세상을 보여 줘요 (내 세상 저장은 그대로)
+  let guest = null;
+  try { guest = JSON.parse(sessionStorage.getItem('m50.guest') || 'null'); } catch {}
+  function setGuest(g) { if (g) sessionStorage.setItem('m50.guest', JSON.stringify(g)); else sessionStorage.removeItem('m50.guest'); }
   async function boot(scripts) {
     try { prof = await API.restore(); } catch (e) { prof = null; }
     if (!prof) { location.href = '../index.html'; return; }
@@ -149,6 +153,8 @@ const M50 = (() => {
 
   // 저장을 다 올리고 다른 화면으로 간다 ("저장하고 끝내기")
   async function go(url) {
+    if (window.Net) Net.leave(true);
+    setGuest(null);
     try { await flushGems(); await push(); } catch (e) {
       if (!confirm('계정에 저장하지 못했어요 (인터넷 확인). 이 컴퓨터에는 저장돼 있어서 다음에 들어오면 다시 올려요. 그래도 나갈까요?')) return false;
     }
@@ -156,6 +162,6 @@ const M50 = (() => {
     return true;
   }
 
-  return { boot, push, gems, go, sharedBlocks, takeShared, BRIDGE, worlds: getMeta, switchTo, create, remove, rename, MAX_WORLDS, locked: false,
+  return { boot, push, gems, go, guest, setGuest, get profileId() { return prof && prof.id; }, sharedBlocks, takeShared, BRIDGE, worlds: getMeta, switchTo, create, remove, rename, MAX_WORLDS, locked: false,
     get nickname() { return prof && prof.nickname; } };
 })();

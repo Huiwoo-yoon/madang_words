@@ -235,6 +235,8 @@ var API = (() => {
         }
       },
       myId: () => uid,
+      // 실시간 채널 (만들기 땅 같이하기: 위치·블록·채팅을 주고받는다)
+      channel: (name, opts) => sb.channel(name, opts),
     };
   }
 

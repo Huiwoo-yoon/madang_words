@@ -18,7 +18,7 @@ const MC_ITEM = {
 };
 const MC_TOOL_MAT = { wooden: 'wood', stone: 'stone', iron: 'iron', golden: 'gold', diamond: 'diamond' }, MC_TOOL = { pickaxe: 'pick', axe: 'axe', hoe: 'hoe', shovel: 'shovel', sword: 'sword' };
 const MC_NAMES = Object.keys(MC_ITEM).concat(Object.keys(MC_TOOL_MAT).flatMap((m) => Object.keys(MC_TOOL).map((t) => `${m}_${t}`)),
-  Object.keys(MOB).map((m) => `${m}_spawn_egg`), ['apple', 'bread', 'cookie', 'cake', 'stick', 'diamond', 'emerald', 'iron_ingot', 'gold_ingot', 'glass', 'sand', 'dirt', 'stone']);
+  Object.keys(MOB).filter((m) => !MOB[m].noSpawn).map((m) => `${m}_spawn_egg`), ['apple', 'bread', 'cookie', 'cake', 'stick', 'diamond', 'emerald', 'iron_ingot', 'gold_ingot', 'glass', 'sand', 'dirt', 'stone']);
 function resolveItem(raw) {
   if (!raw) return null;
   const n = raw.toLowerCase().replace(/^minecraft:/, '');
@@ -198,7 +198,7 @@ const CMDS = {
   }],
   summon: ['/summon <동물·몬스터> [x y z]', '동물·몬스터 부르기 (pig, cow, zombie, skeleton, creeper, spider …)', (a) => {
     const t = (a[0] || '').replace(/^minecraft:/, '');
-    if (!MOB[t]) throw new Error(`부를 수 있는 것: ${Object.keys(MOB).join(', ')}`);
+    if (!MOB[t] || MOB[t].noSpawn) throw new Error(`부를 수 있는 것: ${Object.keys(MOB).filter((k) => !MOB[k].noSpawn).join(', ')}`);
     const [x, y, z] = a.length >= 4 ? pos3(a, 1, true) : [P.x - Math.sin(P.yaw) * 2, P.y, P.z - Math.cos(P.yaw) * 2];
     spawnMob(t, x, y, z, !MOB[t].hostile); ok(`${eul(MOB[t].name)} 불렀어요`);
   }],
@@ -286,7 +286,7 @@ const CMDS = {
     S.ench[id] = lv; dirtyS = true; renderHotbar(); ok(`${nameOf(id)}에 효율 ${lv}단계를 붙였어요`);
   }],
   xp: ['/xp', '경험치 (이 세상에는 없어요)', () => { throw new Error('이 세상에는 경험치가 없어요'); }],
-  say: ['/say <말>', '모두에게 말하기', (a) => log(`[${nick()}] ${a.join(' ')}`, 'me')],
+  say: ['/say <말>', '모두에게 말하기', (a) => { log(`[${nick()}] ${a.join(' ')}`, 'me'); if (window.Net && Net.room) Net.send({ k: 'chat', n: `[${nick()}]`, text: a.join(' ') }); }],
   me: ['/me <행동>', '행동 말하기', (a) => log(`* ${nick()} ${a.join(' ')}`, 'me')],
   help: ['/help [명령어]', '명령어 보기', (a) => {
     const c = a[0] && CMDS[a[0].replace(/^\//, '')];
@@ -294,6 +294,7 @@ const CMDS = {
     log('명령어 (Tab = 자동 완성):\n' + Object.entries(CMDS).filter(([k]) => !ALIAS[k]).map(([, v]) => `${v[0]}  — ${v[1]}`).join('\n'));
   }],
 };
+const HOST_ONLY = new Set(['time', 'weather', 'difficulty', 'gamerule', 'setworldspawn', 'summon']);
 const ALIAS = { teleport: 'tp', experience: 'xp', '?': 'help', tell: 'say' };
 for (const [k, v] of Object.entries(ALIAS)) CMDS[k] = CMDS[v];
 
@@ -301,10 +302,12 @@ function run(line) {
   line = line.trim();
   if (!line) return;
   chatHist.push(line); histAt = chatHist.length;
-  if (!line.startsWith('/')) return log(`<${nick()}> ${line}`, 'me');
+  if (!line.startsWith('/')) { log(`<${nick()}> ${line}`, 'me'); if (window.Net && Net.room) Net.send({ k: 'chat', n: nick(), text: line.slice(0, 200) }); return; }
   const [cmd, ...args] = toks(line.slice(1));
   const c = CMDS[(cmd || '').toLowerCase()];
   if (!c) return log(`알 수 없는 명령어예요: /${cmd || ''}  (/help 로 명령어 보기)`, 'err');
+  if (window.Net && Net.guest && (HOST_ONLY.has(cmd.toLowerCase()) || (c === CMDS.kill && args[0] && !isSelf(args[0]))))
+    return log('세상 주인만 쓸 수 있는 명령어예요 (같이하기 중)', 'err');
   try { c[2](args); } catch (e) { log(e.message, 'err'); }
   dirtyS = true; dirtyW = true; drawVitals(); renderHotbar();
 }
@@ -321,7 +324,7 @@ function options(words, at) {
     time: [['set', 'add', 'query'], words[1] === 'query' ? ['daytime'] : ['day', 'noon', 'sunset', 'night', 'midnight', 'sunrise']],
     weather: [['clear', 'rain', 'thunder']],
     effect: [['give', 'clear'], T, EFFECTS, ['30', '60', 'infinite'], ['0', '1', '2']],
-    kill: [T], summon: [Object.keys(MOB)], difficulty: [['peaceful', 'easy', 'normal', 'hard']],
+    kill: [T], summon: [Object.keys(MOB).filter((k) => !MOB[k].noSpawn)], difficulty: [['peaceful', 'easy', 'normal', 'hard']],
     gamerule: [Object.keys(BOOL_RULES), ['true', 'false']], locate: [['biome'], Object.keys(BIOMES)], enchant: [T, ['efficiency'], ['1', '2', '3', '4', '5']],
     setblock: [['~'], ['~'], ['~'], BDEF.filter((d) => d.item || ['air', 'water', 'bedrock'].includes(d.key)).map((d) => d.key).concat(Object.keys(MC_ITEM)), ['replace', 'keep', 'destroy']],
     fill: [['~'], ['~'], ['~'], ['~'], ['~'], ['~'], BDEF.filter((d) => d.item || ['air', 'water'].includes(d.key)).map((d) => d.key).concat(Object.keys(MC_ITEM)), ['replace', 'keep', 'hollow', 'outline', 'destroy']],

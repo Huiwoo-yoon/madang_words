@@ -66,6 +66,9 @@
   #hurtFx { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(ellipse at center, transparent 40%, #e00a 100%); }
   #hurtFx.on { opacity: 1; transition: none; }
   #modeTag { position: fixed; right: 10px; bottom: 10px; color: #fff; font-weight: 800; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+  /* 같이 하는 사람 이름표 */
+  #tags div { position: fixed; transform: translate(-50%, -100%); background: #0007; color: #fff; font-size: 14px; font-weight: 700; padding: 1px 6px; pointer-events: none; white-space: nowrap; }
+  #netTag { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); background: #1d4e89cc; color: #fff; font-weight: 800; padding: 4px 12px; border: 2px solid #000; pointer-events: none; }
   /* 채팅·명령어 (T 또는 /) */
   #chatLog { position: fixed; left: 10px; bottom: 120px; width: min(620px, 70vw); display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
   #chatLog div { background: #0008; color: #fff; padding: 3px 8px; font-size: 15px; white-space: pre-wrap; animation: fade 10s forwards; }
@@ -90,7 +93,9 @@
 <div id="air"></div>
 <div id="hurtFx"></div>
 <div id="modeTag"></div>
+<div id="netTag" class="hidden"></div>
 <div id="chatLog"></div>
+<div id="tags"></div>
 <div id="chat" class="hidden"><div id="chatSug"></div><input id="chatIn" autocomplete="off" spellcheck="false" maxlength="256"></div>
 
 <div id="dead" class="overlay hidden">
@@ -124,6 +129,7 @@
       <button id="toMath">🧮 수학 게임으로</button>
       <button id="toSpawn">🏠 처음 자리로</button>
       <button id="worlds">🌍 세상 고르기 · 새 세상</button>
+      <button id="together" style="background:#7ec8f0">🌐 친구와 같이하기</button>
       <button id="mute">🔊</button>
     </div>
     <div class="row">난이도: <button data-diff="peaceful">평화로움</button><button data-diff="easy">쉬움</button><button data-diff="normal">보통</button><button data-diff="hard">어려움</button></div>
@@ -146,6 +152,6 @@
 <script src="../api.js"></script>
 <script src="items.js"></script>
 <script src="m50store.js"></script>
-<script>M50.boot(['world.js', 'cheats.js']);</script>
+<script>M50.boot(['world.js', 'cheats.js', 'multi.js']);</script>
 </body>
 </html>

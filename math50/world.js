@@ -13,7 +13,8 @@ function loadS() {
   return s;
 }
 let S = loadS();
-let W = JSON.parse(localStorage.getItem(WKEY) || 'null') ||
+let W = M50.guest ? { seed: M50.guest.seed, edits: {}, crops: {}, mobs: [], player: null, spawn: null, chests: {}, rules: { mode: 'survival', difficulty: 'easy' } } :
+  JSON.parse(localStorage.getItem(WKEY) || 'null') ||
   { seed: 1 + Math.floor(Math.random() * 1e6), edits: {}, crops: {}, mobs: [], player: null, spawn: null };
 let dirtyS = false, dirtyW = false;
 function saveNow() {
@@ -21,7 +22,7 @@ function saveNow() {
   W.player = { x: P.x, y: P.y, z: P.z, yaw: P.yaw, pitch: P.pitch, hp: P.hp, food: P.food, sat: P.sat, exh: P.exh, air: P.air, fly: P.fly };
   W.mobs = mobs.filter(m => !MOB[m.type].hostile && (m.pet || dist2(m, P) < 80 * 80)).map(({ type, x, y, z, yaw, hp, pet }) => ({ type, x, y, z, yaw, hp, pet }));
   localStorage.setItem(KEY, JSON.stringify(S));
-  try { localStorage.setItem(WKEY, JSON.stringify(W)); } catch (e) { toast('⚠️ 저장 공간이 가득 찼어요'); }
+  if (!M50.guest) try { localStorage.setItem(WKEY, JSON.stringify(W)); } catch (e) { toast('⚠️ 저장 공간이 가득 찼어요'); }
   dirtyS = dirtyW = false;
 }
 addEventListener('storage', e => {   // 수학 게임 탭에서 보상을 받으면 가방을 다시 읽어요
@@ -150,6 +151,9 @@ const T = {
   zskin: solidTile(['#5a9a4a', '#4e8a40', '#64a854']), zshirt: solidTile(['#2f8a9a', '#287a8a', '#3696a6']), zpants: solidTile(['#3a3a8a', '#32327a', '#42429a']),
   bone: solidTile(['#d8d8d0', '#c8c8c0', '#e4e4dc']), creeper: solidTile(['#5ec44a', '#4aa83a', '#7ad860', '#3e9a30']), spider: solidTile(['#2e2622', '#3a302a', '#241e1a']),
   redeye: solidTile(['#e02020']), arrow: solidTile(['#8a6a3a']),
+  // 같이 하는 사람 (셔츠 색이 4가지)
+  pskin: solidTile(['#e8b48a', '#dca880']), phair: solidTile(['#4a3020', '#3e2818']), ppants: solidTile(['#3a4a8a', '#33427a']),
+  pshirt0: solidTile(['#e04040', '#c83636']), pshirt1: solidTile(['#3a8ae0', '#3278c8']), pshirt2: solidTile(['#f0c020', '#d8ac18']), pshirt3: solidTile(['#9a4ae0', '#8640c8']),
 };
 
 // ===================== 땅 만들기 (노이즈) =====================
@@ -353,6 +357,7 @@ function setBlock(x, y, z, id) {
   const c = getChunk(x >> 4, z >> 4), lx = x & 15, lz = z & 15, i = lx + lz * CS + y * AREA;
   c.d[i] = id;
   (W.edits[ck(c.cx, c.cz)] = W.edits[ck(c.cx, c.cz)] || {})[i] = id; dirtyW = true;
+  if (window.Net && Net.room && !Net.applying) Net.blockChanged(x, y, z, id);   // 같이 하는 사람들에게 알려요
   c.top[lx + lz * CS] = computeTop(c, lx, lz);
   const near = [c];
   if (lx === 0) near.push(chunks.get(ck(c.cx - 1, c.cz))); if (lx === 15) near.push(chunks.get(ck(c.cx + 1, c.cz)));
@@ -549,7 +554,7 @@ function hurt(n, why) {
   SFX.hurt(); drawVitals();
   if (P.hp <= 0) die(why);
 }
-const DEATH_KO = { zombie: '좀비에게 당했어요', skeleton: '스켈레톤의 화살에 맞았어요', creeper: '크리퍼가 터졌어요', spider: '거미에게 당했어요', fall: '높은 곳에서 떨어졌어요', drown: '물에 빠졌어요', cactus: '선인장에 찔렸어요', starve: '굶주렸어요', void: '세상 밖으로 떨어졌어요', kill: '명령어로 쓰러졌어요', magic: '마법에 다쳤어요' };
+const DEATH_KO = { pvp: '다른 사람에게 당했어요', zombie: '좀비에게 당했어요', skeleton: '스켈레톤의 화살에 맞았어요', creeper: '크리퍼가 터졌어요', spider: '거미에게 당했어요', fall: '높은 곳에서 떨어졌어요', drown: '물에 빠졌어요', cactus: '선인장에 찔렸어요', starve: '굶주렸어요', void: '세상 밖으로 떨어졌어요', kill: '명령어로 쓰러졌어요', magic: '마법에 다쳤어요' };
 function die(why) {
   dead = true; mining = false; SFX.death();
   $('deadWhy').textContent = DEATH_KO[why] || '쓰러졌어요';
@@ -675,22 +680,27 @@ const MOB = {
     ['redeye', -.12, .48, .555, .08, .06, .02], ['redeye', .12, .48, .555, .08, .06, .02]],
     drops: () => [['string', ri(2)]] },
 };
+for (let c = 0; c < 4; c++) MOB['player' + c] = { name: '사람', hp: 20, speed: 0, noSpawn: true, HW: .3, drops: () => [],   // 같이 하는 사람 모습 (몹으로 부를 수 없어요)
+  parts: [[`pshirt${c}`, 0, .75, 0, .5, .75, .26], ['pskin', 0, 1.5, 0, .48, .48, .48], ['phair', 0, 1.86, -.02, .5, .14, .52],
+    ['ppants', -.13, 0, 0, .24, .75, .24], ['ppants', .13, 0, 0, .24, .75, .24], ['pskin', -.36, .78, 0, .2, .72, .2], ['pskin', .36, .78, 0, .2, .72, .2]] };
 for (const k in MOB) {   // 눈과 크기
   const m = MOB[k], head = m.parts[1];
   m.parts.push(['black', head[1] - head[4] * .25, head[2] + head[5] * .55, head[3] + head[6] / 2 + .005, .08, .08, .02],
     ['black', head[1] + head[4] * .25, head[2] + head[5] * .55, head[3] + head[6] / 2 + .005, .08, .08, .02]);
   m.hh = Math.max(...m.parts.map(p => p[2] + p[5])); m.hw = m.HW || Math.max(...m.parts.slice(0, 1).map(p => Math.max(p[4], p[6]))) * .4;
 }
-let mobs = (W.mobs || []).filter(m => MOB[m.type]).map(m => ({ ...m, vy: 0, t: 0, walk: false, kx: 0, kz: 0, hurt: 0, panic: 0 }));
+let mobSeq = 0;
+let mobs = (W.mobs || []).filter(m => MOB[m.type]).map(m => ({ ...m, id: ++mobSeq, vy: 0, t: 0, walk: false, kx: 0, kz: 0, hurt: 0, panic: 0 }));
 function spawnMob(type, x, y, z, pet) {
-  const m = { type, x, y, z, yaw: Math.random() * 6.28, hp: MOB[type].hp, pet: !!pet, vy: 0, t: 0, walk: false, kx: 0, kz: 0, hurt: 0, panic: 0 };
+  if (isGuest()) { Net.send({ k: 'spawn', type, x, y, z, pet: !!pet }); return { type, x, y, z }; } // 손님: 세상 주인에게 부탁해요
+  const m = { id: ++mobSeq, type, x, y, z, yaw: Math.random() * 6.28, hp: MOB[type].hp, pet: !!pet, vy: 0, t: 0, walk: false, kx: 0, kz: 0, hurt: 0, panic: 0 };
   mobs.push(m); return m;
 }
 const loadedAt = (x, z) => chunks.has(ck(Math.floor(x) >> 4, Math.floor(z) >> 4));
 function updateMobs(dt) {
   if (RULES.difficulty === 'peaceful' && mobs.some((m) => MOB[m.type].hostile)) mobs = mobs.filter((m) => !MOB[m.type].hostile); // 평화로움: 몬스터가 사라져요
   for (const m of mobs) {
-    if (!loadedAt(m.x, m.z)) continue;
+    if (!loadedAt(m.x, m.z) && !nearAny(m, 80)) continue;
     const def = MOB[m.type];
     if (def.hostile) { hostileAI(m, def, dt); continue; }
     m.t -= dt; m.hurt = Math.max(0, m.hurt - dt); m.panic = Math.max(0, m.panic - dt);
@@ -710,10 +720,11 @@ let spawnTimer = 0;
 function naturalSpawn(dt) {
   if (!RULES.spawn_mobs) return;
   spawnTimer -= dt; if (spawnTimer > 0) return; spawnTimer = 4;
-  mobs = mobs.filter(m => m.pet || dist2(m, P) < 110 * 110);
-  if (mobs.filter(m => !MOB[m.type].hostile && dist2(m, P) < 64 * 64).length >= 10) return;
-  const a = Math.random() * 6.28, r = 20 + Math.random() * 24, x = Math.floor(P.x + Math.cos(a) * r), z = Math.floor(P.z + Math.sin(a) * r);
-  if (!inWorld(x, z) || !loadedAt(x, z)) return;
+  mobs = mobs.filter(m => m.pet || nearAny(m, 110));
+  const all = everyone(), C = all[Math.floor(Math.random() * all.length)];
+  if (mobs.filter(m => !MOB[m.type].hostile && (m.x - C.x) ** 2 + (m.z - C.z) ** 2 < 64 * 64).length >= 10) return;
+  const a = Math.random() * 6.28, r = 20 + Math.random() * 24, x = Math.floor(C.x + Math.cos(a) * r), z = Math.floor(C.z + Math.sin(a) * r);
+  if (!inWorld(x, z) || (C === all[0] && !loadedAt(x, z))) return;
   const y = topAt(x, z), ground = getBlock(x, y, z), biome = terrain(x, z).biome;
   let type;
   if (ground === BID.grass && (biome === 'plains' || biome === 'forest' || biome === 'mountain')) type = ['pig', 'cow', 'sheep', 'chicken'][ri(3)];
@@ -724,6 +735,24 @@ function naturalSpawn(dt) {
     if (!collides(sx, y + 1, sz, .3, 1)) spawnMob(type, sx, y + 1, sz, false);
   }
 }
+// ----- 함께하기 (multi.js의 Net): 손님은 세상 주인의 몹을 보여 주기만 하고, 주인이 모든 몹을 움직여요 -----
+const NET = () => window.Net && Net.room ? Net : null;
+const isGuest = () => !!(window.Net && Net.guest);
+// 몬스터가 노릴 수 있는 사람들: 나(서바이벌·살아 있음) + 같이 하는 사람들
+function players() {
+  const list = [];
+  if (survivalLike() && !dead) list.push({ local: true, x: P.x, y: P.y, z: P.z });
+  const n = NET(); if (n) for (const p of n.peers()) if (p.s) list.push(p);
+  return list;
+}
+function everyone() { const n = NET(); return [{ x: P.x, y: P.y, z: P.z }].concat(n ? n.peers() : []); } // 몹 생기기·사라지기 기준
+const nearAny = (m, r) => everyone().some((p) => (p.x - m.x) ** 2 + (p.z - m.z) ** 2 < r * r);
+// 다른 사람을 다치게 하기 (나면 바로, 같이 하는 사람이면 메시지로)
+function strike(T, dmg, why, fx, fz, power) {
+  if (T.local) { if (why === 'creeper') safeUntil = 0; hurt(dmg, why); knockPlayer(fx, fz, power); }
+  else NET() && NET().send({ k: 'hurt', to: T.id, dmg, why, fx, fz, p: power });
+}
+
 // ----- 몬스터가 하는 일 -----
 // 피해 (쉬움·보통·어려움), 하트 반 칸 = 1
 const HOSTILE_DMG = { zombie: [2, 3, 4.5], spider: [2, 2, 3], skeleton: [2, 3, 4], creeper: [12, 20, 28] };
@@ -734,9 +763,11 @@ function knockPlayer(fromX, fromZ, power) {
   P.kx = dx / l * power; P.kz = dz / l * power; P.vy = Math.max(P.vy, 4.5); P.ground = false;
 }
 function hostileAI(m, def, dt) {
-  const dx = P.x - m.x, dz = P.z - m.z, dist = Math.hypot(dx, dz) || .01, dy = P.y - m.y;
+  let T = null, best = Infinity;
+  for (const p of players()) { const d2 = (p.x - m.x) ** 2 + (p.z - m.z) ** 2; if (d2 < best) { best = d2; T = p; } }
+  const dx = T ? T.x - m.x : 0, dz = T ? T.z - m.z : 0, dist = Math.hypot(dx, dz) || .01, dy = T ? T.y - m.y : 0;
   const sky = m.y >= topAt(Math.floor(m.x), Math.floor(m.z)), dayOut = daylight() > .6 && sky;
-  const chase = survivalLike() && !dead && dist < 16 && Math.abs(dy) < 8 && !(m.type === 'spider' && dayOut); // 거미는 낮에는 얌전해요
+  const chase = !!T && dist < 16 && Math.abs(dy) < 8 && !(m.type === 'spider' && dayOut); // 거미는 낮에는 얌전해요
   m.t -= dt; m.hurt = Math.max(0, m.hurt - dt); m.atk = Math.max(0, (m.atk || 0) - dt);
   let sp = 0;
   if (chase) {
@@ -744,8 +775,8 @@ function hostileAI(m, def, dt) {
     if (m.type === 'skeleton') { // 거리를 두고 활을 쏴요
       sp = dist > 10 ? def.speed : dist < 5 ? -def.speed * .7 : 0;
       if (m.atk <= 0 && dist < 15) {
-        const o = [m.x, m.y + 1.5, m.z], to = [P.x - o[0], P.y + 1.4 - o[1], P.z - o[2]], L = Math.hypot(...to), hit = raycast(o, to.map((v) => v / L), L);
-        if (!hit) { shootArrow(m); m.atk = [2.5, 2, 1.4][dIdx()]; }
+        const o = [m.x, m.y + 1.5, m.z], to = [T.x - o[0], T.y + 1.4 - o[1], T.z - o[2]], L = Math.hypot(...to), hit = raycast(o, to.map((v) => v / L), L);
+        if (!hit) { shootArrow(m, T); m.atk = [2.5, 2, 1.4][dIdx()]; }
       }
     } else if (m.type === 'creeper') { // 가까이 오면 쉬익… 1.5초 뒤 쾅!
       if (dist < 2.6 || m.fuse > 0) {
@@ -755,7 +786,7 @@ function hostileAI(m, def, dt) {
       } else sp = def.speed;
     } else { // 좀비·거미: 붙어서 때려요
       sp = def.speed * (dist < 1.1 ? 0 : 1);
-      if (dist < 1.4 && Math.abs(dy) < 1.6 && m.atk <= 0) { m.atk = 1; SFX.hit(); hurt(HOSTILE_DMG[m.type][dIdx()], m.type); knockPlayer(m.x, m.z, 6); }
+      if (dist < 1.4 && Math.abs(dy) < 1.6 && m.atk <= 0) { m.atk = 1; SFX.hit(); strike(T, HOSTILE_DMG[m.type][dIdx()], m.type, m.x, m.z, 6); }
     }
   } else {
     m.fuse = 0;
@@ -776,8 +807,8 @@ function hostileAI(m, def, dt) {
   if (moveEntity(m, mx, m.vy * dt, mz, def.hw, def.hh) && m.ground) m.vy = 7.5;
   if (m.y < -10) m.dead = true;
 }
-function shootArrow(m) {
-  const sx = m.x, sy = m.y + 1.5, sz = m.z, tx = P.x - sx, ty = P.y + 1.3 - sy, tz = P.z - sz;
+function shootArrow(m, T) {
+  const sx = m.x, sy = m.y + 1.5, sz = m.z, tx = T.x - sx, ty = T.y + 1.3 - sy, tz = T.z - sz;
   const d = Math.hypot(tx, tz), t = d / 18 || .1, err = [.12, .07, .03][dIdx()];
   arrows.push({ x: sx, y: sy, z: sz, vx: tx / t + (Math.random() - .5) * err * 18, vy: ty / t + 5 * t, vz: tz / t + (Math.random() - .5) * err * 18, life: 4, dmg: HOSTILE_DMG.skeleton[dIdx()] });
   tone(500, .1, { type: 'triangle', slide: 250, vol: .06 });
@@ -788,8 +819,8 @@ function updateArrows(dt) {
       a.vy -= 10 * dt / 3;
       a.x += a.vx * dt / 3; a.y += a.vy * dt / 3; a.z += a.vz * dt / 3;
       if (solidAt(Math.floor(a.x), Math.floor(a.y), Math.floor(a.z))) { a.life = 0; hiss(.05, 900, .08); }
-      else if (Math.abs(a.x - P.x) < .45 && Math.abs(a.z - P.z) < .45 && a.y > P.y && a.y < P.y + 1.9) {
-        a.life = 0; hurt(a.dmg, 'skeleton'); knockPlayer(a.x - a.vx, a.z - a.vz, 3);
+      else for (const T of players()) if (Math.abs(a.x - T.x) < .45 && Math.abs(a.z - T.z) < .45 && a.y > T.y && a.y < T.y + 1.9) {
+        a.life = 0; strike(T, a.dmg, 'skeleton', a.x - a.vx, a.z - a.vz, 3); break;
       }
     }
     a.life -= dt;
@@ -805,24 +836,27 @@ function explode(m) {
     const id = getBlock(x, y, z);
     if (id && id !== BID.bedrock && !BDEF[id].liquid) { setBlock(x, y, z, 0); delete W.crops[`${x},${y},${z}`]; }
   }
-  const d = Math.hypot(P.x - m.x, P.y - m.y, P.z - m.z);
-  if (d < 5) { safeUntil = 0; hurt(Math.round(HOSTILE_DMG.creeper[dIdx()] * (1 - d / 5)), 'creeper'); knockPlayer(m.x, m.z, 10 * (1 - d / 5)); }
-  toast('💥 쾅! 크리퍼가 터졌어요');
+  for (const T of players()) {
+    const d = Math.hypot(T.x - m.x, T.y - m.y, T.z - m.z);
+    if (d < 5) strike(T, Math.round(HOSTILE_DMG.creeper[dIdx()] * (1 - d / 5)), 'creeper', m.x, m.z, 10 * (1 - d / 5));
+  }
+  if (Math.hypot(P.x - m.x, P.z - m.z) < 24) toast('💥 쾅! 크리퍼가 터졌어요');
 }
 // 몬스터 생기기: 밤의 땅 위, 또는 언제든 어두운 동굴 속 (내 둘레 14~32블록)
 function hostileSpawn(dt) {
   if (RULES.difficulty === 'peaceful' || !RULES.spawn_mobs) return;
   hostileT -= dt; if (hostileT > 0) return; hostileT = 1.2;
-  mobs = mobs.filter((m) => !MOB[m.type].hostile || dist2(m, P) < 72 * 72); // 너무 멀어지면 사라져요
-  const cap = { easy: 4, normal: 7, hard: 10 }[RULES.difficulty] || 7;
+  mobs = mobs.filter((m) => !MOB[m.type].hostile || nearAny(m, 72)); // 너무 멀어지면 사라져요
+  const all = everyone(), cap = ({ easy: 4, normal: 7, hard: 10 }[RULES.difficulty] || 7) * Math.min(2, all.length);
   if (mobs.filter((m) => MOB[m.type].hostile).length >= cap) return;
-  const a = Math.random() * 6.28, r = 14 + Math.random() * 18, x = Math.floor(P.x + Math.cos(a) * r), z = Math.floor(P.z + Math.sin(a) * r);
-  if (!inWorld(x, z) || !loadedAt(x, z)) return;
+  const C = all[Math.floor(Math.random() * all.length)];
+  const a = Math.random() * 6.28, r = 14 + Math.random() * 18, x = Math.floor(C.x + Math.cos(a) * r), z = Math.floor(C.z + Math.sin(a) * r);
+  if (!inWorld(x, z) || (C === all[0] && !loadedAt(x, z))) return;
   const top = topAt(x, z), ground = BDEF[getBlock(x, top, z)];
   let y = -1;
   if (daylight() < .5 && ground.solid && !/leaf/.test(ground.key) && getBlock(x, top + 1, z) === 0) y = top + 1;
   else for (let k = 0; k < 12; k++) {
-    const yy = Math.floor(P.y) + ri(16) - 8;
+    const yy = Math.floor(C.y) + ri(16) - 8;
     if (yy > 2 && yy < top - 4 && getBlock(x, yy, z) === 0 && getBlock(x, yy + 1, z) === 0 && BDEF[getBlock(x, yy - 1, z)].solid) { y = yy; break; }
   }
   if (y < 0) return;
@@ -905,6 +939,7 @@ function growTree(x, y, z, kind) {
   }
 }
 function updateCrops() {
+  if (isGuest()) return;   // 농작물은 세상 주인이 키워요
   const now = Date.now();
   for (const k in W.crops) {
     const c = W.crops[k], [x, y, z] = k.split(',').map(Number);
@@ -958,6 +993,11 @@ function findTarget() {
     const def = MOB[m.type], t = rayBox(o, d, [m.x - def.hw, m.y, m.z - def.hw], [m.x + def.hw, m.y + def.hh, m.z + def.hw]);
     if (t !== null && t < 4 && (!best || t < best.t)) best = { mob: m, t };
   }
+  const n = NET();
+  if (n) for (const p of n.peers()) {
+    const t = rayBox(o, d, [p.x - .3, p.y, p.z - .3], [p.x + .3, p.y + 1.8, p.z + .3]);
+    if (t !== null && t < 4 && (!best || t < best.t)) best = { peer: p, t };
+  }
   target = best;
 }
 
@@ -966,6 +1006,7 @@ let mining = false, mineKey = null, mineProg = 0, digTick = 0, attackCD = 0;
 function attack(m) {
   if (attackCD > 0 || RULES.mode === 'spectator') return; attackCD = .3; exhaust(.1);
   const t = toolOf(held()), dmg = t ? t.dmg : 1, d = lookDir();
+  if (isGuest()) { m.hurt = .3; SFX.hit(); return Net.send({ k: 'hitmob', id: m.id, dmg, dx: d[0], dz: d[2] }); }
   m.hp -= dmg; m.hurt = .3; m.panic = 4; m.kx = d[0] * 6; m.kz = d[2] * 6; m.vy = 5; SFX.hit();
   if (m.hp <= 0) {
     m.dead = true; mobs = mobs.filter(x => !x.dead);
@@ -1133,6 +1174,7 @@ function openStation(name) {
 function refreshPanel() {
   if (!panel || panel === 'chest') return;
   if (panel === 'worlds') return openWorlds();
+  if (panel === 'together') return Net.openPanel();
   const scroll = $('pBody').parentElement.scrollTop;
   $('pBody').innerHTML = panel === 'inv' ? invBody() : stationBody(panel);
   $('pBody').parentElement.scrollTop = scroll;
@@ -1153,6 +1195,7 @@ $('pBody').addEventListener('click', e => {
   if (b.dataset.shared) return showShared();
   if (b.dataset.loot) return takeLoot();
   if (b.dataset.w) return worldAction(b.dataset.w, b.dataset.id);
+  if (b.dataset.net) return Net.action(b.dataset.net, b.dataset.id);
   if (b.dataset.take) return takeShared(b.dataset.take, +b.dataset.n);
   if (b.dataset.r !== undefined) { const st = STATIONS[panel === 'inv' ? 'hand' : panel]; craft(st.recipes[+b.dataset.r], +b.dataset.t); }
   if (b.dataset.fuel) { const k = b.dataset.fuel; if (take(k)) { S.fuel += FUEL[k]; dirtyS = true; SFX.pop(); } }
@@ -1177,10 +1220,17 @@ function rollLoot(key, cave) {
   }
   return got;
 }
+function showChest(key, loot) { // 상자 안 보여 주기 (손님은 주인이 알려 준 내용으로)
+  chestOpen = { key, loot };
+  SFX.pop();
+  openPanel('chest', '📦 보물 상자', `<div class="grid">${Object.entries(loot).map(([id, n]) => `<div class="cell" title="${nameOf(id)}">${icon(id)}<b>${n}</b><div>${nameOf(id)}</div></div>`).join('')}</div>
+    <div class="row"><button class="go" data-loot="1">🎒 모두 가방에 넣기</button></div>`);
+}
 function openChest(hit) {
   const key = `${hit.x},${hit.y},${hit.z}`;
   W.chests = W.chests || {};
   if (W.chests[key]) { SFX.pop(); return toast('📦 빈 상자예요'); }
+  if (isGuest()) return Net.send({ k: 'chest', key, cave: hit.y < topAt(hit.x, hit.z) - 3 });
   const loot = rollLoot(key, hit.y < topAt(hit.x, hit.z) - 3);
   chestOpen = { key, loot };
   SFX.pop();
@@ -1190,7 +1240,9 @@ function openChest(hit) {
 function takeLoot() {
   if (!chestOpen) return;
   Object.entries(chestOpen.loot).forEach(([id, n]) => give(id, n));
-  W.chests[chestOpen.key] = 'empty'; dirtyW = true; chestOpen = null;
+  W.chests[chestOpen.key] = 'empty'; dirtyW = true;
+  if (isGuest()) Net.send({ k: 'chestTaken', key: chestOpen.key });
+  chestOpen = null;
   SFX.craft(); closePanel(true);
 }
 
@@ -1198,6 +1250,7 @@ function takeLoot() {
 // 세상마다 땅·위치·규칙이 따로 저장돼요. 가방(아이템)은 수학 게임과 같이 써서 모든 세상이 같아요.
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function openWorlds() {
+  if (window.Net && Net.room) return toast('🌐 같이하기 중에는 세상을 바꿀 수 없어요. 같이하기를 먼저 끝내요');
   const meta = M50.worlds(), when = (t) => t ? new Date(t).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
   const list = meta.worlds.map((w) => `<div class="rec ${w.id === meta.active ? '' : ''}">
     <div class="out">${w.id === meta.active ? '▶ ' : ''}${esc(w.name)}</div>
@@ -1244,6 +1297,7 @@ $('saveWorld').onclick = async () => {
   try { await M50.push(); toast('💾 저장했어요! 다음에 이 자리에서 이어서 해요'); } catch (e) { toast('⚠️ 계정에 저장하지 못했어요 (이 컴퓨터에는 저장됐어요)'); }
 };
 $('worlds').onclick = openWorlds;
+$('together').onclick = () => window.Net && Net.openPanel();
 showWorldName();
 
 // ===================== 가방 (E) =====================
@@ -1340,7 +1394,7 @@ function drawDiff() {
   document.querySelectorAll('[data-diff]').forEach((b) => b.classList.toggle('go', b.dataset.diff === RULES.difficulty));
   $('diffNote').textContent = DIFF_NOTE[RULES.difficulty];
 }
-document.querySelectorAll('[data-diff]').forEach((b) => b.onclick = () => { RULES.difficulty = b.dataset.diff; dirtyW = true; drawDiff(); SFX.pop(); });
+document.querySelectorAll('[data-diff]').forEach((b) => b.onclick = () => { if (isGuest()) return toast('난이도는 세상 주인이 정해요'); RULES.difficulty = b.dataset.diff; dirtyW = true; drawDiff(); SFX.pop(); });
 drawDiff();
 $('toSpawn').onclick = () => { toSpawn(); enterPlay(); };
 canvas.addEventListener('click', () => { if (!playing() && !panel) enterPlay(); });
@@ -1358,7 +1412,7 @@ document.addEventListener('mousemove', e => {
 });
 canvas.addEventListener('mousedown', e => {
   if (!playing()) return;
-  if (e.button === 0) { if (target && target.mob) attack(target.mob); else mining = true; }
+  if (e.button === 0) { if (target && target.mob) attack(target.mob); else if (target && target.peer) Net.pvp(target.peer); else mining = true; }
   if (e.button === 2) useItem();
 });
 addEventListener('mouseup', e => { if (e.button === 0) { mining = false; mineProg = 0; mineKey = null; } });
@@ -1394,7 +1448,7 @@ setInterval(() => { dirtyW = true; }, 60000);   // 1분마다 동물 위치도 �
 function update(dt) {
   const now = performance.now();
   attackCD = Math.max(0, attackCD - dt);
-  if (!$('menu').classList.contains('hidden')) return;   // 메뉴가 열려 있으면 멈춰요
+  if (!$('menu').classList.contains('hidden')) { if (NET()) simWorld(dt); return; }   // 메뉴가 열려 있으면 멈춰요 (같이하기 중에는 세상은 계속 돌아가요)
   // 화살표 키로도 둘러볼 수 있어요
   if (keys.ArrowLeft) P.yaw += 2.2 * dt; if (keys.ArrowRight) P.yaw -= 2.2 * dt;
   if (keys.ArrowUp) P.pitch = Math.min(1.55, P.pitch + 1.6 * dt); if (keys.ArrowDown) P.pitch = Math.max(-1.55, P.pitch - 1.6 * dt);
@@ -1446,8 +1500,13 @@ function update(dt) {
       if (mineProg >= 1) { breakBlock(target.x, target.y, target.z); mineProg = 0; mineKey = null; }
     }
   } else if (!mining) { mineProg = 0; mineKey = null; }
-  updateMobs(dt); naturalSpawn(dt); hostileSpawn(dt); updateArrows(dt);
+  simWorld(dt);
   if (mobs.some((m) => m.dead)) mobs = mobs.filter((m) => !m.dead);
+}
+// 몹·화살 (손님은 주인이 보낸 것을 보여 주기만 해요)
+function simWorld(dt) {
+  if (isGuest()) Net.guestMobs(dt);
+  else { updateMobs(dt); naturalSpawn(dt); hostileSpawn(dt); updateArrows(dt); }
 }
 let neededList = [], lastPC = '';
 function scheduleChunks() {
@@ -1489,6 +1548,7 @@ function render() {
     vis.push(c); if (c.mesh) drawBuf(c.mesh);
   }
   const ent = []; for (const m of mobs) if (dist2(m, P) < (R * 16) ** 2) mobBoxes(m, ent);
+  if (window.Net) Net.draw(ent, mvp, w, h);
   for (const a of arrows) Math.abs(a.vx) > Math.abs(a.vz) ? boxQuads(ent, a.x, a.y, a.z, .5, .07, .07, T.arrow) : boxQuads(ent, a.x, a.y, a.z, .07, .07, .5, T.arrow);
   drawDyn(ent, gl.TRIANGLES);
   if (target && target.block) {   // 바라보는 블록 테두리
@@ -1508,6 +1568,7 @@ function frame(now) {
   const here = chunks.get(ck(Math.floor(P.x) >> 4, Math.floor(P.z) >> 4));
   if (!started && here && !here.dirty) { started = true; $('loading').remove(); }
   if (started) { update(dt); cropTimer -= dt; if (cropTimer <= 0) { cropTimer = 1; updateCrops(); } }
+  if (window.Net) Net.tick(dt);   // 같이하기: 메뉴가 열려 있어도 주고받아요
   render(); renderInfo(dt);
   requestAnimationFrame(frame);
 }
