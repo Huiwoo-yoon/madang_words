@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수학 50단계</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    background: linear-gradient(160deg, #e0f2fe, #fef9c3); min-height: 100vh; color: #1e293b; }
+  button { font-family: inherit; cursor: pointer; border: none; border-radius: 12px; font-weight: 700; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  header { position: sticky; top: 0; z-index: 10; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+    padding: 10px 16px; background: #1e3a8a; color: #fff; box-shadow: 0 2px 8px #0003; }
+  header h1 { font-size: 20px; margin: 0 8px 0 0; cursor: pointer; }
+  .pill { background: #ffffff22; padding: 6px 12px; border-radius: 999px; font-weight: 700; position: relative; }
+  .alba { display: flex; align-items: center; gap: 6px; }
+  .bar { width: 80px; height: 8px; background: #ffffff33; border-radius: 4px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: #facc15; }
+  .hbtn { background: #facc15; color: #1e293b; padding: 8px 14px; font-size: 15px; }
+  .spacer { flex: 1; }
+  main { max-width: 860px; margin: 0 auto; padding: 18px 14px 40px; }
+  .screen { display: none; } .screen.on { display: block; }
+  .card { background: #fff; border-radius: 18px; padding: 18px; box-shadow: 0 4px 16px #0001; margin-bottom: 14px; }
+  /* map */
+  .grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 7px; }
+  .st { aspect-ratio: 1; font-size: 17px; color: #fff; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; line-height: 1.1; padding: 0; }
+  .st small { font-size: 10px; font-weight: 600; }
+  .st.lock { background: #cbd5e1 !important; color: #64748b; }
+  .tier0 { background: #22c55e; } .tier1 { background: #0ea5e9; } .tier2 { background: #8b5cf6; }
+  .tier3 { background: #f97316; } .tier4 { background: #e11d48; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 13px; }
+  .legend span { padding: 3px 9px; border-radius: 8px; color: #fff; }
+  /* play */
+  .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .tag { display: inline-block; padding: 4px 10px; border-radius: 8px; font-size: 13px; font-weight: 700; color: #fff; }
+  .hearts { font-size: 22px; letter-spacing: 2px; }
+  .dots { display: flex; gap: 6px; } .dots b { width: 16px; height: 16px; border-radius: 50%; background: #e2e8f0; }
+  .dots b.ok { background: #22c55e; }
+  .probwrap { position: relative; }
+  .prob { text-align: center; font-size: clamp(26px, 6vw, 44px); font-weight: 800; padding: 26px 8px 8px; white-space: pre-line; min-height: 110px; }
+  .ask { text-align: center; font-size: 20px; color: #475569; font-weight: 700; }
+  .ans { margin: 14px auto 6px; max-width: 320px; text-align: center; font-size: 36px; font-weight: 800;
+    border: 3px solid #93c5fd; border-radius: 14px; padding: 8px; min-height: 64px; background: #f8fafc; }
+  .fb { text-align: center; font-size: 19px; font-weight: 700; min-height: 28px; }
+  .fb.good { color: #16a34a; } .fb.bad { color: #dc2626; } .fb.info { color: #2563eb; }
+  .hint { text-align: center; background: #fef3c7; border-radius: 10px; padding: 8px; margin: 6px auto; max-width: 480px; font-weight: 600; display: none; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 320px; margin: 10px auto; }
+  .pad button { font-size: 26px; padding: 14px 0; background: #e0e7ff; color: #1e3a8a; }
+  .pad .go { grid-column: span 3; background: #2563eb; color: #fff; }
+  .items { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .items button { background: #f1f5f9; padding: 9px 12px; font-size: 15px; color: #1e293b; border: 2px solid #e2e8f0; }
+  .items button.act { border-color: #22c55e; background: #dcfce7; }
+  .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .big { font-size: 18px; padding: 12px 22px; color: #fff; }
+  .blue { background: #2563eb; } .green { background: #16a34a; } .gray { background: #64748b; } .orange { background: #ea580c; }
+  /* scratch */
+  .scratch { position: absolute; top: 0; left: 0; right: 0; height: 320px; display: none; z-index: 5; border-radius: 14px; overflow: hidden;
+    background: #fffbeb; border: 3px dashed #f59e0b; }
+  .scratch canvas { width: 100%; height: 100%; touch-action: none; display: block; }
+  .scratch .sbtn { position: absolute; top: 6px; right: 6px; display: flex; gap: 6px; }
+  .scratch .sbtn button { padding: 6px 10px; background: #f59e0b; color: #fff; }
+  .scratch .sq { position: absolute; top: 8px; left: 12px; font-weight: 800; font-size: 22px; color: #92400e; pointer-events: none; white-space: pre-line; }
+  /* modal */
+  .modal { position: fixed; inset: 0; background: #0f172a99; display: none; align-items: center; justify-content: center; z-index: 50; padding: 12px; }
+  .modal.on { display: flex; }
+  .mbox { background: #fff; border-radius: 20px; padding: 22px; max-width: 520px; width: 100%; max-height: 90vh; overflow: auto; text-align: center; }
+  .mbox h2 { margin-top: 0; }
+  .shopitem { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; }
+  .shopitem .ic { font-size: 30px; width: 40px; text-align: center; }
+  .shopitem .tx { flex: 1; } .shopitem .tx small { color: #64748b; display: block; font-size: 12px; }
+  .shopitem button { background: #16a34a; color: #fff; padding: 8px 12px; font-size: 14px; white-space: nowrap; }
+  .float { position: absolute; left: 50%; top: -4px; color: #facc15; font-weight: 800; animation: up 1s forwards; pointer-events: none; white-space: nowrap; }
+  @keyframes up { to { transform: translateY(-24px); opacity: 0; } }
+  .shake { animation: shake .3s; } @keyframes shake { 25% { transform: translateX(-8px);} 75% { transform: translateX(8px);} }
+  @media (max-width: 560px) { .grid { grid-template-columns: repeat(5, 1fr); } }
+  /* ---------- 마인크래프트 느낌 (네모 블록 스타일) ---------- */
+  body { background: #78a7ff; }
+  #bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; }
+  header { background: #3a3a3a; border-bottom: 4px solid #1b1b1b; box-shadow: inset 0 -4px 0 #555; }
+  header h1, .mbox h2, .card h2 { text-shadow: 2px 2px 0 #0004; }
+  header h1 { text-shadow: 3px 3px 0 #000; }
+  .pill { border-radius: 0; background: #0006; border: 2px solid #111; }
+  .bar { border-radius: 0; } .bar i { background: #7ed957; }
+  button { border-radius: 0; border: 2px solid #1b1b1b;
+    box-shadow: inset -3px -3px 0 #0005, inset 3px 3px 0 #fff6; text-shadow: 1px 1px 0 #0003; }
+  button:active:not(:disabled) { box-shadow: inset 3px 3px 0 #0005, inset -3px -3px 0 #fff4; }
+  .hbtn { background: #c6c6c6; color: #222; }
+  .card, .mbox { border-radius: 0; background: #e6e6e6f2; border: 4px solid #1b1b1b;
+    box-shadow: inset -5px -5px 0 #8b8b8b, inset 5px 5px 0 #fff, 0 6px 0 #0004; }
+  .tier0 { background: #5fa83a; } .tier1 { background: #2fb9c9; } .tier2 { background: #8f5bd6; }
+  .tier3 { background: #e0a526; } .tier4 { background: #c62828; }
+  .st { text-shadow: 2px 2px 0 #0006; }
+  .legend span { border-radius: 0; border: 2px solid #1b1b1b; }
+  .tag { border-radius: 0; }
+  .ans { border-radius: 0; border: 4px solid #1b1b1b; background: #fff; box-shadow: inset 4px 4px 0 #ccc; }
+  .hint { border-radius: 0; border: 2px solid #b48a1c; }
+  .pad button { background: #a9a9a9; color: #1b1b1b; }
+  .pad .go { background: #5fa83a; color: #fff; }
+  .items button { background: #c6c6c6; border-color: #1b1b1b; }
+  .items button.act { background: #7ed957; border-color: #1b1b1b; }
+  .dots b { border-radius: 0; border: 2px solid #1b1b1b; } .dots b.ok { background: #7ed957; }
+  .scratch { border-radius: 0; }
+  .blue { background: #3c6fd6; } .green { background: #4c9a2a; } .gray { background: #6b6b6b; } .orange { background: #d9771c; }
+  .shopitem button { background: #4c9a2a; }
+  .bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+  .blk { text-align: center; font-size: 12px; font-weight: 700; padding: 6px 2px; background: #d4d4d4; border: 2px solid #1b1b1b; }
+  .blk img { width: 40px; height: 40px; image-rendering: pixelated; border: 2px solid #1b1b1b; display: block; margin: 0 auto 4px; }
+  .blk.none img { filter: brightness(0) opacity(.35); } .blk.none { color: #777; }
+  .blk b { display: block; font-size: 15px; }
+  .got { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .got .blk { width: 76px; animation: pop .4s backwards; position: relative; }
+  .got .blk i { position: absolute; top: -8px; right: -6px; background: #e11d48; color: #fff; font-style: normal; font-size: 10px; padding: 1px 4px; border: 2px solid #1b1b1b; }
+  .blk img { background: #8b8b8b; }
+  .blk small { display: block; font-size: 10px; color: #555; }
+  .blk.t2 { background: #cfe3c4; } .blk.t3 { background: #f6e3a4; } .blk.t4 { background: #b9f0f2; box-shadow: 0 0 10px #4fe3e8; }
+  .blk.none { background: #d4d4d4; box-shadow: none; }
+  .bagTitle { grid-column: 1 / -1; font-weight: 800; margin-top: 8px; border-bottom: 3px solid #1b1b1b; }
+  @keyframes pop { from { transform: scale(0); } }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<header>
+  <h1 onclick="goHome()">🧮 수학 50단계</h1>
+  <span class="pill" id="ptsPill">💰 <span id="pts">0</span>점</span>
+  <span class="pill" title="블록 마당 지갑 (모든 놀이 공용)">💎 <span id="gems">…</span></span>
+  <span class="pill alba">👷 <span id="albaTxt">알바 0명</span><span class="bar"><i id="albaBar"></i></span></span>
+  <span class="spacer"></span>
+  <button class="hbtn" onclick="M50.go('world.html')" style="background:#7ed957">🌍 만들기 땅</button>
+  <button class="hbtn" onclick="openShop()">🏪 상점</button>
+  <button class="hbtn" onclick="goHome()">🗺 지도</button>
+  <button class="hbtn" id="muteBtn" onclick="toggleMute()" title="효과음 켜기/끄기">🔊</button>
+  <button class="hbtn" onclick="M50.go('../index.html')" title="저장하고 블록 마당 첫 화면으로">🏠 블록 마당</button>
+</header>
+
+<main>
+  <!-- 지도 -->
+  <section class="screen on" id="home">
+    <div class="card">
+      <h2 style="margin-top:0">단계를 골라요</h2>
+      <p style="margin-top:-6px;color:#475569">단계마다 문제 5개! 하트 3개가 다 없어지면 실패예요. 1단계는 문제당 1점, 단계가 1 오를 때마다 점수가 2배!</p>
+      <div class="grid" id="grid"></div>
+      <div class="legend">
+        <span class="tier0">1~10 덧셈·뺄셈</span><span class="tier1">11~20 곱셈·나눗셈</span>
+        <span class="tier2">21~30 혼합·음수</span><span class="tier3">31~40 거듭제곱·방정식</span><span class="tier4">41~50 도전!</span>
+      </div>
+    </div>
+    <div class="card">
+      <h2 style="margin-top:0">🎒 가방 <span style="font-size:14px;color:#555" id="bagCount"></span></h2>
+      <p style="margin-top:-6px;color:#475569;font-size:14px">단계를 성공하면 블록·도구·음식·스폰 알 같은 아이템을 얻어요. <b>🌍 만들기 땅</b>에서 이 아이템으로 집을 짓고, 땅에서 캔 것도 여기 모여요. 어려운 단계일수록 <b>더 많이</b>, <b>더 좋은</b> 아이템이 나와요! (1단계 5개 → 50단계 15개)</p>
+      <div class="bag" id="bag"></div>
+    </div>
+    <div style="text-align:right"><button class="gray" style="padding:6px 12px;color:#fff;font-size:12px" onclick="resetAll()">처음부터 다시</button></div>
+  </section>
+
+  <!-- 연습 / 도전 -->
+  <section class="screen" id="play">
+    <div class="card">
+      <div class="top">
+        <div>
+          <span class="tag" id="modeTag"></span>
+          <b id="stTitle" style="font-size:18px;margin-left:6px"></b>
+          <div style="color:#64748b;font-size:14px;margin-top:4px" id="stInfo"></div>
+        </div>
+        <div style="text-align:right">
+          <div class="hearts" id="hearts"></div>
+          <div class="dots" id="dots"></div>
+        </div>
+      </div>
+      <div class="probwrap">
+        <div class="prob" id="prob"></div>
+        <div class="ask" id="ask"></div>
+        <div class="scratch" id="scratch">
+          <div class="sq" id="scratchQ"></div>
+          <canvas id="cv"></canvas>
+          <div class="sbtn"><button onclick="clearPad()">🧽 지우기</button><button onclick="closePad()">✖ 닫기</button></div>
+        </div>
+      </div>
+      <div class="hint" id="hint"></div>
+      <div class="ans" id="ans"></div>
+      <div class="fb" id="fb"></div>
+      <div class="pad" id="pad"></div>
+      <div class="items" id="items"></div>
+      <div class="row" id="practiceRow">
+        <button class="big gray" onclick="showAnswer()">👀 답 보기</button>
+        <button class="big blue" onclick="nextProblem()">➡ 다른 문제</button>
+        <button class="big green" onclick="startReal()">🚀 도전 시작!</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- 상점 -->
+<div class="modal" id="shop" onclick="if(event.target===this)closeShop()">
+  <div class="mbox">
+    <h2>🏪 상점</h2>
+    <div style="color:#64748b;font-size:13px;margin-top:-8px">가격은 내가 연 가장 높은 단계에 따라 올라가요 · 💰 <b id="shopPts"></b>점</div>
+    <div id="shopList"></div>
+    <div class="row"><button class="big gray" onclick="closeShop()">닫기</button></div>
+  </div>
+</div>
+
+<!-- 결과 -->
+<div class="modal" id="result">
+  <div class="mbox">
+    <h2 id="resTitle"></h2>
+    <p id="resText" style="font-size:17px"></p>
+    <div class="row" id="resBtns"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script src="../api.js"></script>
+<script src="items.js"></script>
+<script src="m50store.js"></script>
+<script>M50.boot(['game.js']);</script>
+</body>
+</html>

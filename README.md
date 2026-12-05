@@ -25,6 +25,7 @@
 | `ttakji/`, `tuho/`, `sudoku/`, `wordcross/`, `scary/`, `mini.*`, `pixel.js` | 전통놀이 마당에서 그대로 복사 (`../api.js`만 새것) |
 | `type/` | 타자연습 복사. `type/api.js`가 통합 계정으로 연결해 주는 어댑터 |
 | `kkeutmal/` | 끝말잇기 + 3D 블록 세상 복사. `game.js`의 저장만 통합 계정으로 바꿈 |
+| `math50/` | 수학 50단계 + 만들기 땅 (game/math50 복사). `m50store.js`가 계정 저장(bm_saves 'math50')과 💎 지갑을 잇고, `cheats.js`가 자바 에디션식 명령어 |
 | `server.js` | 이 컴퓨터에서 해 볼 때 쓰는 서버 (`--local` 테스트 모드에서는 국어사전 확인도 여기서) |
 | `supabase/functions/dict-check/index.ts`, `dict.sql` | 온라인 국어사전 확인 함수와 찾은 단어 표 |
 | `maps.sql` | 🌍 모두의 맵: 올린 맵, 깬 기록, 보상 함수 |

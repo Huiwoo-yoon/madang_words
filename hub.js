@@ -9,6 +9,7 @@ const GAMES = [
 const BLOCK_GAMES = [
   { href: 'type/index.html', emoji: '⌨️', name: '블록 캐기 타자연습', desc: '타자를 쳐서 블록을 캐요. 하루 30분!' },
   { href: 'kkeutmal/index.html#blocks', emoji: '🧱', name: '3D 블록 세상', desc: '모은 블록으로 3D 집 짓기, 파쿠르, 미로! (컴퓨터에서)' },
+  { href: 'math50/index.html', emoji: '🧮', name: '수학 50단계 · 만들기 땅', desc: '수학 문제로 에메랄드와 아이템을 벌고, 끝없는 3D 땅에서 캐고 짓기! (치트도 돼요)' },
 ];
 // 미니게임: 하루에 한 번만 보상을 받는다 (mini.js). 순위에는 들어가지 않는다
 const MINIGAMES = [

@@ -80,6 +80,8 @@ var API = (() => {
         if (e2) throw e2;
         return row;
       },
+      // 놀이 저장의 data만 바꾼다 (loadGame으로 줄을 먼저 만들어 둔 뒤에. 수학 50단계가 쓴다)
+      async saveData(game, data) { must(await sb.from('bm_saves').update({ data }).eq('user_id', uid).eq('game', game)); },
       // 마당 놀이 저장: 지갑·캐릭터 + 그 놀이 저장. 서버가 트로피·레벨을 고칠 수 있어서 저장된 값을 돌려준다
       async save(game, s) {
         const [prof, row] = await Promise.all([
@@ -284,6 +286,7 @@ var API = (() => {
       if (!saves[game]) { saves[game] = { trophies: 0, level: 1, data: {} }; persist(); }
       return saves[game];
     },
+    async saveData(game, data) { reload(); cur().saves[game].data = data; persist(); },
     async save(game, s) {
       reload();
       Object.assign(cur(), { points: s.points, character: s.character, chars: s.chars });
