@@ -5,11 +5,12 @@ const Media = (() => {
   const COLORS = ['#1b1b1b', '#e63946', '#f4a261', '#f9c74f', '#90be6d', '#2a9d8f', '#4361ee', '#9b5de5', '#f15bb5', '#8d6e63', '#ffffff'];
 
   // ---------- 🎨 그림판: 손가락·마우스로 그려요. bg가 있으면 그 위에 덧그려요 (이어 그리기) ----------
-  function draw(bg) {
+  // opt: { square: 정사각형(얼굴), guide: 얼굴 동그라미 안내선, title, tip }
+  function draw(bg, opt = {}) {
     return new Promise((done) => {
       const box = $m('mbox');
-      box.innerHTML = `<h2>🎨 그림 그리기</h2>
-        <canvas id="pad" width="480" height="360"></canvas>
+      box.innerHTML = `<h2>${opt.title || '🎨 그림 그리기'}</h2>${opt.tip ? `<p class="hint">${opt.tip}</p>` : ''}
+        <div class="padwrap ${opt.guide ? 'guide' : ''}"><canvas id="pad" width="${opt.square ? 360 : 480}" height="360"></canvas></div>
         <div class="tools">${COLORS.map((c, i) => `<button class="color ${i ? '' : 'on'}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>
         <div class="tools"><button data-s="4">가는 붓</button><button data-s="10" class="on">보통 붓</button><button data-s="22">굵은 붓</button>
           <button data-undo="1">↩ 되돌리기</button><button data-clear="1">🧽 다 지우기</button></div>
@@ -18,7 +19,10 @@ const Media = (() => {
       const cv = $m('pad'), g = cv.getContext('2d');
       let color = COLORS[0], size = 10, drawing = false, last = null;
       const history = [];
-      const paper = () => { g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); };
+      const paper = () => {
+        g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+        if (opt.guide) { g.fillStyle = '#ffe3c8'; g.beginPath(); g.arc(180, 185, 150, 0, Math.PI * 2); g.fill(); }   // 얼굴 바탕 (살구색)
+      };
       paper();
       if (bg) { const im = new Image(); im.onload = () => g.drawImage(im, 0, 0, cv.width, cv.height); im.src = bg; }
       const pos = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };

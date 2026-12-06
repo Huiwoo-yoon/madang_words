@@ -21,19 +21,36 @@ const QUESTIONS = ['오늘 점심에 뭐 먹었어?', '요즘 제일 좋아하�
 const dayNo = (d = new Date()) => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5) + d.getFullYear() * 400;
 const todayQ = () => QUESTIONS[dayNo() % QUESTIONS.length];
 const nm = (uid) => (byId[uid] ? byId[uid].nickname || '친구' : '(나간 사람)') + (byId[uid] && byId[uid].role === 'parent' ? ' (부모님)' : '');
-const ava = (uid, s = 2) => (byId[uid] ? Pixel.img(byId[uid].character || 'kid', s, true) : '👤');
+// 😎 나 꾸미기: 모자·안경·단짝 동물·테두리 (💎로 사서 room.wear에 입어요)
+const ACC = {
+  hat: { title: '🎩 모자', list: { crown: ['👑', '왕관', 80], tophat: ['🎩', '신사 모자', 60], cap: ['🧢', '야구 모자', 40], ribbon: ['🎀', '리본', 40], grad: ['🎓', '학사모', 70], helmet: ['⛑️', '안전모', 50], flower: ['🌸', '꽃 핀', 30], star: ['⭐', '별 핀', 30] } },
+  glasses: { title: '🕶️ 안경', list: { sun: ['🕶️', '선글라스', 50], round: ['👓', '동그란 안경', 40], goggle: ['🥽', '물안경', 60] } },
+  buddy: { title: '🐾 단짝 동물', list: { dog: ['🐶', '강아지', 60], cat: ['🐱', '고양이', 60], bunny: ['🐰', '토끼', 60], chick: ['🐣', '병아리', 40], unicorn: ['🦄', '유니콘', 100], dragon: ['🐉', '용', 120], dino: ['🦖', '공룡', 90], penguin: ['🐧', '펭귄', 70] } },
+  frame: { title: '🖼 테두리', list: { blue: ['🔵', '파란 테', 30], pink: ['🩷', '분홍 테', 30], gold: ['🟡', '금빛 테', 80], rainbow: ['🌈', '무지개 테', 100], mint: ['🟢', '민트 테', 30] } },
+};
+const AVA_PX = { 1: 26, 2: 42, 3: 58, 4: 84, 5: 120 };
+// 얼굴: 내가 그린 얼굴(room.face)이 있으면 그것, 없으면 게임 캐릭터. 그 위에 꾸미기를 얹어요
+function avatarOf(m, s = 2) {
+  const px = AVA_PX[s] || 42, R = (m && m.room) || {}, w = R.wear || {};
+  const face = R.face ? `<span class="media face" data-media="${R.face}"></span>` : Pixel.img((m && m.character) || 'kid', s, true);
+  const put = (slot, cls) => (w[slot] && ACC[slot].list[w[slot]] ? `<i class="acc ${cls}">${ACC[slot].list[w[slot]][0]}</i>` : '');
+  return `<span class="ava ${w.frame ? 'fr-' + w.frame : ''} ${R.face ? 'drawn' : ''}" style="--s:${px}px">${face}${put('hat', 'hat')}${put('glasses', 'gl')}${put('buddy', 'bud')}</span>`;
+}
+const ava = (uid, s = 2) => (byId[uid] ? avatarOf(byId[uid], s) : '👤');
 function when(t) {
   const d = new Date(t), s = (Date.now() - d) / 1000;
   if (s < 60) return '방금'; if (s < 3600) return Math.floor(s / 60) + '분 전'; if (s < 86400) return Math.floor(s / 3600) + '시간 전';
   if (s < 172800) return '어제'; return `${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.add('hidden'), 2500); }
-const openModal = (html) => { $('mbox').innerHTML = html; $('modal').classList.remove('hidden'); };
+const openModal = (html) => { $('mbox').innerHTML = html; $('modal').classList.remove('hidden'); hydrate($('mbox')); };
 const closeModal = () => { $('modal').classList.add('hidden'); $('mbox').onclick = null; };
 const showErr = (e) => { console.warn(e); toast('⚠️ ' + (e.message || e)); };
 
 // ---------- 그림·목소리·사진 보여 주기 (필요할 때 불러와요) ----------
 const mediaCache = {};
+// 화면이 바뀌면 새로 생긴 그림·얼굴을 알아서 불러와요
+let hyT = 0; new MutationObserver(() => { clearTimeout(hyT); hyT = setTimeout(() => hydrate(), 30); }).observe(document.body, { childList: true, subtree: true });
 const mediaSlot = (id) => (id ? `<div class="media" data-media="${id}">…</div>` : '');
 async function hydrate(root = document) {
   for (const el of root.querySelectorAll('[data-media]:not(.done)')) {
@@ -108,10 +125,12 @@ async function loadGroup() {
   $('gName').textContent = G.name;
   $('nav').classList.remove('hidden');
   $('navParent').classList.toggle('hidden', !isParent());
+  drawMe();
   FAPI.updateMember(G.id, ME.id, { last_seen: new Date().toISOString() }).catch(() => {});
   await tick(true);
   go(view);
 }
+function drawMe() { $('meBox').innerHTML = `${ava(ME.id, 1)} <b>${esc(ME.nickname)}</b> · 💎 <span id="gems">${ME.points.toLocaleString('ko-KR')}</span>`; hydrate($('meBox')); }
 async function tick(noSeen) {
   if (!G) return;
   if (!noSeen) FAPI.updateMember(G.id, ME.id, { last_seen: new Date().toISOString() }).catch(() => {});
@@ -123,7 +142,7 @@ async function tick(noSeen) {
 function go(v) {
   view = v;
   document.querySelectorAll('#nav button').forEach((b) => b.classList.toggle('on', b.dataset.go === v));
-  ({ home, board, mail, room, memory, parent }[v] || home)().catch(showErr);
+  ({ home, board, mail, room, memory, parent }[v] || home)().then(() => hydrate()).catch(showErr);
 }
 $('nav').onclick = (e) => { const b = e.target.closest('[data-go]'); if (b) { if (b.dataset.go === 'room') roomOf = ME.id; go(b.dataset.go); } };
 $('modal').onclick = (e) => { if (e.target.id === 'modal') closeModal(); };
@@ -158,7 +177,8 @@ async function home() {
   const opened = caps.filter((c) => c.open_at === FAPI.today());
   const online = MEM.filter((m) => m.user_id !== ME.id && Date.now() - new Date(m.last_seen) < 3 * 60000);
   $('view').innerHTML = `
-    <div class="card hello">${Pixel.img(ME.character || 'kid', 4, true)}<div><h1>안녕, ${esc(ME.nickname)}!</h1><p>${esc(G.name)}에서 친구들이 기다리고 있어요.</p></div></div>
+    <div class="card hello">${ava(ME.id, 4)}<div><h1>안녕, ${esc(ME.nickname)}!</h1><p>${esc(G.name)}에서 친구들이 기다리고 있어요.</p>
+      <div class="row wrap"><button class="btn" data-face="1">🎨 내 얼굴 그리기</button><button class="btn" data-dress="1">😎 나 꾸미기</button></div></div></div>
     <div class="tiles">
       <button class="tile ${unread.length ? 'hot' : ''}" data-to="mail"><div class="big">${unread.length ? '💌' : '📭'}</div><b>${unread.length ? `새 편지 ${unread.length}통!` : '새 편지가 없어요'}</b></button>
       <button class="tile" data-to="board"><div class="big">❓</div><b>오늘의 질문</b><small>${esc(todayQ())}</small><small>${answers.length}명이 대답했어요</small></button>
@@ -176,6 +196,61 @@ async function home() {
     if (b.dataset.room) { roomOf = b.dataset.room; go('room'); }
     if (b.dataset.poke) poke(b.dataset.poke);
     if (b.dataset.letter) writeLetter(b.dataset.letter);
+    if (b.dataset.face) drawFace();
+    if (b.dataset.dress) dressUp();
+  };
+}
+
+// ---------- 🎨 내 얼굴 그리기 ----------
+// 그린 얼굴은 모든 화면에서 내 얼굴이 돼요. 다시 그리면 예전 그림은 '내 얼굴 그림 모음'에 남아요
+async function drawFace() {
+  const R = myRoom();
+  const old = R.face ? await FAPI.media(R.face).catch(() => null) : null;
+  const img = await Media.draw(old, { square: true, guide: true, title: '🎨 내 얼굴 그리기', tip: '동그라미 안에 내 얼굴을 그려요. 머리 모양, 눈, 코, 입, 좋아하는 표정까지!' });
+  if (!img) return;
+  try {
+    const id = await FAPI.addMedia(G.id, 'draw', img);
+    mediaCache[id] = img;
+    R.face = id; R.faces = [...(R.faces || []), { id, d: FAPI.today() }].slice(-24);
+    await saveRoom(R); drawMe(); toast('🎨 내 얼굴이 생겼어요! 친구들도 이 얼굴로 나를 봐요'); go(view);
+  } catch (e) { showErr(e); }
+}
+const myRoom = () => (byId[ME.id].room = Object.assign({ wall: 'plain', floor: 'wood', owned: {}, placed: [] }, byId[ME.id].room || {}));
+
+// ---------- 😎 나 꾸미기 (💎 가게) ----------
+function dressUp() {
+  const R = myRoom(); R.wear = R.wear || {};
+  const sec = (slot) => { const a = ACC[slot];
+    return `<h3>${a.title}</h3><div class="shopgrid">${Object.entries(a.list).map(([k, [ic, name, price]]) => { const own = R.owned['acc:' + slot + ':' + k], on = R.wear[slot] === k;
+      return `<button class="shopit ${on ? 'on' : ''}" data-slot="${slot}" data-k="${k}">${slot === 'frame' ? `<span class="swatch-ava fr-${k}"></span>` : ic}<b>${name}</b><small>${on ? '입는 중 (누르면 벗기)' : own ? '입기' : '💎 ' + price}</small></button>`; }).join('')}</div>`; };
+  openModal(`<h2>😎 나 꾸미기</h2><div class="dress-preview">${ava(ME.id, 5)}</div>
+    <div class="row wrap center-row"><button class="btn" data-face="1">🎨 ${R.face ? '얼굴 다시 그리기' : '내 얼굴 그리기'}</button>${R.face ? '<button class="btn" data-char="1">🎮 게임 캐릭터 얼굴로</button>' : ''}</div>
+    ${(R.faces || []).length > (R.face ? 1 : 0) ? `<p class="hint">🖼 예전에 그린 얼굴로 바꾸기</p><div class="row wrap center-row">${R.faces.slice().reverse().filter((f) => f.id !== R.face).map((f) => `<button class="pickface" data-useface="${f.id}"><span class="media" data-media="${f.id}"></span></button>`).join('')}</div>` : ''}
+    <p class="hint">💎 에메랄드로 사요 (지금 💎 ${ME.points.toLocaleString('ko-KR')}). 한 번 산 것은 언제든 다시 입을 수 있어요.</p>
+    ${['hat', 'glasses', 'buddy', 'frame'].map(sec).join('')}<div class="row"><button class="btn" data-x="1">닫기</button></div>`);
+  $('mbox').onclick = async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if (d.x) { closeModal(); return go(view); }
+    if (d.face) { closeModal(); return drawFace(); }
+    try {
+      if (d.char) { R.face = null; await saveRoom(R); drawMe(); return dressUp(); }
+      if (d.useface) { R.face = R.faces.find((f) => String(f.id) === d.useface).id; await saveRoom(R); drawMe(); return dressUp(); }
+      if (d.slot) {
+        const key = 'acc:' + d.slot + ':' + d.k, price = ACC[d.slot].list[d.k][2];
+        if (R.wear[d.slot] === d.k) R.wear[d.slot] = null;
+        else {
+          if (!R.owned[key]) {
+            const p = await API.restore();
+            if (p.points < price) return toast('💎 에메랄드가 모자라요. 블록 마당 놀이로 모아 와요!');
+            if (!confirm(`💎 ${price}로 ${ACC[d.slot].list[d.k][1]}을(를) 살까요?`)) return;
+            p.points -= price; await API.saveProfile(p); ME.points = p.points; R.owned[key] = 1;
+          }
+          R.wear[d.slot] = d.k;
+        }
+        await saveRoom(R); drawMe(); dressUp();
+      }
+    } catch (err) { showErr(err); }
   };
 }
 async function poke(uid) {
@@ -353,7 +428,7 @@ async function room() {
   $('view').innerHTML = `
     <div class="card"><div class="row wrap">${MEM.map((x) => `<button class="who ${x.user_id === owner ? 'on' : ''}" data-room="${x.user_id}">${ava(x.user_id, 1)} ${esc(x.nickname)}</button>`).join('')}</div></div>
     <div class="card"><div class="row wrap roomhead"><h2>🏡 ${esc(m.nickname)}의 방</h2><span>👣 오늘 ${today.length} · 전체 ${total}</span>
-      ${mine ? `<button class="btn ${editRoom ? 'primary' : ''}" data-edit="1">${editRoom ? '✅ 다 꾸몄어요' : '🎨 꾸미기'}</button><button class="btn" data-shop="1">🛍 가게</button><button class="btn" data-mood="1">😊 오늘의 기분</button>` : ''}</div>
+      ${mine ? `<button class="btn ${editRoom ? 'primary' : ''}" data-edit="1">${editRoom ? '✅ 다 꾸몄어요' : '🎨 꾸미기'}</button><button class="btn" data-shop="1">🛍 가게</button><button class="btn" data-mood="1">😊 오늘의 기분</button><button class="btn" data-dress="1">😎 나 꾸미기</button>` : ''}</div>
       <div class="room wall-${R.wall} floor-${R.floor}">
         <div class="wallgrid">${cells('wall', WALL_CELLS)}</div>
         <div class="floorgrid">${cells('floor', FLOOR_CELLS)}</div>
@@ -362,6 +437,7 @@ async function room() {
       ${editRoom ? `<p class="hint">${placing ? `<b>${ITEMS[placing][0]} ${ITEMS[placing][1]}</b>을(를) 놓을 칸을 눌러요 (${ITEMS[placing][3] === 'wall' ? '벽' : '바닥'})` : '아래에서 놓을 물건을 고르고 칸을 눌러요. 놓인 물건을 누르면 다시 넣어요.'}</p>
         <div class="row wrap">${left.map(([i, n]) => `<button class="who ${placing === i ? 'on' : ''}" data-place="${i}">${ITEMS[i][0]} ${ITEMS[i][1]} ×${n - R.placed.filter((p) => p.i === i).length}</button>`).join('') || '<span class="hint">가게에서 물건을 사 오세요!</span>'}</div>` : ''}
       ${today.length ? `<p class="note">👣 오늘 놀러 온 친구: ${today.map((v) => esc(nm(v.visitor))).join(', ')}</p>` : ''}
+      ${(R.faces || []).length ? `<div class="faces"><b>🖼 ${esc(m.nickname)}의 얼굴 그림 모음</b><div class="row wrap">${R.faces.slice().reverse().map((f) => `<span class="facecard"><span class="media" data-media="${f.id}"></span><small>${esc(f.d)}</small></span>`).join('')}</div></div>` : ''}
       <div class="shelf"><b>🏆 보물 선반</b> ${tr.map((r) => `<span>🏆 ${{ ttakji: '딱지치기', tuho: '투호', kkeutmal: '끝말잇기' }[r.game] || r.game} ${r.trophies}</span>`).join('')}
         ${wt && wt.trophies ? `<span>🧱 블록 세상 ${wt.trophies}</span>` : ''}${!tr.length && !(wt && wt.trophies) ? '<span class="hint">아직 트로피가 없어요</span>' : ''}</div></div>
     <div class="card"><h2>📖 방명록</h2>
@@ -377,6 +453,7 @@ async function room() {
       if (d.edit) { editRoom = !editRoom; placing = null; return room(); }
       if (d.shop) return shop(R);
       if (d.mood) return pickMood(R);
+      if (d.dress) return dressUp();
       if (d.place) { placing = d.place; return room(); }
       if (b.classList.contains('cell') && editRoom) {
         const z = d.z, c = +d.c, p = at(z, c);
