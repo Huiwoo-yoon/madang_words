@@ -165,11 +165,14 @@ const STAGES = [
 
 // ---------- 저장 ----------
 const KEY = 'math50.v1';
-const fresh = () => ({ points: 0, unlocked: 1, cleared: {}, items: { hint: 1, shield: 1, skip: 0, paper: 3 }, shieldOn: false, alba: { count: 0, lvl: 0 }, muted: false, blocks: {} });
-let S = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || '{}'));
+const fresh = () => ({ points: 0, unlocked: 1, cleared: {}, items: { hint: 1, shield: 1, skip: 0, paper: 3, life: 0, double: 0, lucky: 0, answer: 0, crown: 0 },
+  shieldOn: false, alba: { count: 0, lvl: 0, pay: 0 }, muted: false, blocks: {}, trophies: 0, rebirths: 0, bossEarn: 0 });
+// 예전 저장에 없던 칸도 채워요
+const loadS = (json) => { const s = Object.assign(fresh(), json); s.items = Object.assign(fresh().items, s.items); s.alba = Object.assign(fresh().alba, s.alba); return s; };
+let S = loadS(JSON.parse(localStorage.getItem(KEY) || '{}'));
 const save = () => localStorage.setItem(KEY, JSON.stringify(S));
 // 다른 탭(만들기 땅)에서 가방이 바뀌면 다시 읽어요
-addEventListener('storage', e => { if (e.key === KEY && e.newValue) { S = Object.assign(fresh(), JSON.parse(e.newValue)); renderAll(); } });
+addEventListener('storage', e => { if (e.key === KEY && e.newValue) { S = loadS(JSON.parse(e.newValue)); renderAll(); } });
 
 // ---------- 효과음 (Web Audio로 직접 만든 소리) ----------
 let AC = null;
@@ -208,41 +211,85 @@ function renderMute() { document.getElementById('muteBtn').textContent = S.muted
 
 // ---------- 상점 ----------
 const tv = () => pv(S.unlocked);
-const MAX_ALBA = 20, MAX_LVL = 15;
+const disc = () => 0.9 ** (S.rebirths || 0);                   // ♻️ 환생 한 번마다 10%씩 싸져요
+const cost = (n) => Math.max(1, Math.ceil(n * disc()));
+const MAX_ALBA = 20, MAX_LVL = 15, MAX_PAY = 10;
 const SHOP = [
-  { id: 'paper', ic: '📝', name: '연습 종이', desc: '문제 위에 계산을 끄적일 수 있는 종이 (문제 하나에 1장)', price: () => Math.max(1, Math.ceil(tv() / 2)) },
-  { id: 'hint', ic: '🧪', name: '힌트 물약', desc: '정답의 범위와 일의 자리 숫자를 알려줘요', price: () => 3 * tv() },
-  { id: 'shield', ic: '🛡️', name: '방어 물약', desc: '한 번 틀려도 하트를 잃지 않아요', price: () => 4 * tv() },
-  { id: 'skip', ic: '⏭️', name: '스킵 물약', desc: '어려운 문제를 맞힌 것으로 넘겨요 (점수는 없어요)', price: () => 6 * tv() },
+  { id: 'paper', ic: '📝', name: '연습 종이', desc: '문제 위에 계산을 끄적일 수 있는 종이 (문제 하나에 1장)', price: () => cost(Math.max(1, Math.ceil(tv() / 2))) },
+  { id: 'hint', ic: '🧪', name: '힌트 물약', desc: '정답의 범위와 일의 자리 숫자를 알려줘요', price: () => cost(3 * tv()) },
+  { id: 'shield', ic: '🛡️', name: '방어 물약', desc: '한 번 틀려도 하트를 잃지 않아요', price: () => cost(4 * tv()) },
+  { id: 'skip', ic: '⏭️', name: '스킵 물약', desc: '어려운 문제를 맞힌 것으로 넘겨요 (점수는 없어요 · 보스전에서는 못 써요)', price: () => cost(6 * tv()) },
+  { id: 'life', ic: '❤️', name: '생명 물약', desc: '도전 중에 하트를 1개 더해요 (5개까지)', price: () => cost(5 * tv()) },
+  { id: 'double', ic: '✨', name: '두 배 물약', desc: '이번 도전에서 맞힌 문제의 점수가 2배가 돼요', price: () => cost(8 * tv()) },
+  { id: 'lucky', ic: '🍀', name: '행운 클로버', desc: '이번 도전에 성공하면 아이템을 5개 더 받아요', price: () => cost(6 * tv()) },
+  { id: 'answer', ic: '🔮', name: '정답 물약', desc: '지금 문제의 정답을 알려줘요 (직접 넣어야 맞아요)', price: () => cost(9 * tv()) },
+  { id: 'crown', ic: '👑', name: '보스 방패', desc: '보스 수학자와 싸울 때 하트 2개를 더 가지고 시작해요 (자동으로 써요)', price: () => cost(25 * tv()) },
 ];
+// 🌍 만들기 땅 아이템 (가방으로 바로 들어가요): [아이템 묶음, 값(단계 점수의 몇 배)]
+const WORLD_SHOP = [
+  [{ torch: 16 }, 1], [{ planks: 32 }, 1], [{ glass: 16 }, 2], [{ bricks: 16 }, 2], [{ stonebrick: 16 }, 2], [{ ladder: 16 }, 2],
+  [{ bread: 8 }, 1], [{ steak: 8 }, 2], [{ golden_apple: 1 }, 12], [{ cake: 1 }, 3],
+  [{ iron_ingot: 8 }, 3], [{ gold_ingot: 4 }, 4], [{ diamond: 1 }, 6], [{ emerald: 1 }, 6], [{ obsidian: 4 }, 8], [{ lapis: 8 }, 4],
+  [{ crafting: 1 }, 1], [{ furnace: 1 }, 2], [{ chest: 1 }, 2], [{ bed: 1 }, 3], [{ lantern: 2 }, 3], [{ enchant: 1 }, 30],
+  [{ bow: 1, arrow: 16 }, 5], [{ iron_pick: 1 }, 5], [{ iron_sword: 1 }, 5], [{ iron_axe: 1 }, 5], [{ diamond_pick: 1 }, 15], [{ diamond_sword: 1 }, 15],
+  [{ iron_helmet: 1, iron_chestplate: 1, iron_leggings: 1, iron_boots: 1 }, 18], [{ diamond_helmet: 1, diamond_chestplate: 1, diamond_leggings: 1, diamond_boots: 1 }, 60],
+  [{ tnt: 2, flint_and_steel: 1 }, 5], [{ bucket: 1 }, 4], [{ shears: 1 }, 3], [{ firework_rocket: 8 }, 5], [{ elytra: 1 }, 80],
+  [{ egg_cow: 1 }, 5], [{ egg_pig: 1 }, 5], [{ egg_sheep: 1 }, 5], [{ egg_chicken: 1 }, 5], [{ potion_speed: 1 }, 6], [{ potion_jump: 1 }, 6],
+].filter(([g]) => Object.keys(g).every((id) => ITEM[id]));
 const albaInterval = () => Math.max(1, 10 * 0.85 ** S.alba.lvl);
-const albaIncome = () => S.alba.count * Math.ceil(tv() / 2);
-const hirePrice = () => 10 * tv() * (S.alba.count + 1);
-const speedPrice = () => 15 * tv() * (S.alba.lvl + 1);
+const albaIncome = () => Math.ceil(S.alba.count * Math.ceil(tv() / 2) * (1 + .5 * (S.alba.pay || 0)));
+const hirePrice = () => cost(10 * tv() * (S.alba.count + 1));
+const speedPrice = () => cost(15 * tv() * (S.alba.lvl + 1));
+const payPrice = () => cost(20 * tv() * ((S.alba.pay || 0) + 1));
 
 function openShop() { renderShop(); document.getElementById('shop').classList.add('on'); }
 function closeShop() { document.getElementById('shop').classList.remove('on'); }
 function buy(id) {
   const it = SHOP.find(x => x.id === id), p = it.price();
   if (S.points < p) return;
-  S.points -= p; S.items[id]++; save(); renderAll(); SFX.buy();
+  S.points -= p; S.items[id] = (S.items[id] || 0) + 1; save(); renderAll(); SFX.buy();
 }
+function buyWorld(i) {
+  const [g, m] = WORLD_SHOP[i], p = cost(m * tv());
+  if (S.points < p) return;
+  S.points -= p;
+  for (const [id, n] of Object.entries(g)) S.blocks[id] = (S.blocks[id] || 0) + n;
+  save(); renderAll(); SFX.buy();
+}
+function payUp() { const p = payPrice(); if (S.points < p || S.alba.pay >= MAX_PAY) return; S.points -= p; S.alba.pay++; save(); renderAll(); SFX.buy(); }
+let shopTab = 'potion';
+function shopTabTo(t) { shopTab = t; renderShop(); }
 function hire() { const p = hirePrice(); if (S.points < p || S.alba.count >= MAX_ALBA) return; S.points -= p; S.alba.count++; save(); renderAll(); SFX.buy(); }
 function speedUp() { const p = speedPrice(); if (S.points < p || S.alba.lvl >= MAX_LVL) return; S.points -= p; S.alba.lvl++; save(); renderAll(); SFX.buy(); }
 function renderShop() {
   document.getElementById('shopPts').textContent = fmt(S.points);
-  let h = SHOP.map(it => `<div class="shopitem"><div class="ic">${it.ic}</div>
+  const tabs = [['potion', '🧪 물약·도구'], ['alba', '👷 알바'], ['world', '🌍 만들기 땅 아이템']];
+  let h = `<div class="shoptabs">${tabs.map(([k, t]) => `<button class="${shopTab === k ? 'on' : ''}" onclick="shopTabTo('${k}')">${t}</button>`).join('')}</div>`
+    + (S.rebirths ? `<div class="sale">♻️ 환생 ${S.rebirths}번 · 모든 물건 ${Math.round((1 - disc()) * 100)}% 할인 중!</div>` : '');
+  if (shopTab === 'world') {
+    h += WORLD_SHOP.map(([g, m], i) => { const p = cost(m * tv()), ids = Object.keys(g);
+      return `<div class="shopitem"><div class="ic">${ids.map((id) => `<img src="${itemIcon(id)}" style="width:26px;height:26px;image-rendering:pixelated">`).join('')}</div>
+        <div class="tx"><b>${ids.map((id) => `${ITEM[id].name}${g[id] > 1 ? ' ' + g[id] + '개' : ''}`).join(' + ')}</b><small>만들기 땅 가방으로 바로 들어가요</small></div>
+        <button onclick="buyWorld(${i})" ${S.points < p ? 'disabled' : ''}>${fmt(p)}점</button></div>`; }).join('');
+    document.getElementById('shopList').innerHTML = h; return;
+  }
+  if (shopTab === 'potion') h += SHOP.map(it => `<div class="shopitem"><div class="ic">${it.ic}</div>
     <div class="tx"><b>${it.name}</b> <span style="color:#64748b">(가진 개수 ${S.items[it.id]})</span><small>${it.desc}</small></div>
     <button onclick="buy('${it.id}')" ${S.points < it.price() ? 'disabled' : ''}>${fmt(it.price())}점</button></div>`).join('');
-  const full = S.alba.count >= MAX_ALBA, max = S.alba.lvl >= MAX_LVL;
+  if (shopTab !== 'alba') { document.getElementById('shopList').innerHTML = h; return; }
+  const full = S.alba.count >= MAX_ALBA, max = S.alba.lvl >= MAX_LVL, payMax = S.alba.pay >= MAX_PAY;
   h += `<div class="shopitem"><div class="ic">👷</div>
     <div class="tx"><b>알바 고용</b> <span style="color:#64748b">(${S.alba.count}/${MAX_ALBA}명)</span>
-    <small>알바가 ${albaInterval().toFixed(1)}초마다 한 명당 ${fmt(Math.ceil(tv() / 2))}점씩 벌어 와요 (지금 합계 ${fmt(albaIncome())}점)</small></div>
+    <small>알바가 ${albaInterval().toFixed(1)}초마다 벌어 와요 (지금 합계 ${fmt(albaIncome())}점)</small></div>
     <button onclick="hire()" ${full || S.points < hirePrice() ? 'disabled' : ''}>${full ? '최대' : fmt(hirePrice()) + '점'}</button></div>`;
   h += `<div class="shopitem"><div class="ic">⚡</div>
     <div class="tx"><b>알바 속도 올리기</b> <span style="color:#64748b">(Lv.${S.alba.lvl}/${MAX_LVL})</span>
     <small>일하는 시간이 15% 짧아져요 (가장 빠르면 1초)</small></div>
     <button onclick="speedUp()" ${max || S.points < speedPrice() ? 'disabled' : ''}>${max ? '최대' : fmt(speedPrice()) + '점'}</button></div>`;
+  h += `<div class="shopitem"><div class="ic">💰</div>
+    <div class="tx"><b>알바 월급 올리기</b> <span style="color:#64748b">(Lv.${S.alba.pay}/${MAX_PAY})</span>
+    <small>알바가 한 번에 벌어 오는 점수가 50%씩 늘어요</small></div>
+    <button onclick="payUp()" ${payMax || S.points < payPrice() ? 'disabled' : ''}>${payMax ? '최대' : fmt(payPrice()) + '점'}</button></div>`;
   document.getElementById('shopList').innerHTML = h;
 }
 
@@ -254,7 +301,7 @@ setInterval(() => {
   if (albaProg >= 1) {
     const times = Math.floor(albaProg); albaProg -= times;
     const gain = albaIncome() * times;
-    S.points += gain; save(); renderPoints(); SFX.coin();
+    earn(gain); save(); renderPoints(); SFX.coin();
     const f = document.createElement('span'); f.className = 'float'; f.textContent = '+' + fmt(gain);
     document.getElementById('ptsPill').appendChild(f); setTimeout(() => f.remove(), 1000);
     if (document.getElementById('shop').classList.contains('on')) renderShop();
@@ -263,9 +310,12 @@ setInterval(() => {
 }, 200);
 
 // ---------- 화면 ----------
+function earn(g, boss) { S.points += g; if (!boss) S.bossEarn = (S.bossEarn || 0) + g; }   // 번 점수는 보스 게이지에도 쌓여요 (보스전에서 번 것은 빼고)
 function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
 function renderPoints() {
   document.getElementById('pts').textContent = fmt(S.points);
+  document.getElementById('trophyPill').textContent = `🏆 ${S.trophies}` + (S.rebirths ? ` · ♻️ ${S.rebirths}` : '');
+  renderBossCard();
   document.getElementById('albaTxt').textContent = `알바 ${S.alba.count}명`;
 }
 function renderAll() {
@@ -300,24 +350,25 @@ function openStage(n) { // 먼저 연습 화면
   show('play'); nextProblem();
 }
 function startReal() {
-  run = { stage: run.stage, mode: 'real', hearts: HEARTS, progress: 0, earned: 0 };
+  run = { stage: run.stage, mode: 'real', hearts: HEARTS, maxHearts: HEARTS, progress: 0, earned: 0 };
   nextProblem();
 }
 function nextProblem() {
+  if (run.mode === 'boss') { const [lo, hi] = bossRange(); run.stage = r(lo, hi); }   // 보스는 여러 단계의 어려운 문제를 섞어 내요
   run.prob = STAGES[run.stage - 1][1]();
   run.input = ''; run.hint = null; pid++; lock = false;
   closePad(); setFb('', ''); renderPlay();
 }
 function setFb(t, c) { const f = document.getElementById('fb'); f.textContent = t; f.className = 'fb ' + c; }
 function renderPlay() {
-  const real = run.mode === 'real', tag = document.getElementById('modeTag');
-  tag.textContent = real ? '도전 중' : '연습 중'; tag.style.background = real ? '#dc2626' : '#0ea5e9';
-  document.getElementById('stTitle').textContent = `${run.stage}단계 · ${STAGES[run.stage - 1][0]}`;
-  document.getElementById('stInfo').textContent = real
-    ? `문제당 ${fmt(pv(run.stage))}점 · 이번에 번 점수 ${fmt(run.earned)}점 · 성공 보상 아이템 ${rewardCount(run.stage)}개`
+  const real = run.mode !== 'practice', boss = run.mode === 'boss', tag = document.getElementById('modeTag');
+  tag.textContent = boss ? '👨‍🏫 보스전' : real ? '도전 중' : '연습 중'; tag.style.background = boss ? '#7c3aed' : real ? '#dc2626' : '#0ea5e9';
+  document.getElementById('stTitle').textContent = boss ? `보스 수학자 ${BOSS_NAME} Lv.${S.trophies + 1} · ${run.stage}단계 문제` : `${run.stage}단계 · ${STAGES[run.stage - 1][0]}`;
+  document.getElementById('stInfo').textContent = boss ? `“${run.taunt}” · ${BOSS_Q}문제를 맞히면 이겨요 (${run.progress}/${BOSS_Q})${run.double ? ' · ✨ 점수 2배' : ''}`
+    : real ? `문제당 ${fmt(pv(run.stage) * (run.double ? 2 : 1))}점${run.double ? ' (✨2배)' : ''} · 이번에 번 점수 ${fmt(run.earned)}점 · 성공 보상 아이템 ${rewardCount(run.stage) + (run.lucky ? 5 : 0)}개${run.lucky ? ' (🍀+5)' : ''}`
     : `연습은 점수도 하트도 없어요. 준비되면 도전 시작! (도전하면 문제당 ${fmt(pv(run.stage))}점)`;
-  document.getElementById('hearts').textContent = real ? '❤️'.repeat(run.hearts) + '🤍'.repeat(HEARTS - run.hearts) + (S.shieldOn ? ' 🛡️' : '') : '';
-  document.getElementById('dots').innerHTML = real ? Array.from({ length: PER_STAGE }, (_, i) => `<b class="${i < run.progress ? 'ok' : ''}"></b>`).join('') : '';
+  document.getElementById('hearts').textContent = real ? '❤️'.repeat(run.hearts) + '🤍'.repeat(Math.max(0, run.maxHearts - run.hearts)) + (S.shieldOn ? ' 🛡️' : '') : '';
+  document.getElementById('dots').innerHTML = real ? Array.from({ length: boss ? BOSS_Q : PER_STAGE }, (_, i) => `<b class="${i < run.progress ? 'ok' : ''}"></b>`).join('') : '';
   const p = run.prob;
   document.getElementById('prob').textContent = p.ask ? p.q : p.q + ' = ?';
   document.getElementById('ask').textContent = p.ask || '';
@@ -329,7 +380,11 @@ function renderPlay() {
     `<button onclick="openPad()">📝 연습 종이 ${it.paper}</button>` + (real ?
     `<button onclick="useHint()" ${run.hint ? 'class="act"' : ''}>🧪 힌트 ${it.hint}</button>
      <button onclick="useShield()" ${S.shieldOn ? 'class="act"' : ''}>🛡️ 방어 ${it.shield}</button>
-     <button onclick="useSkip()">⏭️ 스킵 ${it.skip}</button>` : '');
+     ${boss ? '' : `<button onclick="useSkip()">⏭️ 스킵 ${it.skip}</button>`}
+     <button onclick="useLife()">❤️ 생명 ${it.life}</button>
+     <button onclick="useDouble()" ${run.double ? 'class="act"' : ''}>✨ 2배 ${it.double}</button>
+     ${boss ? '' : `<button onclick="useLucky()" ${run.lucky ? 'class="act"' : ''}>🍀 행운 ${it.lucky}</button>`}
+     <button onclick="useAnswer()">🔮 정답 ${it.answer}</button>` : '');
 }
 function key(k) {
   if (!run || lock) return;
@@ -342,14 +397,15 @@ function key(k) {
 }
 function check() {
   if (run.input === '' || run.input === '-') return;
-  const v = parseInt(run.input, 10), real = run.mode === 'real';
+  const v = parseInt(run.input, 10), real = run.mode !== 'practice', goal = run.mode === 'boss' ? BOSS_Q : PER_STAGE;
   if (v === run.prob.a) {
     lock = true;
     if (real) {
-      const g = pv(run.stage); S.points += g; run.earned += g; run.progress++; save(); renderPoints();
+      const g = pv(run.stage) * (run.double ? 2 : 1); earn(g, run.mode === 'boss'); run.earned += g; run.progress++; save(); renderPoints();
       M50.gems(gemOf(run.stage)); run.gems = (run.gems || 0) + gemOf(run.stage);
-      setFb(`정답! +${fmt(g)}점 · 💎 +${gemOf(run.stage)} 🎉`, 'good'); if (run.progress < PER_STAGE) SFX.correct();
-      setTimeout(() => run && (run.progress >= PER_STAGE ? stageClear() : nextProblem()), 700);
+      setFb(`정답! +${fmt(g)}점 · 💎 +${gemOf(run.stage)} 🎉`, 'good'); if (run.progress < goal) SFX.correct();
+      if (run.mode === 'boss' && run.progress < goal) run.taunt = pick(BOSS_HURT);
+      setTimeout(() => run && (run.progress >= goal ? (run.mode === 'boss' ? bossWin() : stageClear()) : nextProblem()), 700);
     } else { setFb('정답! 👍', 'good'); SFX.correct(); setTimeout(() => run && nextProblem(), 700); }
     renderPlay(); return;
   }
@@ -357,7 +413,8 @@ function check() {
   const box = document.getElementById('ans'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
   if (!real) { SFX.wrong(); setFb('아쉬워요! 다시 해봐요', 'bad'); renderPlay(); return; }
   if (S.shieldOn) { S.shieldOn = false; save(); SFX.shield(); setFb('🛡️ 방어 물약이 막아줬어요! 다시 해봐요', 'info'); renderPlay(); return; }
-  run.hearts--; renderPlay();
+  run.hearts--; if (run.mode === 'boss') run.taunt = pick(BOSS_LAUGH); renderPlay();
+  if (run.hearts <= 0 && run.mode === 'boss') { lock = true; SFX.fail(); return bossLose(); }
   if (run.hearts <= 0) {
     lock = true; SFX.fail();
     result('😢 실패!', `정답은 ${N(run.prob.a)}였어요.<br>그래도 ${fmt(run.earned)}점을 벌었어요.`,
@@ -366,7 +423,7 @@ function check() {
 }
 function stageClear() {
   const n = run.stage, first = !S.cleared[n]; SFX.clear();
-  const got = Array.from({ length: rewardCount(n) }, () => rollItem(n)).sort((a, b) => ITEMS.find(x => x.id === b).tier - ITEMS.find(x => x.id === a).tier);
+  const got = Array.from({ length: rewardCount(n) + (run.lucky ? 5 : 0) }, () => rollItem(n)).sort((a, b) => ITEMS.find(x => x.id === b).tier - ITEMS.find(x => x.id === a).tier);
   const newOnes = new Set(got.filter(id => !S.blocks[id]));
   got.forEach(id => S.blocks[id] = (S.blocks[id] || 0) + 1);
   const cg = clearGems(n, first); M50.gems(cg); run.gems = (run.gems || 0) + cg;
@@ -402,10 +459,89 @@ function useShield() {
   S.items.shield--; S.shieldOn = true; save(); SFX.potion(); setFb('🛡️ 방어 물약 사용! 다음 실수를 한 번 막아줘요', 'info'); renderPlay();
 }
 function useSkip() {
-  if (lock || S.items.skip < 1) return;
+  if (lock || S.items.skip < 1 || run.mode === 'boss') return;
   S.items.skip--; run.progress++; save(); lock = true; SFX.skip();
   setFb('⏭️ 넘어갔어요!', 'info'); renderPlay();
   setTimeout(() => run && (run.progress >= PER_STAGE ? stageClear() : nextProblem()), 500);
+}
+
+function useLife() {
+  if (S.items.life < 1 || run.hearts >= 5) return;
+  S.items.life--; run.hearts++; run.maxHearts = Math.max(run.maxHearts, run.hearts); save(); SFX.potion(); setFb('❤️ 하트가 1개 늘었어요!', 'info'); renderPlay();
+}
+function useDouble() {
+  if (run.double || S.items.double < 1) return;
+  S.items.double--; run.double = true; save(); SFX.potion(); setFb('✨ 이번 도전은 점수가 2배!', 'info'); renderPlay();
+}
+function useLucky() {
+  if (run.lucky || S.items.lucky < 1) return;
+  S.items.lucky--; run.lucky = true; save(); SFX.potion(); setFb('🍀 성공하면 아이템을 5개 더 받아요!', 'info'); renderPlay();
+}
+function useAnswer() {
+  if (S.items.answer < 1 || lock) return;
+  S.items.answer--; save(); SFX.potion(); run.hint = `🔮 정답은 ${N(run.prob.a)} 이에요!`; renderPlay();
+}
+
+// ---------- 👨‍🏫 보스 수학자 · ♻️ 환생 ----------
+// 점수를 10,000점 벌 때마다 보스 수학자와 싸울 수 있어요 (보스 게이지). 문제 10개, 하트 3개.
+//  · 이기면 🏆 트로피 + 에메랄드 + 아이템, 그리고 15단계부터 다시 시작
+//  · 지면 트로피 없이 1단계부터 다시 시작
+// 100,000점을 모으면 환생: 점수·단계·알바가 처음으로 돌아가고, 상점 물건이 영원히 10%씩 싸져요 (트로피·물약·가방은 그대로)
+const BOSS_NEED = 10000, BOSS_Q = 10, REBIRTH_NEED = 100000, BOSS_NAME = '수수께끼 박사';
+const BOSS_HELLO = ['내 문제를 풀 수 있겠느냐?', '수학의 끝을 보여 주마!', '계산기는 없다. 머리로 풀어라!', '흐흐, 이번엔 더 어렵다!'];
+const BOSS_HURT = ['으윽, 제법이구나!', '그 정도는 쉬웠지?', '흥, 다음 문제는 어림없다!', '내 공식이 무너지다니…', '아직 끝나지 않았다!'];
+const BOSS_LAUGH = ['하하하! 틀렸구나!', '그것도 몰라?', '계산을 다시 해 보아라!', '내가 이기겠군!'];
+function bossRange() { const lo = Math.min(42, 12 + S.trophies * 4); return [lo, Math.min(50, lo + 8)]; }   // 트로피가 많을수록 어려운 문제
+function renderBossCard() {
+  const el = document.getElementById('bossCard'); if (!el) return;
+  const g = Math.min(1, (S.bossEarn || 0) / BOSS_NEED), rb = Math.min(1, S.points / REBIRTH_NEED), [lo, hi] = bossRange();
+  el.innerHTML = `<div class="bossrow"><div class="bossface">👨‍🏫</div><div class="bosstx">
+      <b>보스 수학자 ${BOSS_NAME} Lv.${S.trophies + 1}</b> <span>🏆 트로피 ${S.trophies}개</span>
+      <small>점수를 ${fmt(BOSS_NEED)}점 벌면 도전할 수 있어요 (${lo}~${hi}단계 문제 ${BOSS_Q}개). 이기면 트로피 + 15단계부터, 지면 1단계부터!</small>
+      <div class="gauge"><i style="width:${g * 100}%"></i><span>${fmt(Math.min(S.bossEarn || 0, BOSS_NEED))} / ${fmt(BOSS_NEED)}</span></div></div>
+      <button class="big ${g >= 1 ? 'orange' : 'gray'}" onclick="startBoss()" ${g >= 1 ? '' : 'disabled'}>⚔️ 도전!</button></div>
+    <div class="bossrow"><div class="bossface">♻️</div><div class="bosstx">
+      <b>환생</b> <span>${S.rebirths ? `지금 ${S.rebirths}번 · 상점 ${Math.round((1 - disc()) * 100)}% 할인` : '아직 안 했어요'}</span>
+      <small>점수를 ${fmt(REBIRTH_NEED)}점 모으면 환생할 수 있어요. 점수·단계·알바는 처음으로, 상점은 영원히 10% 더 싸져요. (트로피·물약·가방은 그대로)</small>
+      <div class="gauge"><i style="width:${rb * 100}%"></i><span>${fmt(Math.min(S.points, REBIRTH_NEED))} / ${fmt(REBIRTH_NEED)}</span></div></div>
+      <button class="big ${rb >= 1 ? 'green' : 'gray'}" onclick="rebirth()" ${rb >= 1 ? '' : 'disabled'}>♻️ 환생</button></div>`;
+}
+function startBoss() {
+  if ((S.bossEarn || 0) < BOSS_NEED) return;
+  const bonus = S.items.crown > 0 ? 2 : 0;
+  if (bonus) S.items.crown--;
+  S.bossEarn = 0; save();   // 도전하면 게이지는 다시 0부터
+  SFX.click();
+  run = { mode: 'boss', stage: bossRange()[0], hearts: HEARTS + bonus, maxHearts: HEARTS + bonus, progress: 0, earned: 0, taunt: pick(BOSS_HELLO) };
+  show('play'); nextProblem();
+  if (bonus) setFb('👑 보스 방패! 하트 2개를 더 가지고 시작해요', 'info');
+}
+function bossWin() {
+  SFX.clear();
+  S.trophies++;
+  S.unlocked = 15;   // 이기면 15단계부터
+  const gems = 500 * S.trophies; M50.gems(gems);
+  const got = Array.from({ length: 15 }, () => rollItem(50));
+  got.forEach((id) => { S.blocks[id] = (S.blocks[id] || 0) + 1; });
+  save(); renderPoints();
+  result(`🏆 ${BOSS_NAME}를 이겼다!`, `“크윽… 내가 지다니! 다음엔 더 어려운 문제를 준비하겠다!”<br><b>🏆 트로피 +1</b> (모두 ${S.trophies}개) · 💎 에메랄드 +${fmt(gems + (run.gems || 0))} · ${fmt(run.earned)}점<br>
+    이제 <b>15단계부터</b> 다시 시작해요. 다음 보스는 Lv.${S.trophies + 1}!<br><b>🎁 아이템 ${got.length}개</b><div class="got">` +
+    got.map((id, i) => itemCard(ITEMS.find((x) => x.id === id), null, `style="animation-delay:${i * .06}s"`)).join('') + '</div>',
+    [['🗺 지도', 'gray', 'goHome()'], ['➡ 15단계 연습', 'green', 'openStage(15)']]);
+}
+function bossLose() {
+  S.unlocked = 1;   // 지면 1단계부터
+  save(); renderPoints();
+  result(`😵 ${BOSS_NAME}에게 졌어요…`, `“하하하! 아직 멀었구나!”<br>정답은 ${N(run.prob.a)}였어요. 트로피는 받지 못했고, <b>1단계부터</b> 다시 시작해요.<br>점수를 다시 ${fmt(BOSS_NEED)}점 벌면 또 도전할 수 있어요. (이번에 ${fmt(run.earned)}점은 벌었어요)`,
+    [['🗺 지도', 'gray', 'goHome()'], ['✏️ 1단계 연습', 'blue', 'openStage(1)']]);
+}
+function rebirth() {
+  if (S.points < REBIRTH_NEED) return;
+  if (!confirm(`♻️ 환생할까요?\n점수(${fmt(S.points)}점)·단계·알바가 처음으로 돌아가요.\n대신 상점 물건이 영원히 10% 더 싸져요. 트로피·물약·가방(만들기 땅 아이템)·별은 그대로예요.`)) return;
+  S.rebirths = (S.rebirths || 0) + 1;
+  S.points = 0; S.unlocked = 1; S.bossEarn = 0; S.alba = { count: 0, lvl: 0, pay: 0 };
+  save(); SFX.clear(); goHome(); renderPoints();
+  result(`♻️ ${S.rebirths}번째 환생!`, `새로 태어났어요! 이제 상점의 모든 물건이 <b>${Math.round((1 - disc()) * 100)}%</b> 싸요.<br>1단계부터 다시 힘내요!`, [['🗺 지도', 'green', 'goHome()']]);
 }
 
 // ---------- 연습 종이 ----------

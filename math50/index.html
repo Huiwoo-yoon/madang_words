@@ -118,6 +118,18 @@
   .blk.none { background: #d4d4d4; box-shadow: none; }
   .bagTitle { grid-column: 1 / -1; font-weight: 800; margin-top: 8px; border-bottom: 3px solid #1b1b1b; }
   @keyframes pop { from { transform: scale(0); } }
+  /* 보스 수학자 · 환생 */
+  .bossrow { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+  .bossrow + .bossrow { border-top: 2px dashed #8b8b8b; }
+  .bossface { font-size: 44px; }
+  .bosstx { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+  .bosstx span { font-size: 13px; color: #475569; } .bosstx small { font-size: 12px; color: #475569; }
+  .gauge { position: relative; height: 18px; background: #6b6b6b; border: 2px solid #1b1b1b; }
+  .gauge i { position: absolute; left: 0; top: 0; bottom: 0; background: #d9771c; }
+  .gauge span { position: relative; font-size: 12px; font-weight: 800; color: #fff; padding-left: 6px; text-shadow: 1px 1px 0 #000; }
+  .shoptabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 10px; }
+  .shoptabs button { padding: 6px 10px; } .shoptabs button.on { background: #4c9a2a; color: #fff; }
+  .sale { background: #fde68a; border: 2px solid #b45309; padding: 4px 10px; font-weight: 800; margin-bottom: 8px; }
 </style>
 </head>
 <body>
@@ -126,6 +138,7 @@
   <h1 onclick="goHome()">🧮 수학 50단계</h1>
   <span class="pill" id="ptsPill">💰 <span id="pts">0</span>점</span>
   <span class="pill" title="블록 마당 지갑 (모든 놀이 공용)">💎 <span id="gems">…</span></span>
+  <span class="pill" id="trophyPill" title="보스 수학자를 이긴 트로피 · 환생 횟수">🏆 0</span>
   <span class="pill alba">👷 <span id="albaTxt">알바 0명</span><span class="bar"><i id="albaBar"></i></span></span>
   <span class="spacer"></span>
   <button class="hbtn" onclick="M50.go('world.html')" style="background:#7ed957">🌍 만들기 땅</button>
@@ -138,6 +151,7 @@
 <main>
   <!-- 지도 -->
   <section class="screen on" id="home">
+    <div class="card" id="bossCard"></div>
     <div class="card">
       <h2 style="margin-top:0">단계를 골라요</h2>
       <p style="margin-top:-6px;color:#475569">단계마다 문제 5개! 하트 3개가 다 없어지면 실패예요. 1단계는 문제당 1점, 단계가 1 오를 때마다 점수가 2배!</p>
