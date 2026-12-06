@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>블록 마당</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
-<link rel="stylesheet" href="hub.css?v=20261205">
+<link rel="stylesheet" href="hub.css?v=20261206">
 </head>
 <body>
 
@@ -56,6 +56,10 @@
 
 <main>
   <div class="banner" id="banner"></div>
+  <a class="friends-card card" href="friends/index.html">
+    <span class="fc-icon">🏡</span><span class="fc-text"><b>우리 마당</b><small>친구들과 편지를 주고받고, 서로의 방에 놀러 가요</small></span>
+    <span id="frBadge" class="fc-badge hidden"></span>
+  </a>
   <h2>⛏ 블록 놀이</h2>
   <p class="hint">타자연습과 끝말잇기로 모은 블록은 같은 가방에 들어가요. 블록 세상에서 3D로 지어요!</p>
   <div class="games" id="blockGames"></div>
@@ -76,10 +80,11 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=20261205"></script>
-<script src="api.js?v=20261205"></script>
-<script src="pixel.js?v=20261205"></script>
-<script src="mini.js?v=20261205"></script>
-<script src="hub.js?v=20261205"></script>
+<script src="config.js?v=20261206"></script>
+<script src="api.js?v=20261206"></script>
+<script src="pixel.js?v=20261206"></script>
+<script src="mini.js?v=20261206"></script>
+<script src="friends/fapi.js?v=20261206"></script>
+<script src="hub.js?v=20261206"></script>
 </body>
 </html>

@@ -69,3 +69,11 @@ h2 { margin: 18px 0 10px; }
   .banner img { width: 36px; height: auto; margin-top: -30px; }
   .rank th, .rank td { padding: 8px 4px; font-size: 14px; }
 }
+
+/* 🏡 우리 마당 카드 */
+.friends-card { display: flex; align-items: center; gap: 14px; margin: 14px 0 4px; text-decoration: none; color: inherit; background: linear-gradient(120deg, #ffe8cc, #fff); border: 3px solid #f4a261; }
+.friends-card .fc-icon { font-size: 44px; }
+.friends-card .fc-text { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.friends-card .fc-text b { font-size: 20px; } .friends-card .fc-text small { color: #7a6a5a; }
+.fc-badge { background: #e63946; color: #fff; border-radius: 99px; padding: 4px 12px; font-weight: bold; animation: frPulse 1.2s infinite; }
+@keyframes frPulse { 50% { transform: scale(1.08); } }

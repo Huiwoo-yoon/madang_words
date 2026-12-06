@@ -34,6 +34,7 @@ async function showHub(p) {
   $('blockGames').innerHTML = BLOCK_GAMES.map((g) => `<a class="card game" href="${g.href}"><div class="emoji">${g.emoji}</div><b>${g.name}</b><p>${g.desc}</p></a>`).join('');
   renderGames([]);
   renderMinis();
+  friendsBadge();
   $('rankHead').innerHTML = `<tr><th>순위</th><th>캐릭터</th><th>닉네임</th><th>🏆 합계</th>${GAMES.map((g) => `<th>${g.emoji} ${g.name}</th>`).join('')}</tr>`;
   const cols = 4 + GAMES.length;
   $('rankBody').innerHTML = `<tr><td colspan="${cols}">불러오는 중…</td></tr>`;
@@ -81,6 +82,17 @@ function renderRank(rows, cols) {
      <td>${charEmoji(u.character)}</td><td>${escapeHtml(u.nickname)}</td><td>${u.total}</td>
      ${GAMES.map((g) => `<td>${u.by[g.id] ? `🏆 ${u.by[g.id].trophies} · Lv ${u.by[g.id].level}` : '-'}</td>`).join('')}</tr>`).join('')
     || `<tr><td colspan="${cols}">아직 아무도 없어요.</td></tr>`;
+}
+
+// 🏡 우리 마당: 안 읽은 편지가 있으면 카드에 표시
+async function friendsBadge() {
+  try {
+    const groups = await FAPI.myGroups();
+    let n = 0;
+    for (const g of groups) n += (await FAPI.letters(g.id)).filter((l) => l.recipient === API.myId() && !l.read_at).length;
+    $('frBadge').textContent = `💌 새 편지 ${n}통`;
+    $('frBadge').classList.toggle('hidden', !n);
+  } catch { /* 아직 friends.sql을 안 했거나 모임이 없어요 */ }
 }
 
 // 맨 위 그림: 한옥 마당에 캐릭터들이 모여 있다
