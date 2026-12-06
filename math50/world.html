@@ -66,6 +66,21 @@
   #hurtFx { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; background: radial-gradient(ellipse at center, transparent 40%, #e00a 100%); }
   #hurtFx.on { opacity: 1; transition: none; }
   #modeTag { position: fixed; right: 10px; bottom: 10px; color: #fff; font-weight: 800; text-shadow: 1px 1px 0 #000; pointer-events: none; }
+  /* 제작 칸 (2×2, 3×3) */
+  .cgrid { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 8px 0 12px; }
+  .gbox { display: grid; gap: 3px; background: #8b8b8b; padding: 4px; border: 3px solid #555; }
+  .gcell { width: 52px; height: 52px; background: #6b6b6b; border: 3px solid #3a3a3a; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; }
+  .gcell img { width: 36px; height: 36px; image-rendering: pixelated; }
+  .gcell.act { border-color: #fde047; box-shadow: 0 0 0 2px #fde047; }
+  .gcell.short { background: #b45454; }
+  .gcell.out { width: 62px; height: 62px; background: #8b8b8b; }
+  .gcell.out.ok { background: #5fa83a; }
+  .gcell b { position: absolute; right: 3px; bottom: 1px; color: #fff; font-size: 13px; text-shadow: 1px 1px 0 #000; }
+  .garrow { font-size: 30px; font-weight: 900; }
+  .ghelp { font-size: 13px; max-width: 260px; }
+  .book { margin-top: 10px; } .book summary { font-weight: 800; cursor: pointer; }
+  .cell.dim { opacity: .45; }
+  .chestgrid { min-height: 60px; background: #a8a8a8; padding: 4px; border: 2px solid #555; }
   /* 같이 하는 사람 이름표 */
   #tags div { position: fixed; transform: translate(-50%, -100%); background: #0007; color: #fff; font-size: 14px; font-weight: 700; padding: 1px 6px; pointer-events: none; white-space: nowrap; }
   #netTag { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); background: #1d4e89cc; color: #fff; font-weight: 800; padding: 4px 12px; border: 2px solid #000; pointer-events: none; }
@@ -152,6 +167,6 @@
 <script src="../api.js"></script>
 <script src="items.js"></script>
 <script src="m50store.js"></script>
-<script>M50.boot(['world.js', 'cheats.js', 'multi.js']);</script>
+<script>M50.boot(['world.js', 'inventory.js', 'cheats.js', 'multi.js']);</script>
 </body>
 </html>

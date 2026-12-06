@@ -556,9 +556,11 @@ const hasEff = (k) => effx[k] && effx[k].until > performance.now();
 let dead = false, safeUntil = 0, fallTop = P.y, regenT = 0, starveT = 0, cactusT = 0, airT = 0, lastVitals = '';
 function exhaust(n) { if (survivalLike()) P.exh += n * (hasEff('hunger') ? 2 : 1); }
 const ARMOR_SLOTS = ['helmet', 'chestplate', 'leggings', 'boots'];
+const wearingElytra = () => count('elytra') > 0 && S.elytraOn !== false;
 function armorPoints() { // 부위마다 가방에 있는 가장 좋은 갑옷
   let pts = 0;
-  for (const slot of ARMOR_SLOTS) pts += Math.max(0, ...ITEMS.filter((i) => i.armor && i.armor.slot === slot && count(i.id) > 0).map((i) => i.armor.pts));
+  const ely = wearingElytra();
+  for (const slot of ARMOR_SLOTS) if (!(ely && slot === 'chestplate')) pts += Math.max(0, ...ITEMS.filter((i) => i.armor && i.armor.slot === slot && count(i.id) > 0).map((i) => i.armor.pts));
   return pts;
 }
 function hurt(n, why) {
@@ -1029,6 +1031,7 @@ function dropsOf(def, id) {
 }
 function breakBlock(x, y, z) {
   const id = getBlock(x, y, z), def = BDEF[id], drops = creative() ? [] : dropsOf(def, held());
+  if (id === BID.chest) { if (isGuest()) return toast('📦 상자는 세상 주인만 부술 수 있어요'); chestBroken(x, y, z); }   // 안의 물건은 가방으로
   exhaust(.005);
   setBlock(x, y, z, 0); delete W.crops[`${x},${y},${z}`];
   if (drops === null) toast(`${nameOf(def.key)}은(는) ${PICK_NAME[def.need]} 곡괭이 이상이 있어야 얻을 수 있어요`);
@@ -1138,6 +1141,11 @@ function useItem() {
     const hid = held();
     if (target && target.mob && hid === 'shears') return shear(target.mob);
     if (hid === 'bow') return shootBow();
+    if (hid === 'firework_rocket') { // 날 때 쓰면 앞으로 쭉
+      if (!P.glide) return toast('🎆 겉날개로 날 때 쓰면 앞으로 쭉 나가요');
+      if (!creative()) take('firework_rocket');
+      P.boost = performance.now() + 1500; hiss(.6, 3000, .12); return;
+    }
     if (hid === 'bucket' || hid === 'water_bucket') return useBucket(hid);
     if (hit && hit.id === BID.tnt && hid === 'flint_and_steel') return igniteTNT(hit.x, hit.y, hit.z, 4);
     if (hit && hit.id === BID.bed && !keys.ShiftLeft) return sleep(hit);
@@ -1305,14 +1313,16 @@ function openPanel(name, title, body) {
 }
 function openStation(name) {
   const it = ITEM[name];
+  if (name === 'crafting') { resetGrid(3); return openPanel('crafting', `${it.name} · 3×3 제작`, craftBody()); }   // 제작대: 칸에 놓아서 만들기 (inventory.js)
   openPanel(name, name === 'hand' ? STATIONS.hand.title : `${it.name} · ${it.job}`, stationBody(name));
 }
 function refreshPanel() {
-  if (!panel || panel === 'chest') return;
+  if (!panel) return;
+  const views = { inv: () => invBodyGrid(), crafting: () => craftBody(), chest: () => chestBody(), creative: () => creativeBody() };
   if (panel === 'worlds') return openWorlds();
   if (panel === 'together') return Net.openPanel();
   const scroll = $('pBody').parentElement.scrollTop;
-  $('pBody').innerHTML = panel === 'inv' ? invBody() : stationBody(panel);
+  $('pBody').innerHTML = views[panel] ? views[panel]() : stationBody(panel);
   $('pBody').parentElement.scrollTop = scroll;
 }
 function closePanel(relock) {
@@ -1321,7 +1331,10 @@ function closePanel(relock) {
 }
 $('pBody').addEventListener('click', e => {
   const b = e.target.closest('button'); const cell = e.target.closest('[data-item]'); const slot = e.target.closest('[data-slot]');
-  if (slot) { sel = +slot.dataset.slot; renderHotbar(); return refreshPanel(); }
+  if (slot) { sel = +slot.dataset.slot; grid.pick = false; renderHotbar(); return refreshPanel(); }
+  const done = invClick(e);   // 제작 칸·상자·크리에이티브 (inventory.js)
+  if (done === 'done') return;
+  if (done) return refreshPanel();
   if (cell) {
     const id = cell.dataset.item, old = S.hotbar.indexOf(id);
     if (old >= 0) S.hotbar[old] = S.hotbar[sel];
@@ -1329,7 +1342,6 @@ $('pBody').addEventListener('click', e => {
   }
   if (!b) return;
   if (b.dataset.shared) return showShared();
-  if (b.dataset.loot) return takeLoot();
   if (b.dataset.w) return worldAction(b.dataset.w, b.dataset.id);
   if (b.dataset.net) return Net.action(b.dataset.net, b.dataset.id);
   if (b.dataset.take) return takeShared(b.dataset.take, +b.dataset.n);
@@ -1346,40 +1358,21 @@ const LOOT_COMMON = [['bread', 1, 3], ['apple', 1, 3], ['coal', 2, 8], ['iron_in
   ['rotten_flesh', 1, 4], ['gunpowder', 1, 3], ['arrow', 2, 8], ['cooked_pork', 1, 3], ['carrot', 1, 4], ['potato', 1, 4], ['wheat_seeds', 2, 5], ['book', 1, 2], ['stick', 2, 6]];
 const LOOT_GOOD = [['diamond', 1, 3], ['gold_ingot', 2, 5], ['golden_apple', 1, 1], ['emerald', 1, 4], ['iron_pick', 1, 1], ['iron_sword', 1, 1], ['diamond_pick', 1, 1],
   ['diamond_sword', 1, 1], ['obsidian', 1, 3], ['potion_speed', 1, 1], ['potion_jump', 1, 1], ['egg_cow', 1, 1], ['egg_pig', 1, 1], ['lapis', 3, 8], ['iron_block', 1, 1],
-  ['golden_carrot', 1, 3], ['cake', 1, 1]];
-let chestOpen = null;
+  ['golden_carrot', 1, 3], ['cake', 1, 1], ['firework_rocket', 2, 6]];
 function rollLoot(key, cave) {
   const r = mkRnd('chest' + key + SEED), got = {};
   for (let i = 0, n = 4 + Math.floor(r() * 5); i < n; i++) {
     const pool = r() < (cave ? .4 : .25) ? LOOT_GOOD : LOOT_COMMON, [id, a, b] = pool[Math.floor(r() * pool.length)];
     if (ITEM[id]) got[id] = (got[id] || 0) + a + Math.floor(r() * (b - a + 1));
   }
+  if (cave && r() < .05) got.elytra = 1;   // 🪽 동굴 상자에서 아주 가끔 겉날개
   return got;
 }
-function showChest(key, loot) { // 상자 안 보여 주기 (손님은 주인이 알려 준 내용으로)
-  chestOpen = { key, loot };
-  SFX.pop();
-  openPanel('chest', '📦 보물 상자', `<div class="grid">${Object.entries(loot).map(([id, n]) => `<div class="cell" title="${nameOf(id)}">${icon(id)}<b>${n}</b><div>${nameOf(id)}</div></div>`).join('')}</div>
-    <div class="row"><button class="go" data-loot="1">🎒 모두 가방에 넣기</button></div>`);
-}
 function openChest(hit) {
-  const key = `${hit.x},${hit.y},${hit.z}`;
-  W.chests = W.chests || {};
-  if (W.chests[key]) { SFX.pop(); return toast('📦 빈 상자예요'); }
-  if (isGuest()) return Net.send({ k: 'chest', key, cave: hit.y < topAt(hit.x, hit.z) - 3 });
-  const loot = rollLoot(key, hit.y < topAt(hit.x, hit.z) - 3);
-  chestOpen = { key, loot };
+  const key = `${hit.x},${hit.y},${hit.z}`, cave = hit.y < topAt(hit.x, hit.z) - 3;
   SFX.pop();
-  openPanel('chest', '📦 보물 상자', `<div class="grid">${Object.entries(loot).map(([id, n]) => `<div class="cell" title="${nameOf(id)}">${icon(id)}<b>${n}</b><div>${nameOf(id)}</div></div>`).join('')}</div>
-    <div class="row"><button class="go" data-loot="1">🎒 모두 가방에 넣기</button></div>`);
-}
-function takeLoot() {
-  if (!chestOpen) return;
-  Object.entries(chestOpen.loot).forEach(([id, n]) => give(id, n));
-  W.chests[chestOpen.key] = 'empty'; dirtyW = true;
-  if (isGuest()) Net.send({ k: 'chestTaken', key: chestOpen.key });
-  chestOpen = null;
-  SFX.craft(); closePanel(true);
+  if (isGuest()) return Net.send({ k: 'chestOpen', key, cave });   // 손님: 세상 주인의 상자
+  return openChestStore(key, chestInv(key, cave));   // 📦 보관 상자 (inventory.js)
 }
 
 // ===================== 🌍 세상 고르기 · 새 세상 만들기 =====================
@@ -1437,19 +1430,10 @@ $('together').onclick = () => window.Net && Net.openPanel();
 showWorldName();
 
 // ===================== 가방 (E) =====================
-function invBody() {
-  const bar = S.hotbar.map((id, i) => `<div class="slot ${i === sel ? 'sel' : ''} ${id && !count(id) ? 'empty' : ''}" data-slot="${i}">${id ? icon(id) + `<b>${count(id) || ''}</b>` : ''}</div>`).join('');
-  const own = CAT_INFO.map(([cat, title]) => {
-    const list = ITEMS.filter(i => i.cat === cat && count(i.id) > 0);
-    return list.length ? `<div class="cat">${title}</div>` + list.map(i => `<div class="cell" data-item="${i.id}" title="${i.name}">${icon(i.id)}<b>${count(i.id)}</b><div>${i.name}</div></div>`).join('') : '';
-  }).join('');
-  return `<div class="invwrap"><div><b>단축 칸</b> (칸을 고르고 아래 아이템을 누르면 들어가요)<div id="invbar">${bar}</div>
-    <div class="grid">${own || '<p>가방이 비었어요. 수학 문제를 풀거나 블록을 캐 보세요!</p>'}</div>
-    <div class="note" style="margin-top:10px">📦 블록 마당 가방의 블록(끝말잇기·타자연습에서 모은 것)을 이 땅으로 가져올 수 있어요. 한 번 가져오면 되돌릴 수 없어요.
-      <div id="shared"><button data-shared="load">📦 블록 마당 블록 보기</button></div></div></div>
-    <div><b>🎒 손으로 만들기</b> (제작대가 있으면 더 많이 만들 수 있어요)<div class="recipes">${STATIONS.hand.recipes.map((r, i) => recipeHTML(r, i)).join('')}</div></div></div>`;
+function openInv() {
+  if (creative()) return openPanel('creative', '🎨 크리에이티브 인벤토리', creativeBody());   // 무엇이든 꺼내요
+  resetGrid(2); openPanel('inv', '🎒 가방', invBodyGrid());
 }
-function openInv() { openPanel('inv', '🎒 가방', invBody()); }
 // 📦 블록 마당 공용 가방 → 만들기 땅 (한 방향만. m50store.js)
 async function showShared() {
   const box = $('shared'); if (!box) return;
@@ -1569,7 +1553,8 @@ addEventListener('keydown', e => {
   keys[e.code] = true;
   if (/^Digit[1-9]$/.test(e.code)) { sel = +e.code.slice(5) - 1; renderHotbar(); }
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
-  if (e.code === 'Space' && !e.repeat && (creative() || RULES.mode === 'spectator')) { // 스페이스 두 번: 날기 켜고 끄기
+  if (e.code === 'Space' && !e.repeat && !P.ground && !P.fly && !P.glide && wearingElytra() && RULES.mode !== 'spectator' && P.vy < 2) { P.glide = true; P.gs = Math.max(6, Math.hypot(P.vy, 4)); toast('🪽 날아요! (아래를 보면 빨라지고, 위를 보면 올라가요)'); }
+  else if (e.code === 'Space' && !e.repeat && (creative() || RULES.mode === 'spectator')) { // 스페이스 두 번: 날기 켜고 끄기
     if (now0() - lastSpace < 300) { P.fly = RULES.mode === 'spectator' || !P.fly; P.vy = 0; toast(P.fly ? '🕊️ 날기 (스페이스 위 · 시프트 아래)' : '날기 끝'); }
     lastSpace = now0();
   }
@@ -1612,7 +1597,13 @@ function update(dt) {
   vx += P.kx || 0; vz += P.kz || 0; P.kx = (P.kx || 0) * Math.pow(.01, dt); P.kz = (P.kz || 0) * Math.pow(.01, dt);   // 맞으면 밀려나요
   const water = liquidAt(P.x, P.y + .4, P.z), ox = P.x, oz = P.z, wasGround = P.ground;
   const onLadder = !P.fly && [P.y + .1, P.y + 1].some((yy) => BDEF[getBlock(Math.floor(P.x), Math.floor(yy), Math.floor(P.z))].climb);
-  if (onLadder) { // 사다리: W·스페이스 오르기, 시프트 붙잡고 멈추기, 가만히 있으면 천천히 내려가요
+  if (P.glide && (P.ground || water || onLadder || P.fly || !wearingElytra())) P.glide = false;
+  if (P.glide) { // 🪽 겉날개: 아래를 보면 빨라지고, 위를 보면 느려지며 올라가요. 폭죽 로켓으로 앞으로 쭉!
+    const d = lookDir();
+    P.gs = Math.max(3, Math.min(34, (P.gs || 10) + (-d[1] * 22 - 2.5) * dt + (P.boost > now ? 28 * dt : 0)));
+    vx = d[0] * P.gs; vz = d[2] * P.gs; P.vy = d[1] * P.gs - 2.2;
+    if (P.boost > now) P.vy = d[1] * P.gs;
+  } else if (onLadder) { // 사다리: W·스페이스 오르기, 시프트 붙잡고 멈추기, 가만히 있으면 천천히 내려가요
     P.vy = keys.Space || keys.KeyW ? 3 : keys.ShiftLeft || keys.ShiftRight ? 0 : -2;
   } else if (P.fly) { // 날기 (크리에이티브·관전자): 스페이스 위, 시프트 아래
     P.vy = (keys.Space ? 8 : 0) - (keys.ShiftLeft || keys.ShiftRight ? 8 : 0);
@@ -1629,7 +1620,7 @@ function update(dt) {
   else if (collides(P.x, P.y, P.z, .3, 1.8)) P.y += Math.min(1, 6 * dt);   // 블록 안에 끼면 위로 빠져나와요
   else moveEntity(P, vx * dt, P.vy * dt, vz * dt, .3, 1.8);
   // 떨어진 높이 (물에 떨어지거나 날 때는 안 다쳐요)
-  if (P.fly || water || onLadder || hasEff('slow_falling')) fallTop = P.y;
+  if (P.fly || water || onLadder || P.glide || hasEff('slow_falling')) fallTop = P.y;
   else if (!P.ground) fallTop = Math.max(fallTop, P.y);
   if (P.ground && !wasGround && !P.fly) { const drop = fallTop - P.y; if (drop > 3.5 && RULES.fall_damage) hurt(Math.floor(drop - 3), 'fall'); }
   if (P.ground) { fallTop = P.y; if (P.fly && RULES.mode !== 'spectator') P.fly = false; }

@@ -239,6 +239,10 @@ const ITEMS = [
     tool: { type: 'shears', lvl: 0, speed: 1, dmg: 1 } },
   { id: 'bow', cat: 'tool', name: '활', tier: 2, w: 0, pat: ['..SSS...', '.S...T..', 'S.....T.', 'S.....T.', 'S.....T.', 'S.....T.', '.S...T..', '..SSS...'], pal: { S: '#7a5a32', T: '#eeeeee' },
     tool: { type: 'bow', lvl: 0, speed: 1, dmg: 1 } },
+  // 겉날개(엘리트라): 하늘을 미끄러지듯 날아요. 마인크래프트처럼 만들 수는 없고, 동굴 보물 상자에서 드물게 나와요
+  { id: 'elytra', cat: 'armor', name: '겉날개', tier: 4, w: 0, armor: { slot: 'elytra', pts: 0 },
+    pat: ['A......A', 'AA....AA', 'AaA..AaA', 'AaA..AaA', 'AaA..AaA', 'AA....AA', 'A......A', '........'], pal: { A: '#8a7aa8', a: '#c8b8e8' } },
+  { id: 'firework_rocket', cat: 'mat', name: '폭죽 로켓', tier: 2, w: 0, pat: ['...RR...', '...RR...', '..RRRR..', '..RWWR..', '..RRRR..', '...SS...', '...SS...', '...SS...'], pal: { R: '#d82a2a', W: '#f0f0f0', S: '#7a5a32' } },
   // 갑옷: 가방에 있으면 저절로 입어요 (부위마다 가장 좋은 것). 방어 점수 1점 = 몬스터·화살·폭발 피해 4% 줄어요
   ...[['leather', '가죽', '#9a5a32', '#6a3a1a', [1, 3, 2, 1]], ['golden', '금', '#fbdb46', '#c8a020', [2, 5, 3, 1]], ['iron', '철', '#e6e6e6', '#9a9a9a', [2, 6, 5, 2]],
     ['diamond', '다이아몬드', '#5ee0e6', '#2cbcc4', [3, 8, 6, 3]]].flatMap(([m, ko, A, a, pts]) => [

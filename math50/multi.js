@@ -161,13 +161,22 @@ var Net = (() => {
       case 'hitmob': if (hosting) hostHitMob(m); break;
       case 'give': (m.items || []).forEach(([id, n]) => give(id, n)); break;
       case 'spawn': if (hosting && MOB[m.type] && !MOB[m.type].noSpawn) spawnMob(m.type, m.x, m.y, m.z, m.pet); break;
-      case 'chest':
+      // 📦 상자 보관: 세상 주인 것을 같이 써요
+      case 'chestOpen': if (hosting) send({ k: 'chestInv', to: m.from, key: m.key, inv: chestInv(m.key, m.cave) }); break;
+      case 'chestPut':
         if (!hosting) return;
-        W.chests = W.chests || {};
-        send({ k: 'chestR', to: m.from, key: m.key, loot: W.chests[m.key] ? null : rollLoot(m.key, m.cave) });
+        { const inv = chestInv(m.key); inv[m.id] = (inv[m.id] || 0) + m.n; dirtyW = true; send({ k: 'chestInv', to: m.from, key: m.key, inv, refresh: true }); }
         break;
-      case 'chestR': if (m.loot) showChest(m.key, m.loot); else { W.chests[m.key] = 'empty'; toast('📦 빈 상자예요'); } break;
-      case 'chestTaken': if (hosting) { (W.chests = W.chests || {})[m.key] = 'empty'; dirtyW = true; } break;
+      case 'chestTake':
+        if (!hosting) return;
+        { const inv = chestInv(m.key), k = Math.min(m.n, inv[m.id] || 0);
+          if (k) { inv[m.id] -= k; if (!inv[m.id]) delete inv[m.id]; dirtyW = true; send({ k: 'give', to: m.from, items: [[m.id, k]] }); }
+          send({ k: 'chestInv', to: m.from, key: m.key, inv, refresh: true }); }
+        break;
+      case 'chestInv':
+        if (m.refresh && !(panel === 'chest' && chestView && chestView.key === m.key)) return;
+        if (m.refresh) { chestView.inv = m.inv; refreshPanel(); } else openChestStore(m.key, m.inv);
+        break;
     }
   }
   function notePeer(m) {
