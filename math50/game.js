@@ -281,7 +281,14 @@ function renderGrid() {
   }).join('');
 }
 function goHome() { run = null; closePad(); show('home'); renderGrid(); renderBag(); }
-function resetAll() { if (confirm('점수, 단계, 아이템, 알바, 만들기 땅이 모두 사라져요. 정말 처음부터 할까요?')) { S = fresh(); save(); localStorage.removeItem('math50.world.v1'); { const id = 'w' + Date.now().toString(36); localStorage.setItem('m50.meta', JSON.stringify({ active: id, worlds: [{ id, name: '나의 첫 세상', t: Date.now() }] })); } // 만들기 땅도 새로 goHome(); renderPoints(); } }
+function resetAll() {
+  if (!confirm('점수, 단계, 아이템, 알바, 만들기 땅이 모두 사라져요. 정말 처음부터 할까요?')) return;
+  S = fresh(); save();
+  localStorage.removeItem('math50.world.v1');
+  const id = 'w' + Date.now().toString(36);   // 만들기 땅도 새 세상으로
+  localStorage.setItem('m50.meta', JSON.stringify({ active: id, worlds: [{ id, name: '나의 첫 세상', t: Date.now() }] }));
+  goHome(); renderPoints();
+}
 
 // ---------- 게임 진행 ----------
 let run = null, lock = false, pid = 0, paperFor = -1;
