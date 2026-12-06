@@ -106,6 +106,7 @@ var Net = (() => {
     if (snapParts.got < m.n) return;
     const s = JSON.parse(snapParts.parts.join(''));
     W.edits = s.edits || {}; W.chests = s.chests || {}; W.spawn = s.spawn;
+    rebuildLights();
     Object.assign(RULES, { time: s.rules.time, weather: s.rules.weather, difficulty: s.rules.difficulty, pvp: s.rules.pvp });
     for (const c of chunks.values()) { if (c.mesh) gl.deleteBuffer(c.mesh.buf); if (c.water) gl.deleteBuffer(c.water.buf); }
     chunks.clear(); urgent.clear(); lastPC = '';                // 주인이 고친 땅으로 다시 만들어요

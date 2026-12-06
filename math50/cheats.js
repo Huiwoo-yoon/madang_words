@@ -13,7 +13,7 @@ const MC_ITEM = {
   blast_furnace: 'blast', brewing_stand: 'brewing', enchanting_table: 'enchant', red_mushroom: 'mushroom', brown_mushroom: 'mushroom', oak_sapling: 'sapling',
   sugar_cane: 'sugarcane', beetroot_seeds: 'beet_seeds', porkchop: 'pork', cooked_porkchop: 'cooked_pork', cooked_beef: 'steak', red_dye: 'dye_red',
   yellow_dye: 'dye_yellow', blue_dye: 'dye_blue', green_dye: 'dye_green', lapis_lazuli: 'lapis', coal: 'coal', raw_iron: 'iron', raw_gold: 'gold',
-  copper_ore: 'copper', raw_copper: 'copper', deepslate_copper_ore: 'copper',
+  copper_ore: 'copper', raw_copper: 'copper', deepslate_copper_ore: 'copper', white_bed: 'bed', red_bed: 'bed', blue_bed: 'bed', carved_pumpkin_lantern: 'jack_o_lantern',
   short_grass: 'tallgrass', tall_grass: 'tallgrass', grass: 'tallgrass', carved_pumpkin: 'pumpkin', melon: 'melon',
 };
 const MC_TOOL_MAT = { wooden: 'wood', stone: 'stone', iron: 'iron', golden: 'gold', diamond: 'diamond' }, MC_TOOL = { pickaxe: 'pick', axe: 'axe', hoe: 'hoe', shovel: 'shovel', sword: 'sword' };

@@ -6,7 +6,7 @@ const rewardCount = n => 5 + Math.floor(n / 5);           // 1~4단계 5개 … 
 const STONE_C = ['#8a8a8a', '#7d7d7d', '#959595', '#727272'], DIRT_C = ['#8b5a2b', '#7a4e25', '#946336', '#6e4420'];
 const SAND_C = ['#e3d28f', '#d9c77f', '#ebdb9e', '#d1bd74'], PLANK_C = ['#a47a3c', '#9a7036', '#ae8446'];
 const CAT_INFO = [['block', '🧱 블록'], ['plant', '🌱 식물·농사'], ['food', '🍖 음식'], ['mat', '🪵 재료'], ['tool', '⛏️ 도구'],
-  ['job', '🏠 직업 블록'], ['egg', '🥚 스폰 알·물약']];
+  ['armor', '🛡️ 갑옷'], ['job', '🏠 직업 블록'], ['egg', '🥚 스폰 알·물약']];
 
 // 8×8 그림 틀. 글자마다 pal의 색을 칠하고 '.'은 투명이에요.
 const SHAPES = {
@@ -212,6 +212,41 @@ const ITEMS = [
   { id: 'chest', cat: 'block', name: '상자', tier: 1, w: 0,
     pat: ['kkkkkkkk', 'kPPPPPPk', 'kPpPPpPk', 'kkkYYkkk', 'kPPYYPPk', 'kPpPPpPk', 'kPPPPPPk', 'kkkkkkkk'],
     pal: { k: '#4a2e12', P: '#a8742c', p: '#8a5c20', Y: '#d8d8d8' } },
+  // ── 만들기 땅 제작 아이템 (마인크래프트 자바 에디션처럼) ──
+  { id: 'torch', cat: 'block', name: '횃불', tier: 1, w: 0, place: 'cross', light: 1,
+    pat: ['...YY...', '..YOOY..', '...OO...', '...SS...', '...SS...', '...SS...', '...SS...', '...SS...'], pal: { Y: '#ffd23f', O: '#ff8a1f', S: '#7a5a32' } },
+  { id: 'lantern', cat: 'block', name: '랜턴', tier: 2, w: 0, place: 'cross', light: 1,
+    pat: ['...kk...', '..kkkk..', '.kYYYYk.', '.kYOOYk.', '.kYOOYk.', '.kYYYYk.', '..kkkk..', '........'], pal: { k: '#3a3a40', Y: '#ffd23f', O: '#fff6c0' } },
+  { id: 'jack_o_lantern', cat: 'block', name: '잭오랜턴', tier: 1, w: 0, light: 1,
+    pat: ['AAAAAAAA', 'AaAAAAaA', 'AYYAAYYA', 'AAAAAAAA', 'AYAAAAYA', 'AAYYYYAA', 'AaAAAAaA', 'AAAAAAAA'], pal: { A: '#d9801c', a: '#b86410', Y: '#ffd23f' } },
+  { id: 'ladder', cat: 'block', name: '사다리', tier: 1, w: 0,
+    pat: ['S......S', 'SSSSSSSS', 'S......S', 'S......S', 'SSSSSSSS', 'S......S', 'S......S', 'SSSSSSSS'], pal: { S: '#8a6a3a' } },
+  { id: 'bed', cat: 'block', name: '침대', tier: 1, w: 0,
+    pat: ['WWWRRRRR', 'WWWRRRRR', 'WWWRRRRR', 'WWWRRRRR', 'PPPPPPPP', 'PPPPPPPP', 'P......P', 'P......P'], pal: { W: '#f0f0f0', R: '#c03030', P: '#9a7040' } },
+  { id: 'tnt', cat: 'block', name: 'TNT', tier: 2, w: 0,
+    pat: ['RRRRRRRR', 'RrRRrRRr', 'WWWWWWWW', 'WkWkWkkW', 'WWWWWWWW', 'RRrRRRrR', 'RRRRRRRR', 'RrRRRrRR'], pal: { R: '#d82a2a', r: '#b81c1c', W: '#f0f0f0', k: '#222' } },
+  blk('smooth_stone', '매끄러운 돌', 1, 0, ['#a8a8a8', '#a2a2a2', '#b0b0b0']),
+  blk('cut_sandstone', '깎은 사암', 1, 0, SAND_C, { tex: 'sandstone' }),
+  blk('bone_block', '뼈 블록', 1, 0, ['#e8e0c8', '#ddd4ba', '#f0e8d0']),
+  pic('iron_nugget', 'mat', '철 조각', 1, 0, 'dust', { A: '#d8d8d8' }),
+  { id: 'flint_and_steel', cat: 'mat', name: '부싯돌과 부시', tier: 1, w: 0, pat: ['......AA', '.....AA.', '....AA..', '..B.....', '.BBB....', 'BBB.....', '.B......', '........'], pal: { A: '#9a9a9a', B: '#3a3a3a' } },
+  { id: 'bowl', cat: 'mat', name: '그릇', tier: 0, w: 0, pat: ['........', '........', 'A......A', 'AA....AA', '.AAAAAA.', '..AAAA..', '........', '........'], pal: { A: '#8a6a3a' } },
+  { id: 'mushroom_stew', cat: 'food', name: '버섯 스튜', tier: 1, w: 0, pat: ['........', '.BBBBBB.', 'ABBBBBBA', 'AABBBBAA', '.AAAAAA.', '..AAAA..', '........', '........'], pal: { A: '#8a6a3a', B: '#b08050' } },
+  { id: 'beetroot_soup', cat: 'food', name: '비트 수프', tier: 1, w: 0, pat: ['........', '.BBBBBB.', 'ABBBBBBA', 'AABBBBAA', '.AAAAAA.', '..AAAA..', '........', '........'], pal: { A: '#8a6a3a', B: '#a82848' } },
+  { id: 'bucket', cat: 'mat', name: '양동이', tier: 2, w: 0, pat: ['........', '.A....A.', '.AAAAAA.', '.AaaaaA.', '..AAAA..', '..AAAA..', '...AA...', '........'], pal: { A: '#c8c8c8', a: '#8a8a8a' } },
+  { id: 'water_bucket', cat: 'mat', name: '물 양동이', tier: 2, w: 0, pat: ['........', '.A....A.', '.AAAAAA.', '.AaaaaA.', '..AAAA..', '..AAAA..', '...AA...', '........'], pal: { A: '#c8c8c8', a: '#3a70e0' } },
+  { id: 'shears', cat: 'tool', name: '가위', tier: 2, w: 0, pat: ['A.....A.', '.A...A..', '..A.A...', '...A....', '..B.B...', '.B...B..', 'B.....B.', '........'], pal: { A: '#d8d8d8', B: '#3a3a3a' },
+    tool: { type: 'shears', lvl: 0, speed: 1, dmg: 1 } },
+  { id: 'bow', cat: 'tool', name: '활', tier: 2, w: 0, pat: ['..SSS...', '.S...T..', 'S.....T.', 'S.....T.', 'S.....T.', 'S.....T.', '.S...T..', '..SSS...'], pal: { S: '#7a5a32', T: '#eeeeee' },
+    tool: { type: 'bow', lvl: 0, speed: 1, dmg: 1 } },
+  // 갑옷: 가방에 있으면 저절로 입어요 (부위마다 가장 좋은 것). 방어 점수 1점 = 몬스터·화살·폭발 피해 4% 줄어요
+  ...[['leather', '가죽', '#9a5a32', '#6a3a1a', [1, 3, 2, 1]], ['golden', '금', '#fbdb46', '#c8a020', [2, 5, 3, 1]], ['iron', '철', '#e6e6e6', '#9a9a9a', [2, 6, 5, 2]],
+    ['diamond', '다이아몬드', '#5ee0e6', '#2cbcc4', [3, 8, 6, 3]]].flatMap(([m, ko, A, a, pts]) => [
+    ['helmet', '투구', ['........', '.AAAAAA.', 'AAaaaaAA', 'AA....AA', 'AA....AA', '........', '........', '........']],
+    ['chestplate', '흉갑', ['AA....AA', 'AAAaaAAA', '.AAAAAA.', '.AAaaAA.', '.AAAAAA.', '.AAAAAA.', '.AAAAAA.', '........']],
+    ['leggings', '레깅스', ['.AAAAAA.', '.AAaaAA.', '.AA..AA.', '.AA..AA.', '.AA..AA.', '.AA..AA.', '.aa..aa.', '........']],
+    ['boots', '부츠', ['........', '........', '........', '.AA..AA.', '.AA..AA.', 'AAA.AAA.', 'aaa.aaa.', '........']],
+  ].map(([slot, sk, pat], i) => ({ id: `${m}_${slot}`, cat: 'armor', name: `${ko} ${sk}`, tier: m === 'diamond' ? 4 : m === 'leather' ? 1 : 3, w: 0, pat, pal: { A, a }, armor: { slot, pts: pts[i] } }))),
 ];
 const ITEM = Object.fromEntries(ITEMS.map(i => [i.id, i]));
 
