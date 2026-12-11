@@ -153,7 +153,7 @@ table.mem { width: 100%; border-collapse: collapse; } table.mem td { padding: 6p
 .pickface img { width: 100%; height: 100%; object-fit: cover; margin: 0; border: 0; border-radius: 50%; max-height: none; }
 /* 도트 그림 아이템 */
 .pxi { image-rendering: pixelated; display: inline-block; vertical-align: middle; }
-.shopit .pxi { height: 34px; max-width: 72px; object-fit: contain; margin: 2px 0; }
+.shopit .pxi { height: 44px; max-width: 84px; object-fit: contain; margin: 2px 0; }
 .who .pxi { height: 20px; }
 .hint .pxi { height: 22px; }
 .ava .acc.img img { display: block; width: 100%; height: auto; }
@@ -174,3 +174,7 @@ table.mem { width: 100%; border-collapse: collapse; } table.mem td { padding: 6p
 .ava.fr-sakura, .swatch-ava.fr-sakura { box-shadow: 0 0 0 3px #ffc2da, 0 0 0 5px #ff8fb8; }
 .ava.fr-kuromi, .swatch-ava.fr-kuromi { box-shadow: 0 0 0 3px #222, 0 0 0 5px #ff8fc7; }
 .ava.fr-diamond, .swatch-ava.fr-diamond { box-shadow: 0 0 0 3px #5fe0d8, 0 0 10px 3px #c8fffb; }
+.isoroom { position: relative; margin-top: 10px; border-radius: 16px; overflow: hidden; background: radial-gradient(#fff8ee, #f7e3c8); }
+.isoroom canvas { display: block; width: 100%; aspect-ratio: 272 / 228; image-rendering: pixelated; cursor: pointer; touch-action: manipulation; }
+.isoroom .me { position: absolute; transform: translate(-50%, -88%); pointer-events: none; }
+.isoroom .mood { position: absolute; top: -22px; right: -24px; font-size: 24px; background: #fff; border-radius: 50%; padding: 2px 4px; box-shadow: 0 1px 4px #0003; }
