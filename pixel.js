@@ -778,5 +778,5 @@ const Pixel = (() => {
     return (cache['scene|' + id] = c.toDataURL());
   }
 
-  return { img, url, pot, scene };
+  return { img, url, pot, scene, BODY, BASE, char: (id) => SPRITES[id] || SPRITES.kid };
 })();

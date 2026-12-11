@@ -181,6 +181,12 @@ const Iso = (() => {
 
   // ---------- 물건 하나 그리기 ----------
   function drawFloorItem(g, ITEMS, p) {
+    if (p.i === '@me') {   // 🧍 미니미
+      const im = p.img, [cx, cy] = P(p.x + 0.5, p.y + 0.5, 0);
+      poly(g, [[cx - 8, cy], [cx, cy - 4], [cx + 8, cy], [cx, cy + 4]], 'rgba(0,0,0,0.18)');
+      g.drawImage(im, Math.round(cx - im.foot), Math.round(cy - im.height + 2 - p.lift * T));
+      return;
+    }
     const m = MODELS[p.i];
     if (m) {
       m.p.forEach((b) => {
@@ -220,6 +226,8 @@ const Iso = (() => {
       if (a === b) continue;
       const A = F[a], B = F[b], [a0, a1] = sx(A), [b0, b1] = sx(B);
       if (a1 <= b0 || b1 <= a0) continue;
+      const meet = A[0] < B[0] + B[2] && B[0] < A[0] + A[2] && A[1] < B[1] + B[3] && B[1] < A[1] + A[3];
+      if (meet) { if (list[b].i === '@me') { before[a].push(b); deg[b]++; } continue; }   // 의자·침대 위의 나는 그 뒤에 그려요
       if (A[0] + A[2] <= B[0] || A[1] + A[3] <= B[1]) { before[a].push(b); deg[b]++; }
     }
     const out = [], q = list.map((_, i) => i).filter((i) => !deg[i]);
@@ -267,7 +275,8 @@ const Iso = (() => {
     const one = (p, fn) => { BB = [1e9, 1e9, -1e9, -1e9]; fn(g, ITEMS, p); hits.push({ p, bb: BB }); BB = null; };
     R.placed.filter((p) => p.z === 'wall').forEach((p) => one(p, drawWallItem));
     R.placed.filter((p) => p.z === 'floor' && flat(p.i)).forEach((p) => one(p, drawFloorItem));
-    order(ITEMS, R.placed.filter((p) => p.z === 'floor' && !flat(p.i))).forEach((p) => one(p, drawFloorItem));
+    const me = opt.me ? [{ i: '@me', z: 'floor', ...opt.me }] : [];
+    order(ITEMS, [...R.placed.filter((p) => p.z === 'floor' && !flat(p.i)), ...me]).forEach((p) => (p.i === '@me' ? drawFloorItem(g, ITEMS, p) : one(p, drawFloorItem)));
     return hits;
   }
 
@@ -307,5 +316,12 @@ const Iso = (() => {
     ['bookshelf', 'wardrobe', 'chest', 'craft', 'furnace', 'tnt', 'qblock', 'brick'].forEach((n) => srcs.add(Costume.url(n)));
     return (ready = Promise.all([...srcs].map(load)));
   }
-  return { N, LV, W, H, P, draw, cellAt, toCanvas, fits, autoPlace, foot, thumb, prepare, zoneOf };
+  // 앉을 수 있는 가구 높이 (그 칸에 서면 그 위에 올라가요)
+  const SEAT = { chair: 0.55, sofa: 0.55, bed2: 0.74, bed: 0.62, rug2: 0.05, brick: 1, qblock: 1, chest: 0.85, craft: 1, tnt: 1, furnace: 1 };
+  function seatAt(R, ITEMS, x, y) {
+    let h = 0;
+    R.placed.forEach((p) => { if (p.z !== 'floor' || !SEAT[p.i]) return; const [a, b, w, d] = foot(ITEMS, p); if (x >= a && x < a + w && y >= b && y < b + d) h = Math.max(h, SEAT[p.i]); });
+    return h;
+  }
+  return { N, LV, W, H, P, draw, seatAt, cellAt, toCanvas, fits, autoPlace, foot, thumb, prepare, zoneOf };
 })();
