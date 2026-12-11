@@ -21,20 +21,53 @@ const QUESTIONS = ['오늘 점심에 뭐 먹었어?', '요즘 제일 좋아하�
 const dayNo = (d = new Date()) => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5) + d.getFullYear() * 400;
 const todayQ = () => QUESTIONS[dayNo() % QUESTIONS.length];
 const nm = (uid) => (byId[uid] ? byId[uid].nickname || '친구' : '(나간 사람)') + (byId[uid] && byId[uid].role === 'parent' ? ' (부모님)' : '');
-// 😎 나 꾸미기: 모자·안경·단짝 동물·테두리 (💎로 사서 room.wear에 입어요)
+// 😎 나 꾸미기 (💎로 사서 room.wear에 입어요)
+// 아이템: [그림, 이름, 값, 자리]. 그림 'px:이름' = costume.js 도트 그림, 'pc:이름' = pixel.js 캐릭터, 그 밖엔 이모지
+// 자리: hat(머리 위) helm(투구·두건) mask(얼굴 덮기) side(옆 리본) gl(눈) mouth(입) cheek(볼) bud(단짝) hand(손)
 const ACC = {
-  hat: { title: '🎩 모자', list: { crown: ['👑', '왕관', 80], tophat: ['🎩', '신사 모자', 60], cap: ['🧢', '야구 모자', 40], ribbon: ['🎀', '리본', 40], grad: ['🎓', '학사모', 70], helmet: ['⛑️', '안전모', 50], flower: ['🌸', '꽃 핀', 30], star: ['⭐', '별 핀', 30] } },
-  glasses: { title: '🕶️ 안경', list: { sun: ['🕶️', '선글라스', 50], round: ['👓', '동그란 안경', 40], goggle: ['🥽', '물안경', 60] } },
-  buddy: { title: '🐾 단짝 동물', list: { dog: ['🐶', '강아지', 60], cat: ['🐱', '고양이', 60], bunny: ['🐰', '토끼', 60], chick: ['🐣', '병아리', 40], unicorn: ['🦄', '유니콘', 100], dragon: ['🐉', '용', 120], dino: ['🦖', '공룡', 90], penguin: ['🐧', '펭귄', 70] } },
-  frame: { title: '🖼 테두리', list: { blue: ['🔵', '파란 테', 30], pink: ['🩷', '분홍 테', 30], gold: ['🟡', '금빛 테', 80], rainbow: ['🌈', '무지개 테', 100], mint: ['🟢', '민트 테', 30] } },
+  hat: { title: '🎩 모자·머리', list: {
+    mcap: ['px:mariocap', '마리오 모자', 90], lcap: ['px:luigicap', '루이지 모자', 90], toad: ['px:toadcap', '키노피오 버섯 모자', 80],
+    diahelm: ['px:diahelm', '다이아 투구', 150, 'helm'], goldhelm: ['px:goldhelm', '금 투구', 110, 'helm'], netherhelm: ['px:netherhelm', '네더라이트 투구', 200, 'helm'],
+    pumpkin: ['px:pumpkin', '조각 호박 머리', 120, 'mask'], creeper: ['px:creeperhead', '크리퍼 머리', 130, 'mask'],
+    kuromi: ['px:kuromihood', '쿠로미 두건', 120, 'helm'], melody: ['px:melodyhood', '마이멜로디 두건', 120, 'helm'], cinna: ['px:cinnaears', '시나모롤 귀', 100, 'helm'],
+    kittybow: ['px:kittybow', '키티 리본', 70, 'side'], purin: ['px:purinberet', '폼폼푸린 베레모', 70],
+    gat: ['px:gat', '사자보이즈 갓', 130], honmoon: ['px:honmoon', '헌트릭스 혼문 티아라', 140], bee: ['px:beeband', '꿀벌 더듬이', 60],
+    crown: ['👑', '왕관', 80], tophat: ['🎩', '신사 모자', 60], cap: ['🧢', '야구 모자', 40], ribbon: ['🎀', '리본', 40], grad: ['🎓', '학사모', 70], helmet: ['⛑️', '안전모', 50], flower: ['🌸', '꽃 핀', 30], star: ['⭐', '별 핀', 30],
+  } },
+  glasses: { title: '👓 얼굴 꾸미기', list: {
+    pxshades: ['px:pxshades', '도트 선글라스', 70], heartgl: ['px:heartgl', '하트 안경', 60], ender: ['px:endereyes', '엔더맨 눈', 90],
+    mustache: ['px:mustache', '마리오 콧수염', 60, 'mouth'], blush: ['px:blush', '발그레 볼터치', 30, 'cheek'],
+    sun: ['🕶️', '선글라스', 50], round: ['👓', '동그란 안경', 40], goggle: ['🥽', '물안경', 60],
+  } },
+  hand: { title: '✋ 손에 들기', list: {
+    diasword: ['px:diasword', '다이아 검', 120], diapick: ['px:diapick', '다이아 곡괭이', 100], torch: ['px:torch', '횃불', 40],
+    mushroom: ['px:mushroom', '슈퍼 버섯', 60], fireflower: ['px:fireflower', '파이어 플라워', 80], superstar: ['px:superstar', '슈퍼스타', 100],
+    mic: ['px:mic', '헌트릭스 마이크', 90], lightstick: ['px:lightstick', '응원봉', 70],
+    balloon: ['🎈', '풍선', 20], lollipop: ['🍭', '막대 사탕', 20], wand: ['🪄', '요술 지팡이', 60], sunflower: ['🌻', '해바라기', 30],
+  } },
+  buddy: { title: '🐾 단짝 친구', list: {
+    mario: ['pc:kid', '마리오', 150], yoshi: ['pc:dragon', '요시', 130], bowser: ['pc:bowser', '쿠파', 160], boo: ['px:boo', '부끄부끄', 90],
+    steve: ['pc:grandpa', '스티브', 150], creeperbud: ['pc:robot', '크리퍼', 120], villager: ['pc:boss', '마을 주민', 100], slime: ['px:slime', '슬라임', 70], bee: ['px:bee', '꿀벌', 70], axolotl: ['px:axolotl', '아홀로틀', 90],
+    rumi: ['pc:hero', '루미', 160], mira: ['pc:wizard', '미라', 160], zoey: ['pc:ninja', '조이', 160], jinu: ['pc:saja', '진우', 160], derpy: ['pc:tiger', '더피 (호랑이)', 120], magpie: ['px:magpie', '까치', 80],
+    kitty: ['px:kitty', '헬로키티', 120], melodyb: ['px:melody', '마이멜로디', 120], kuromib: ['px:kuromi', '쿠로미', 120], cinnab: ['px:cinna', '시나모롤', 120], purinb: ['px:purin', '폼폼푸린', 110],
+    dog: ['🐶', '강아지', 60], cat: ['🐱', '고양이', 60], bunny: ['🐰', '토끼', 60], chick: ['🐣', '병아리', 40], unicorn: ['🦄', '유니콘', 100], dragon: ['🐉', '용', 120], dino: ['🦖', '공룡', 90], penguin: ['🐧', '펭귄', 70],
+  } },
+  frame: { title: '🖼 테두리', list: {
+    blue: ['🔵', '파란 테', 30], pink: ['🩷', '분홍 테', 30], mint: ['🟢', '민트 테', 30], gold: ['🟡', '금빛 테', 80], rainbow: ['🌈', '무지개 테', 100],
+    grass: ['🟩', '잔디 블록 테', 60], brick: ['🧱', '마리오 벽돌 테', 60], honmoon: ['🟣', '혼문 빛 테', 120], sakura: ['🌸', '벚꽃 테', 70], kuromi: ['🖤', '쿠로미 테', 70], diamond: ['💎', '다이아 테', 150],
+  } },
 };
+const SLOTS = ['hat', 'glasses', 'hand', 'buddy', 'frame'];
+const POS = { hat: 'hat', glasses: 'gl', hand: 'hand', buddy: 'bud' };
+// 그림 글자: 'px:' / 'pc:' 는 <img>, 아니면 이모지 그대로
+const pic = (ic) => (ic.startsWith('px:') ? `<img class="pxi" alt="" src="${Costume.url(ic.slice(3))}">` : ic.startsWith('pc:') ? `<img class="pxi" alt="" src="${Pixel.url(ic.slice(3))}">` : ic);
 const AVA_PX = { 1: 26, 2: 42, 3: 58, 4: 84, 5: 120 };
 // 얼굴: 내가 그린 얼굴(room.face)이 있으면 그것, 없으면 게임 캐릭터. 그 위에 꾸미기를 얹어요
 function avatarOf(m, s = 2) {
   const px = AVA_PX[s] || 42, R = (m && m.room) || {}, w = R.wear || {};
   const face = R.face ? `<span class="media face" data-media="${R.face}"></span>` : Pixel.img((m && m.character) || 'kid', s, true);
-  const put = (slot, cls) => (w[slot] && ACC[slot].list[w[slot]] ? `<i class="acc ${cls}">${ACC[slot].list[w[slot]][0]}</i>` : '');
-  return `<span class="ava ${w.frame ? 'fr-' + w.frame : ''} ${R.face ? 'drawn' : ''}" style="--s:${px}px">${face}${put('hat', 'hat')}${put('glasses', 'gl')}${put('buddy', 'bud')}</span>`;
+  const put = (slot) => { const it = w[slot] && ACC[slot].list[w[slot]]; return it ? `<i class="acc ${it[3] || POS[slot]} ${/^p[xc]:/.test(it[0]) ? 'img' : ''}">${pic(it[0])}</i>` : ''; };
+  return `<span class="ava ${w.frame ? 'fr-' + w.frame : ''} ${R.face ? 'drawn' : ''}" style="--s:${px}px">${face}${put('buddy')}${put('hand')}${put('glasses')}${put('hat')}</span>`;
 }
 const ava = (uid, s = 2) => (byId[uid] ? avatarOf(byId[uid], s) : '👤');
 function when(t) {
@@ -215,19 +248,19 @@ async function drawFace() {
     await saveRoom(R); drawMe(); toast('🎨 내 얼굴이 생겼어요! 친구들도 이 얼굴로 나를 봐요'); go(view);
   } catch (e) { showErr(e); }
 }
-const myRoom = () => (byId[ME.id].room = Object.assign({ wall: 'plain', floor: 'wood', owned: {}, placed: [] }, byId[ME.id].room || {}));
+const myRoom = () => (byId[ME.id].room = fixRoom(Object.assign({ wall: 'plain', floor: 'wood', owned: {}, placed: [] }, byId[ME.id].room || {})));
 
 // ---------- 😎 나 꾸미기 (💎 가게) ----------
 function dressUp() {
   const R = myRoom(); R.wear = R.wear || {};
   const sec = (slot) => { const a = ACC[slot];
     return `<h3>${a.title}</h3><div class="shopgrid">${Object.entries(a.list).map(([k, [ic, name, price]]) => { const own = R.owned['acc:' + slot + ':' + k], on = R.wear[slot] === k;
-      return `<button class="shopit ${on ? 'on' : ''}" data-slot="${slot}" data-k="${k}">${slot === 'frame' ? `<span class="swatch-ava fr-${k}"></span>` : ic}<b>${name}</b><small>${on ? '입는 중 (누르면 벗기)' : own ? '입기' : '💎 ' + price}</small></button>`; }).join('')}</div>`; };
+      return `<button class="shopit ${on ? 'on' : ''}" data-slot="${slot}" data-k="${k}">${slot === 'frame' ? `<span class="swatch-ava fr-${k}"></span>` : pic(ic)}<b>${name}</b><small>${on ? '입는 중 (누르면 벗기)' : own ? '입기' : '💎 ' + price}</small></button>`; }).join('')}</div>`; };
   openModal(`<h2>😎 나 꾸미기</h2><div class="dress-preview">${ava(ME.id, 5)}</div>
     <div class="row wrap center-row"><button class="btn" data-face="1">🎨 ${R.face ? '얼굴 다시 그리기' : '내 얼굴 그리기'}</button>${R.face ? '<button class="btn" data-char="1">🎮 게임 캐릭터 얼굴로</button>' : ''}</div>
     ${(R.faces || []).length > (R.face ? 1 : 0) ? `<p class="hint">🖼 예전에 그린 얼굴로 바꾸기</p><div class="row wrap center-row">${R.faces.slice().reverse().filter((f) => f.id !== R.face).map((f) => `<button class="pickface" data-useface="${f.id}"><span class="media" data-media="${f.id}"></span></button>`).join('')}</div>` : ''}
     <p class="hint">💎 에메랄드로 사요 (지금 💎 ${ME.points.toLocaleString('ko-KR')}). 한 번 산 것은 언제든 다시 입을 수 있어요.</p>
-    ${['hat', 'glasses', 'buddy', 'frame'].map(sec).join('')}<div class="row"><button class="btn" data-x="1">닫기</button></div>`);
+    ${SLOTS.map(sec).join('')}<div class="row"><button class="btn" data-x="1">닫기</button></div>`);
   $('mbox').onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const d = b.dataset;
@@ -401,7 +434,24 @@ async function openLetter(l) {
 
 // =================== 🏡 미니룸 ===================
 // room = { wall, floor, mood, owned: {아이템: 개수}, placed: [{ i: 아이템, c: 칸 번호, z: 'wall'|'floor' }] }
+// 물건: [그림, 이름, 값, 'wall'|'floor', 칸 너비(1·2), 가게 칸]. 그림은 pic()처럼 'px:'·'pc:' 도트 그림도 돼요
 const ITEMS = {
+  // 🛏 가구
+  bed2: ['px:bed2', '포근한 침대', 150, 'floor', 2, 'furn'], desk2: ['px:desk2', '공부 책상', 130, 'floor', 2, 'furn'], bookshelf: ['px:bookshelf', '책장', 90, 'floor', 1, 'furn'],
+  wardrobe: ['px:wardrobe', '옷장', 100, 'floor', 1, 'furn'], dresser: ['px:dresser', '서랍장', 80, 'floor', 1, 'furn'], lamp: ['px:lamp', '스탠드', 50, 'floor', 1, 'furn'],
+  rug2: ['px:rug2', '보라 러그', 60, 'floor', 2, 'furn'], heart: ['px:heart', '하트 쿠션', 40, 'floor', 1, 'furn'],
+  shelf2: ['px:shelf2', '벽 선반', 90, 'wall', 2, 'furn'], window2: ['px:window2', '큰 창문', 110, 'wall', 2, 'furn'],
+  // 🎮 게임 블록
+  chest: ['px:chest', '마크 상자', 70, 'floor', 1, 'game'], craft: ['px:craft', '제작대', 60, 'floor', 1, 'game'], furnace: ['px:furnace', '화로', 60, 'floor', 1, 'game'], tnt: ['px:tnt', 'TNT', 50, 'floor', 1, 'game'],
+  qblock: ['px:qblock', '? 블록', 60, 'wall', 1, 'game'], brick: ['px:brick', '마리오 벽돌', 30, 'floor', 1, 'game'], pipe: ['px:pipe', '초록 토관', 80, 'floor', 1, 'game'], coin: ['px:coin', '마리오 코인', 20, 'wall', 1, 'game'],
+  mcpaint: ['px:mcpaint', '마크 그림', 50, 'wall', 1, 'game'], poster: ['px:poster', '헌트릭스 포스터', 70, 'wall', 1, 'game'],
+  // 🧸 캐릭터 인형
+  d_mario: ['pc:kid', '마리오 인형', 120, 'floor', 1, 'doll'], d_yoshi: ['pc:dragon', '요시 인형', 110, 'floor', 1, 'doll'], d_steve: ['pc:grandpa', '스티브 인형', 120, 'floor', 1, 'doll'],
+  d_creeper: ['pc:robot', '크리퍼 인형', 100, 'floor', 1, 'doll'], d_rumi: ['pc:hero', '루미 인형', 130, 'floor', 1, 'doll'], d_mira: ['pc:wizard', '미라 인형', 130, 'floor', 1, 'doll'],
+  d_zoey: ['pc:ninja', '조이 인형', 130, 'floor', 1, 'doll'], d_derpy: ['pc:tiger', '더피 인형', 100, 'floor', 1, 'doll'], d_kitty: ['px:kitty', '헬로키티 인형', 100, 'floor', 1, 'doll'],
+  d_melody: ['px:melody', '마이멜로디 인형', 100, 'floor', 1, 'doll'], d_kuromi: ['px:kuromi', '쿠로미 인형', 100, 'floor', 1, 'doll'], d_cinna: ['px:cinna', '시나모롤 인형', 100, 'floor', 1, 'doll'],
+  d_purin: ['px:purin', '폼폼푸린 인형', 90, 'floor', 1, 'doll'], d_slime: ['px:slime', '슬라임 인형', 60, 'floor', 1, 'doll'], d_axolotl: ['px:axolotl', '아홀로틀 인형', 70, 'floor', 1, 'doll'], d_boo: ['px:boo', '부끄부끄 인형', 70, 'floor', 1, 'doll'],
+  // ✨ 소품
   painting: ['🖼️', '그림 액자', 30, 'wall'], clock: ['🕰️', '시계', 40, 'wall'], window: ['🪟', '창문', 50, 'wall'], flag: ['🎏', '깃발', 30, 'wall'],
   star: ['⭐', '별 장식', 20, 'wall'], moon: ['🌙', '달 장식', 20, 'wall'], tv: ['📺', '텔레비전', 80, 'wall'], mirror: ['🪞', '거울', 40, 'wall'], balloon: ['🎈', '풍선', 15, 'wall'],
   bed: ['🛏️', '침대', 100, 'floor'], chair: ['🪑', '의자', 30, 'floor'], sofa: ['🛋️', '소파', 120, 'floor'], plant: ['🪴', '화분', 30, 'floor'], sunflower: ['🌻', '해바라기', 30, 'floor'],
@@ -412,19 +462,32 @@ const ITEMS = {
 };
 const WALLS = { plain: ['하얀 벽', 0], sky: ['하늘', 30], pink: ['분홍', 30], stars: ['별밤', 60], forest: ['숲', 60], sea: ['바다', 60], rainbow: ['무지개', 80], candy: ['사탕', 80] };
 const FLOORS = { wood: ['나무 바닥', 0], grass: ['잔디', 40], carpet: ['빨간 카펫', 40], check: ['체크 무늬', 50], cloud: ['구름', 60], tile: ['하늘색 타일', 50] };
-const WALL_CELLS = 16, FLOOR_CELLS = 24;   // 벽 8칸 × 2줄, 바닥 8칸 × 3줄
+const COLS = 10, WALL_CELLS = 30, FLOOR_CELLS = 40;   // 벽 10칸 × 3줄, 바닥 10칸 × 4줄
+const wideOf = (i) => (ITEMS[i] && ITEMS[i][4]) || 1;
+const itemPic = (i) => (ITEMS[i] ? pic(ITEMS[i][0]) : '');
+// 예전 방(8칸 줄)을 10칸 줄로 옮겨요 (한 번만)
+function fixRoom(R) {
+  if (R.g !== 2) { R.placed = (R.placed || []).map((p) => ({ ...p, c: Math.floor(p.c / 8) * COLS + (p.c % 8) + 1 })); R.g = 2; }
+  R.placed = R.placed.filter((p) => ITEMS[p.i]);
+  return R;
+}
 let editRoom = false, placing = null;
 async function room() {
   const owner = roomOf || ME.id, m = byId[owner];
   if (!m) { roomOf = ME.id; return room(); }
-  const mine = owner === ME.id, R = Object.assign({ wall: 'plain', floor: 'wood', owned: {}, placed: [] }, m.room || {});
+  const mine = owner === ME.id, R = fixRoom(Object.assign({ wall: 'plain', floor: 'wood', owned: {}, placed: [] }, m.room || {}));
   if (!mine) FAPI.visit(G.id, owner).catch(() => {});
   const [book, visits, troph] = await Promise.all([FAPI.guestbook(G.id, owner), FAPI.visits(G.id, owner), FAPI.trophies().catch(() => ({ rows: [], world: [] }))]);
   const today = visits.filter((v) => v.day === FAPI.today()), total = visits.length;
-  const at = (z, c) => R.placed.find((p) => p.z === z && p.c === c);
-  const cells = (z, n) => Array.from({ length: n }, (_, c) => { const p = at(z, c); return `<div class="cell ${editRoom ? 'edit' : ''}" data-z="${z}" data-c="${c}">${p ? ITEMS[p.i][0] : ''}</div>`; }).join('');
+  // 두 칸짜리 가구는 c와 c+1을 같이 차지해요
+  const at = (z, c) => R.placed.find((p) => p.z === z && (p.c === c || (wideOf(p.i) === 2 && p.c + 1 === c)));
+  const cells = (z, n) => Array.from({ length: n }, (_, c) => {
+    const p = at(z, c);
+    if (p && p.c !== c) return '';   // 두 칸 가구의 오른쪽 칸
+    return `<div class="cell ${editRoom ? 'edit' : ''} ${p && wideOf(p.i) === 2 ? 'w2' : ''}" data-z="${z}" data-c="${c}">${p ? itemPic(p.i) : ''}</div>`;
+  }).join('');
   const tr = troph.rows.filter((r) => r.id === owner && r.trophies > 0), wt = troph.world.find((r) => r.id === owner);
-  const left = Object.entries(R.owned).filter(([i, n]) => n - R.placed.filter((p) => p.i === i).length > 0);
+  const left = Object.entries(R.owned).filter(([i, n]) => ITEMS[i] && n - R.placed.filter((p) => p.i === i).length > 0);
   $('view').innerHTML = `
     <div class="card"><div class="row wrap">${MEM.map((x) => `<button class="who ${x.user_id === owner ? 'on' : ''}" data-room="${x.user_id}">${ava(x.user_id, 1)} ${esc(x.nickname)}</button>`).join('')}</div></div>
     <div class="card"><div class="row wrap roomhead"><h2>🏡 ${esc(m.nickname)}의 방</h2><span>👣 오늘 ${today.length} · 전체 ${total}</span>
@@ -432,10 +495,10 @@ async function room() {
       <div class="room wall-${R.wall} floor-${R.floor}">
         <div class="wallgrid">${cells('wall', WALL_CELLS)}</div>
         <div class="floorgrid">${cells('floor', FLOOR_CELLS)}</div>
-        <div class="me">${ava(owner, 5)}${R.mood ? `<span class="mood">${R.mood}</span>` : ''}</div>
+        <div class="me">${ava(owner, 4)}${R.mood ? `<span class="mood">${R.mood}</span>` : ''}</div>
       </div>
-      ${editRoom ? `<p class="hint">${placing ? `<b>${ITEMS[placing][0]} ${ITEMS[placing][1]}</b>을(를) 놓을 칸을 눌러요 (${ITEMS[placing][3] === 'wall' ? '벽' : '바닥'})` : '아래에서 놓을 물건을 고르고 칸을 눌러요. 놓인 물건을 누르면 다시 넣어요.'}</p>
-        <div class="row wrap">${left.map(([i, n]) => `<button class="who ${placing === i ? 'on' : ''}" data-place="${i}">${ITEMS[i][0]} ${ITEMS[i][1]} ×${n - R.placed.filter((p) => p.i === i).length}</button>`).join('') || '<span class="hint">가게에서 물건을 사 오세요!</span>'}</div>` : ''}
+      ${editRoom ? `<p class="hint">${placing ? `<b>${itemPic(placing)} ${ITEMS[placing][1]}</b>을(를) 놓을 칸을 눌러요 (${ITEMS[placing][3] === 'wall' ? '벽' : '바닥'})` : '아래에서 놓을 물건을 고르고 칸을 눌러요. 놓인 물건을 누르면 다시 넣어요.'}</p>
+        <div class="row wrap">${left.map(([i, n]) => `<button class="who ${placing === i ? 'on' : ''}" data-place="${i}">${itemPic(i)} ${ITEMS[i][1]} ×${n - R.placed.filter((p) => p.i === i).length}</button>`).join('') || '<span class="hint">가게에서 물건을 사 오세요!</span>'}</div>` : ''}
       ${today.length ? `<p class="note">👣 오늘 놀러 온 친구: ${today.map((v) => esc(nm(v.visitor))).join(', ')}</p>` : ''}
       ${(R.faces || []).length ? `<div class="faces"><b>🖼 ${esc(m.nickname)}의 얼굴 그림 모음</b><div class="row wrap">${R.faces.slice().reverse().map((f) => `<span class="facecard"><span class="media" data-media="${f.id}"></span><small>${esc(f.d)}</small></span>`).join('')}</div></div>` : ''}
       <div class="shelf"><b>🏆 보물 선반</b> ${tr.map((r) => `<span>🏆 ${{ ttakji: '딱지치기', tuho: '투호', kkeutmal: '끝말잇기' }[r.game] || r.game} ${r.trophies}</span>`).join('')}
@@ -458,7 +521,10 @@ async function room() {
       if (b.classList.contains('cell') && editRoom) {
         const z = d.z, c = +d.c, p = at(z, c);
         if (p) R.placed = R.placed.filter((x) => x !== p);
-        else if (placing && ITEMS[placing][3] === z) R.placed.push({ i: placing, c, z });
+        else if (placing && ITEMS[placing][3] === z) {
+          if (wideOf(placing) === 2 && (c % COLS === COLS - 1 || at(z, c + 1))) return toast(`${ITEMS[placing][1]}은(는) 두 칸이 필요해요. 오른쪽 칸이 비어 있는 곳을 눌러요`);
+          R.placed.push({ i: placing, c, z });
+        }
         else if (placing) return toast(`${ITEMS[placing][1]}은(는) ${ITEMS[placing][3] === 'wall' ? '벽' : '바닥'}에 놓아요`);
         else return;
         await saveRoom(R); if (placing && R.placed.filter((x) => x.i === placing).length >= (R.owned[placing] || 0)) placing = null; return room();
@@ -480,12 +546,12 @@ function pickMood(R) {
 }
 // 🛍 가게: 💎 에메랄드(블록 마당 지갑)로 사요
 function shop(R) {
-  const row = (key, [ic, name, price, z]) => `<button class="shopit" data-buy="${key}">${ic}<b>${name}</b><small>${z === 'wall' ? '벽' : '바닥'} · 💎 ${price}</small>${R.owned[key] ? `<small>가진 것 ${R.owned[key]}</small>` : ''}</button>`;
+  const row = (key, [ic, name, price, z, w]) => `<button class="shopit" data-buy="${key}">${pic(ic)}<b>${name}</b><small>${z === 'wall' ? '벽' : '바닥'}${w === 2 ? ' 2칸' : ''} · 💎 ${price}</small>${R.owned[key] ? `<small>가진 것 ${R.owned[key]}</small>` : ''}</button>`;
   const deco = (kind, list, cur) => Object.entries(list).map(([k, [name, price]]) => `<button class="shopit ${cur === k ? 'on' : ''}" data-${kind}="${k}"><span class="swatch ${kind}-${k}"></span><b>${name}</b><small>${(R.owned[kind + ':' + k] || !price) ? (cur === k ? '쓰는 중' : '바꾸기') : `💎 ${price}`}</small></button>`).join('');
   openModal(`<h2>🛍 미니룸 가게</h2><p class="hint">💎 에메랄드는 블록 마당 놀이에서 모아요. 지금 💎 ${ME.points.toLocaleString('ko-KR')}</p>
     <h3>벽지</h3><div class="shopgrid">${deco('wall', WALLS, R.wall)}</div>
     <h3>바닥</h3><div class="shopgrid">${deco('floor', FLOORS, R.floor)}</div>
-    <h3>물건</h3><div class="shopgrid">${Object.entries(ITEMS).map(([k, v]) => row(k, v)).join('')}</div>
+    ${[['furn', '🛏 가구'], ['game', '🎮 게임 블록'], ['doll', '🧸 캐릭터 인형'], [undefined, '✨ 소품']].map(([cat, t]) => `<h3>${t}</h3><div class="shopgrid">${Object.entries(ITEMS).filter(([, v]) => v[5] === cat).map(([k, v]) => row(k, v)).join('')}</div>`).join('')}
     <div class="row"><button class="btn" data-x="1">닫기</button></div>`);
   $('mbox').onclick = async (e) => {
     const b = e.target.closest('button'); if (!b) return;
