@@ -266,7 +266,7 @@ var API = (() => {
     async signUp(username, password, nickname) {
       check(username, password, nickname);
       if (db.users[username]) throw new Error('이미 있는 아이디예요. 다른 아이디를 골라요.');
-      db.users[username] = { id: 'local-' + username, username, nickname, points: 0, character: 'kid', chars: { kid: true }, data: {}, saves: {}, pw: await hash(username, password) };
+      db.users[username] = { id: 'local-' + username, username, nickname, points: 100000, character: 'kid', chars: { kid: true }, data: {}, saves: {}, pw: await hash(username, password) };
       db.current = username; persist();
       return pub(cur());
     },

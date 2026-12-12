@@ -66,12 +66,12 @@ create policy "내 기록 쌓기" on public.bm_sessions for insert with check (a
 create policy "내 가져오기 보기" on public.bm_imports for select using (auth.uid() = user_id);
 create policy "내 가져오기 남기기" on public.bm_imports for insert with check (auth.uid() = user_id);
 
--- 새 계정은 에메랄드 0, 꼬마 캐릭터로 시작. 아이디는 바꿀 수 없다.
+-- 새 계정은 에메랄드 100,000(가입 선물), 꼬마 캐릭터로 시작. 아이디는 바꿀 수 없다.
 create or replace function public.bm_profile_guard() returns trigger
 language plpgsql as $$
 begin
   if tg_op = 'INSERT' then
-    new.points := 0;
+    new.points := 100000;
     new.character := 'kid';
     new.chars := '{"kid": true}';
   else
