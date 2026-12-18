@@ -4,6 +4,8 @@ const GAMES = [
   { id: 'ttakji', emoji: '🟨', icon: 'ttakji', name: '딱지치기 왕', desc: '초록 구간에서 딱! 쳐서 상대 딱지를 뒤집어요.' },
   { id: 'tuho', emoji: '🏺', icon: 'pot', name: '투호 왕', desc: '화살을 던져 항아리에 쏙 넣어요.' },
   { id: 'kkeutmal', emoji: '🔤', name: '끝말잇기 대모험', desc: '보스 30명과 끝말잇기! 단어를 이을 때마다 블록을 받아요.' },
+  // own: 친구가 직접 만든 놀이 → '✏️ 우리가 만든 놀이' 칸에 나온다 (순위에는 똑같이 들어간다)
+  { id: 'story', emoji: '📖', name: '블록 이야기 대모험', desc: '29편의 이야기를 골라 적과 점수를 겨뤄요. 마지막엔 작가 한태서가 기다려요!', own: true },
 ];
 // 블록 놀이: 블록 가방을 같이 쓴다 (끝말잇기도 블록을 주지만, 트로피가 있어서 위 GAMES에 둔다)
 const BLOCK_GAMES = [
@@ -49,12 +51,14 @@ async function showHub(p) {
 
 // mine: 내 순위표 줄들 (아직 안 해 본 놀이는 줄이 없다)
 function renderGames(mine) {
-  $('games').innerHTML = GAMES.map((g) => {
+  const card = (g) => {
     const s = mine.find((r) => r.game === g.id);
     return `<a class="card game" href="${g.id}/index.html">
       <div class="emoji">${g.icon ? Pixel.img(g.icon, 4) : g.emoji}</div><b>${g.name}</b><p>${g.desc}</p>
       <div class="mine">${s ? `🏆 ${s.trophies} · Lv ${s.level}` : '아직 안 해 봤어요'}</div></a>`;
-  }).join('');
+  };
+  $('games').innerHTML = GAMES.filter((g) => !g.own).map(card).join('');
+  $('ownGames').innerHTML = GAMES.filter((g) => g.own).map(card).join('');
 }
 
 // 미니게임 카드: 오늘 했는지는 그 미니게임의 저장(data.day)을 보고 안다
