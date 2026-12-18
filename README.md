@@ -32,6 +32,7 @@
 | `maps.sql` | 🌍 모두의 맵: 올린 맵, 깬 기록, 보상 함수 |
 | `parkour.sql` | 🏃 파쿠르 20단계 레벨별 순위 (실패 횟수·시간) |
 | `world.sql` | 🏆 블록 세상 트로피·점수 순위 (뷰 하나) |
+| `winter/` | 윈터 챔피언 (game/winter_olympics 복사, `config.js`·`schema.sql`만 뺌). `store.js`가 로그인 확인·닉네임을 선수 이름으로·메달 💎(금 100·은 60·동 30)·챔피언십 종합 우승 🏆+1을 계정(bm_saves 'winter')에 잇는다. Lv = 금메달 딴 종목 수. 역대 기록은 따로 `winter_records` 표 (game/winter_olympics/schema.sql) |
 | `friends.sql`, `friends/` | 🏡 우리 마당: 초대 코드 모임, 모두의 방·오늘의 질문·이어 그리기, 우체통, 미니룸, 추억(앨범·타임캡슐·생일), 부모님 칸 |
 
 ## 처음 한 번: 온라인 준비

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>윈터 챔피언 : 팀 코리아</title>
+<link rel="stylesheet" href="style.css?v=20261218a">
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+  <div id="pad" class="hidden">
+    <div class="dirs">
+      <button data-k="L">◀</button>
+      <button data-k="U">▲</button>
+      <button data-k="D">▼</button>
+      <button data-k="R">▶</button>
+    </div>
+    <div class="acts">
+      <button data-k="A" class="abtn">SPACE</button>
+    </div>
+  </div>
+  <div id="screen" class="overlay"></div>
+</div>
+
+<!-- 블록 마당 계정 연결: 로그인 확인 → 닉네임으로 기록, 메달마다 에메랄드 (store.js) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script src="../api.js"></script>
+<script src="engine.js?v=20261218a"></script>
+<script src="art.js?v=20261218a"></script>
+<script src="events/speed.js?v=20261218a"></script>
+<script src="events/shorttrack.js?v=20261218a"></script>
+<script src="events/skijump.js?v=20261218a"></script>
+<script src="events/crosscountry.js?v=20261218a"></script>
+<script src="events/bobsled.js?v=20261218a"></script>
+<script src="events/halfpipe.js?v=20261218a"></script>
+<script src="db.js?v=20261218a"></script>
+<script src="store.js?v=20261218a"></script>
+<script>Winter.boot(['game.js?v=20261218a']);</script>
+</body>
+</html>
