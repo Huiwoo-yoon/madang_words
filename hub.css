@@ -62,6 +62,7 @@ h2 { margin: 18px 0 10px; }
 .auth-tabs { display: flex; gap: 6px; margin: 12px 0; }
 .auth-tabs button { flex: 1; padding: 8px; border: 0; border-radius: 8px; background: #e9dcc5; cursor: pointer; font-weight: bold; color: #3b2f2f; }
 .auth-tabs button.sel { background: #8b5e3c; color: #fff; }
+.own-tabs button { padding: 11px 8px; font: bold 16px Galmuri11, sans-serif; }
 .auth-err { color: #9d0208; font-size: 14px; min-height: 18px; margin: 0 0 8px; }
 
 @media (max-width: 560px) {

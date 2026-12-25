@@ -7,6 +7,16 @@ const GAMES = [
   // own: 친구가 직접 만든 놀이 → '✏️ 우리가 만든 놀이' 칸에 나온다 (순위에는 똑같이 들어간다)
   { id: 'story', emoji: '📖', name: '블록 이야기 대모험', desc: '29편의 이야기를 골라 적과 점수를 겨뤄요. 마지막엔 작가 한태서가 기다려요!', own: true },
   { id: 'winter', emoji: '⛷️', name: '윈터 챔피언', desc: '대한민국 대표로 스케이팅·스키점프·봅슬레이 등 6종목! 메달마다 에메랄드, 종합 우승하면 트로피.', own: true },
+  // 로블록스 게임 다섯 가지는 저장·트로피가 한 줄이다. 카드는 아래 ROBLOX_GAMES
+  { id: 'roblox', emoji: '🧱', name: '로블록스 게임', tab: true },
+];
+// '🧱 로블록스 게임' 탭에 나오는 카드 (game/roblox/ppung에서 복사, roblox/account.js가 계정과 잇는다)
+const ROBLOX_GAMES = [
+  { href: '', emoji: '🍩', name: '뿡뿡 튜브', desc: '방귀로 튜브를 밀어 강과 눈썰매장을 내려가요. AI나 친구와 둘이서!', gem: '완주 +200' },
+  { href: 'sea/', emoji: '🌊', name: '바다 싸움터', desc: '얼음과 물고기 무기를 던져 먼저 5번 쓰러뜨려요. 함정이 20가지!', gem: '승리 +200' },
+  { href: 'fishing/', emoji: '🎣', name: '낚시터', desc: '커다란 생선을 때려잡고 싸움터에서 쓸 무기를 얻어요.', gem: '황금 잉어 +50' },
+  { href: 'mirror/', emoji: '🪞', name: '거울 미로 탈출', desc: '거울에 속지 말고 출구를 찾아요. 모두 20단계!', gem: '단계×20' },
+  { href: 'mirror/rivals/', emoji: '⚔️', name: '거울 라이벌', desc: '거울 미로 안에서 무기 20가지로 대결해요.', gem: '승리 +200' },
 ];
 // 블록 놀이: 블록 가방을 같이 쓴다 (끝말잇기도 블록을 주지만, 트로피가 있어서 위 GAMES에 둔다)
 const BLOCK_GAMES = [
@@ -45,6 +55,7 @@ async function showHub(p) {
     const rows = await API.leaderboard();
     renderGames(rows.filter((r) => r.id === API.myId()));
     renderRank(rows, cols);
+    if (location.hash === '#roblox') $('robloxTab').scrollIntoView({ block: 'start' });
   } catch (e) {
     $('rankBody').innerHTML = `<tr><td colspan="${cols}">순위를 불러오지 못했어요: ${escapeHtml(e.message)}</td></tr>`;
   }
@@ -58,9 +69,23 @@ function renderGames(mine) {
       <div class="emoji">${g.icon ? Pixel.img(g.icon, 4) : g.emoji}</div><b>${g.name}</b><p>${g.desc}</p>
       <div class="mine">${s ? `🏆 ${s.trophies} · Lv ${s.level}` : '아직 안 해 봤어요'}</div></a>`;
   };
-  $('games').innerHTML = GAMES.filter((g) => !g.own).map(card).join('');
+  $('games').innerHTML = GAMES.filter((g) => !g.own && !g.tab).map(card).join('');
   $('ownGames').innerHTML = GAMES.filter((g) => g.own).map(card).join('');
+  $('robloxGames').innerHTML = ROBLOX_GAMES.map((g) => `<a class="card game" href="roblox/${g.href}index.html">
+      <div class="emoji">${g.emoji}</div><b>${g.name}</b><p>${g.desc}</p><div class="mine">💎 ${g.gem}</div></a>`).join('');
+  const r = mine.find((x) => x.game === 'roblox');
+  $('robloxMine').textContent = r ? `지금 🏆 ${r.trophies} · Lv ${r.level}` : '';
 }
+
+// ✏️ 우리가 만든 놀이의 탭. 로블록스 게임에서 돌아오면(#roblox) 그 탭이 열려 있다
+function setOwnTab(roblox) {
+  for (const [id, on] of [['ownTab', !roblox], ['robloxTab', roblox]]) { $(id).classList.toggle('sel', on); $(id).setAttribute('aria-pressed', on); }
+  $('ownGames').classList.toggle('hidden', roblox);
+  $('robloxBox').classList.toggle('hidden', !roblox);
+}
+$('ownTab').onclick = () => { setOwnTab(false); history.replaceState(null, '', location.pathname); };
+$('robloxTab').onclick = () => { setOwnTab(true); history.replaceState(null, '', '#roblox'); };
+setOwnTab(location.hash === '#roblox');
 
 // 미니게임 카드: 오늘 했는지는 그 미니게임의 저장(data.day)을 보고 안다
 async function renderMinis() {

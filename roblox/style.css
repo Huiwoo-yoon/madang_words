@@ -1,0 +1,125 @@
+:root { --ink: #17324d; --pink: #ff5fa8; --blue: #1583d8; --cream: #fffaf0; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #8fdcff; color: var(--ink); font-family: Jua, system-ui, sans-serif; user-select: none; -webkit-user-select: none; touch-action: none; }
+[hidden] { display: none !important; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; border-radius: 12px; padding: 10px 16px; background: #e4eef5; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+#menu, #end { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; overflow: auto; touch-action: auto; }
+.card { width: min(400px, 100%); background: var(--cream); border-radius: 22px; padding: 24px; text-align: center; box-shadow: 0 10px 0 rgba(23, 50, 77, .22); }
+.card h1 { margin: 0; font-size: 46px; font-weight: 400; color: var(--pink); line-height: 1.1; }
+.card p { margin: 10px 0 16px; font-size: 17px; line-height: 1.5; }
+.go { display: block; width: 100%; font-size: 23px; padding: 13px; margin-bottom: 10px; background: #d6307f; color: #fff; }
+.go.alt { background: #1271bd; }
+.go small { font-size: 15px; margin-left: 6px; }
+/* 게임 고르기. 방에서 친구를 기다릴 때는 숨긴다 */
+#games { display: flex; gap: 6px; padding: 5px; margin-bottom: 14px; background: #e4eef5; border-radius: 14px; }
+#games a { flex: 1; padding: 8px 4px; border-radius: 10px; color: inherit; text-decoration: none; font-size: 17px; white-space: nowrap; }
+#games a[aria-current] { background: #d6307f; color: #fff; }
+#games a:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+#menu:has(#wait:not([hidden])) #games { display: none; }
+#chars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 16px; }
+#chars button { font-size: 32px; padding: 8px 0 6px; background: #fff; border: 3px solid #dbe6ee; line-height: 1.1; }
+#chars button small { display: block; font-size: 14px; }
+#chars button[aria-pressed=true] { border-color: var(--pink); background: #ffe6f1; }
+#maps { display: flex; gap: 8px; margin-bottom: 12px; }
+#maps button { flex: 1; padding: 8px 4px; font-size: 17px; background: #fff; border: 3px solid #dbe6ee; }
+#maps button small { display: block; font-size: 14px; }
+#maps button[aria-pressed=true] { border-color: var(--pink); background: #ffe6f1; }
+#maps button:disabled { background: #e4eaef; color: #4a6076; cursor: default; }
+#seaLink, #fishLink { display: block; padding: 10px; margin-bottom: 10px; border-radius: 12px; background: #0b7d8f; color: #fff; text-decoration: none; font-size: 21px; } #seaLink small, #fishLink small { font-size: 15px; margin-left: 6px; }
+#fishLink { background: #1f7a50 !important; }
+#seaLink:focus-visible, #fishLink:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#joinForm { display: flex; gap: 8px; }
+#joinForm input { flex: 1; min-width: 0; border: 3px solid #dbe6ee; border-radius: 12px; padding: 8px 12px; font-size: 20px; text-transform: uppercase; background: #fff; }
+#roomCode { display: block; font-size: 52px; font-weight: 400; letter-spacing: .12em; margin: -6px 0 12px .12em; color: var(--blue); }
+#err { color: #b3202c; margin: 10px 0 0; min-height: 0; }
+#err:empty { display: none; }
+footer { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 16px; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud button { pointer-events: auto; }
+#track { position: absolute; top: calc(16px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; width: min(560px, 74vw); height: 14px; background: #fff; border: 3px solid var(--ink); border-radius: 9px; }
+#ticks i { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--ink); }
+#me { position: absolute; top: 50%; translate: -50% -50%; font-size: 28px; }
+#flag { position: absolute; right: -16px; top: 50%; translate: 0 -50%; font-size: 24px; }
+#info { position: absolute; top: calc(42px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; display: flex; gap: 14px; align-items: center; background: rgba(23, 50, 77, .82); color: #fff; border-radius: 12px; padding: 4px 14px; font-size: 19px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#quit { position: absolute; left: 12px; top: calc(44px + env(safe-area-inset-top)); padding: 7px 12px; background: rgba(255, 255, 255, .88); }
+#gas { position: absolute; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; translate: -50% 0; width: min(330px, 44vw); }
+.g { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.g b { font-size: 22px; font-weight: 400; width: 32px; text-align: center; }
+.bar { position: relative; flex: 1; height: 13px; background: rgba(23, 50, 77, .7); border: 3px solid var(--ink); border-radius: 9px; overflow: hidden; }
+.mine .bar { height: 32px; border-radius: 12px; }
+.mine b { font-size: 32px; }
+.bar i { position: absolute; inset: 0; background: #58d63b; transform-origin: left; }
+.bar i.dry { background: #ff7043; }
+.bar i.turbo { background: #ffc21a; }
+.bar span { position: relative; display: block; text-align: center; font-size: 18px; line-height: 26px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+#keys { position: absolute; right: 16px; bottom: 22px; background: rgba(23, 50, 77, .82); color: #fff; padding: 8px 12px; border-radius: 12px; font-size: 16px; }
+kbd { font: inherit; background: #fff; color: var(--ink); border-radius: 6px; padding: 1px 8px; margin: 0 2px; }
+#pad { display: none; }
+#pad button { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); width: 76px; height: 76px; border-radius: 50%; font-size: 28px; background: rgba(255, 255, 255, .85); padding: 0; touch-action: none; }
+#pad [data-k=l] { left: 16px; } #pad [data-k=r] { left: 102px; }
+#pad #fartBtn { right: 18px; width: 108px; height: 108px; font-size: 34px; background: #d6307f; color: #fff; }
+#pad .on { filter: brightness(.82); scale: .95; }
+@media (pointer: coarse) { #pad { display: block; } #keys { display: none; } }
+@media (max-width: 900px) and (pointer: fine) { #keys { bottom: 112px; right: 50%; translate: 50% 0; white-space: nowrap; } }
+@media (pointer: coarse) and (max-width: 700px) { #gas { bottom: calc(142px + env(safe-area-inset-bottom)); width: 70vw; } }
+
+#big, #toast { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none; color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
+#big { top: 26%; font-size: min(84px, 17vw); }
+#toast { top: 17%; font-size: min(38px, 8.5vw); opacity: 0; transition: opacity .3s; }
+#toast.show { opacity: 1; }
+/* 가로로 든 폰처럼 낮은 화면: 게이지를 작게 나란히 */
+@media (max-height: 600px) {
+  #gas { display: flex; gap: 12px; bottom: calc(8px + env(safe-area-inset-bottom)); width: min(420px, 46vw); }
+  .g { flex: 1; margin: 0; } .mine { flex: 2; }
+  .mine .bar { height: 24px; } .bar span { font-size: 14px; line-height: 18px; } .mine b { font-size: 24px; }
+  #keys { bottom: 48px; font-size: 14px; padding: 4px 10px; }
+  .card { padding: 14px 20px; } .card h1 { font-size: 32px; } .card p { margin: 4px 0 10px; font-size: 15px; } #chars { margin-bottom: 10px; } #chars button { font-size: 24px; padding: 4px 0; } .go { padding: 8px; font-size: 20px; margin-bottom: 8px; } footer { margin-top: 8px; }
+}
+
+/* 꾸미기 */
+#dressUp { width: 100%; margin-bottom: 12px; background: #fff; border: 3px solid #dbe6ee; font-size: 19px; } #dressUp small { font-size: 15px; margin-left: 6px; color: #4a6076; }
+#dress { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: safe center; padding: 16px; overflow: auto; touch-action: auto; }
+#dress canvas { display: block; width: 100%; height: 210px; margin-top: 8px; background: #d6f0ff; border-radius: 14px; }
+#dress h2 { font-size: 17px; font-weight: 400; text-align: left; margin: 10px 0 4px; }
+.opts { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+.opts button { padding: 0; height: 40px; font-size: 21px; background: #fff; border: 3px solid #dbe6ee; }
+.opts button[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--pink); }
+#dress .go { margin: 16px 0 0; }
+
+/* 상점 */
+#shop { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; overflow: auto; touch-action: auto; }
+#shop .card { width: min(460px, 100%); text-align: left; }
+#shop header { display: flex; justify-content: space-between; align-items: center; font-size: 24px; }
+#shop h2 { font-size: 20px; font-weight: 400; margin: 16px 0 6px; } #shop h2 small { font-size: 16px; color: #1271bd; margin-left: 6px; }
+#shopMsg { color: #b3202c; margin: 4px 0 0 !important; min-height: 24px; font-size: 16px !important; }
+.item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; background: #fff; border: 3px solid #dbe6ee; border-radius: 14px; }
+.item.on { border-color: var(--pink); }
+.item .ic { font-size: 28px; } .item div { flex: 1; min-width: 0; }
+.item b { display: block; font-weight: 400; font-size: 18px; } .item em { font-style: normal; color: #1271bd; }
+.item small { font-size: 15px; color: #4a6076; }
+.item button { background: #d6307f; color: #fff; white-space: nowrap; min-width: 92px; }
+.item button.poor { background: #dfe6ec; color: #4a6076; } .item.on button { background: #e4eef5; color: var(--ink); }
+#closeShop { margin: 14px 0 0; }
+#openShop { width: 100%; margin-top: 10px; background: #ffd84a; font-size: 19px; }
+#drink { position: absolute; right: 14px; top: calc(100px + env(safe-area-inset-top)); background: rgba(255, 255, 255, .9); font-size: 22px; padding: 8px 14px; }
+#drink b { font-weight: 400; } #drink small { display: block; font-size: 14px; }
+@media (pointer: coarse) { #drink kbd { display: none; } }
+@media (max-width: 480px) { #info { font-size: 16px; gap: 0 9px; padding: 4px 10px; translate: -30% 0; } #info:has(#hearts) { left: auto; right: 8px; translate: none; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 100px); } }
+
+/* 알바생 창: 게임 화면 넓이의 32분의 6. 가로 화면은 왼쪽 위(43.3% × 43.3%), 세로 화면은 위쪽 띠(100% × 18.75%) */
+#work, #workShop { display: none; }
+.hired #work, .hired #workShop { display: block; }
+#farm { width: 100%; height: 100%; display: block; background: var(--ink); }
+#work { position: absolute; left: 0; top: calc(88px + env(safe-area-inset-top)); width: 43.3%; height: 43.3%; }
+#work canvas { border-radius: 0 14px 14px 0; }
+#workShop { height: 225px; margin-bottom: 6px; } #workShop canvas { border-radius: 14px; }
+@media (orientation: portrait) {
+  #work { width: 100%; height: 18.75%; } #work canvas { border-radius: 0; }
+  .hired #drink { top: calc(98px + 18.75% + env(safe-area-inset-top)); }
+  .hired #toast { top: calc(100px + 18.75vh); } .hired #big { top: calc(155px + 18.75vh); }
+}

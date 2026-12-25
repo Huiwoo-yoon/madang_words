@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>블록 마당</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@latest/dist/galmuri.css">
-<link rel="stylesheet" href="hub.css?v=20261206">
+<link rel="stylesheet" href="hub.css?v=20261225">
 </head>
 <body>
 
@@ -65,7 +65,15 @@
   <div class="games" id="blockGames"></div>
   <h2>✏️ 우리가 만든 놀이</h2>
   <p class="hint">친구가 직접 만든 게임이에요. 이기면 에메랄드를 받고, 트로피는 종합 순위에 들어가요.</p>
+  <div class="auth-tabs own-tabs">
+    <button id="ownTab" class="sel" aria-pressed="true">📖 이야기·스포츠</button>
+    <button id="robloxTab" aria-pressed="false">🧱 로블록스 게임</button>
+  </div>
   <div class="games" id="ownGames"></div>
+  <div id="robloxBox" class="hidden">
+    <p class="hint">코인·무기·알바는 다섯 게임이 같이 써요. 이기거나 깨면 에메랄드를 받고, 🏆는 놀이마다 하루에 하나씩 받아요. <b id="robloxMine"></b></p>
+    <div class="games" id="robloxGames"></div>
+  </div>
   <h2>🎮 놀이 고르기</h2>
   <p class="hint">에메랄드(포인트)와 캐릭터는 모든 놀이에서 같이 써요. 아이템·레벨·트로피는 놀이마다 따로예요.</p>
   <div class="games" id="games"></div>
@@ -88,6 +96,6 @@
 <script src="pixel.js?v=20261206"></script>
 <script src="mini.js?v=20261206"></script>
 <script src="friends/fapi.js?v=20261206"></script>
-<script src="hub.js?v=20261218b"></script>
+<script src="hub.js?v=20261225"></script>
 </body>
 </html>
