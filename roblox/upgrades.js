@@ -33,6 +33,7 @@ export const upCost = (u, level) => Math.round(u.price * u.rate ** level);
 // 온라인에서는 튜브 업그레이드마다 둘 중 높은 쪽을 함께 쓴다
 export const betterUps = (a, b) => { const A = cleanUps(a), B = cleanUps(b); return Object.fromEntries(TUBE.map((k) => [k, Math.max(A[k], B[k])])); };
 
+const STEPS = [1, 100]; // 한 번에 올리는 단계
 // 화면. class="upBtn" 단추로 열고, 게임마다 같은 것을 쓴다. onClose: 닫을 때 메뉴를 새로 그릴 일
 export function initUps(wallet, sfx, won, onClose = () => {}) {
   const $ = (id) => document.getElementById(id), el = document.createElement('div'); el.id = 'ups'; el.hidden = true;
@@ -40,15 +41,16 @@ export function initUps(wallet, sfx, won, onClose = () => {}) {
   document.body.append(el); const q = (s) => el.querySelector(s);
   const rows = UPS.map((u) => {
     if (u.game) { const h = document.createElement('h2'); h.textContent = u.game; q('.list').append(h); }
-    const d = document.createElement('div'); d.className = 'item'; d.innerHTML = `<span class="ic">${u.icon}</span><div><b>${u.name} <em></em></b><small>${u.desc}</small><small class="now"></small></div><button></button>`;
-    d.querySelector('button').onclick = () => { const ok = wallet.buyUp(u); (ok ? sfx.coin : sfx.no || sfx.bounce)(); q('.msg').textContent = ok ? '' : '돈이 모자라요!'; show(); };
+    const d = document.createElement('div'); d.className = 'item'; d.innerHTML = `<span class="ic">${u.icon}</span><div><b>${u.name} <em></em></b><small>${u.desc}</small><small class="now"></small></div><span class="buys">${STEPS.map(() => '<button></button>').join('')}</span>`;
+    d.querySelectorAll('button').forEach((b, i) => (b.onclick = () => { const ok = wallet.buyUp(u, STEPS[i]); (ok ? sfx.coin : sfx.no || sfx.bounce)(); q('.msg').textContent = ok ? '' : '돈이 모자라요!'; show(); }));
     q('.list').append(d); return d;
   });
   function show() {
     const d = wallet.read(), L = wallet.ups(); q('.cash').textContent = `💰 ${won(d.coins)}`;
     rows.forEach((e, i) => {
-      const u = UPS[i], n = L[u.id], price = wallet.upPrice(u), b = e.querySelector('button'); e.querySelector('em').textContent = `Lv.${won(n)}`;
-      e.querySelector('.now').textContent = `${n ? u.show(u.at(n)) : '지금은 없음'} → ${u.show(u.at(n + 1))}`; b.textContent = `💰 ${won(price)}`; b.setAttribute('aria-label', `${u.name} 올리기, ${won(price)}원`); b.classList.toggle('poor', price > d.coins);
+      const u = UPS[i], n = L[u.id]; e.querySelector('em').textContent = `Lv.${won(n)}`;
+      e.querySelector('.now').textContent = `${n ? u.show(u.at(n)) : '지금은 없음'} → ${u.show(u.at(n + 1))}`;
+      e.querySelectorAll('button').forEach((b, k) => { const s = STEPS[k], price = wallet.upPrice(u, s); b.innerHTML = `<small>+${s}레벨</small>💰 ${won(price)}`; b.setAttribute('aria-label', `${u.name} ${s}레벨 올리기, ${won(price)}원`); b.classList.toggle('poor', price > d.coins); });
     });
   }
   for (const b of document.querySelectorAll('.upBtn')) b.onclick = () => { $('menu').hidden = true; el.hidden = false; el.scrollTop = 0; q('.msg').textContent = ''; show(); };

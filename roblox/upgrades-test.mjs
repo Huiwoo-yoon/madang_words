@@ -1,17 +1,18 @@
 // node roblox/upgrades-test.mjs — 업그레이드 20가지가 끝없이 사지고, 하나하나 게임에서 정말 듣는지
 import assert from 'node:assert';
-import { UPS, powers, upCost, cleanUps, betterUps } from './upgrades.js?v=9fe4571f';
-import { Wallet, ALBA } from './economy.js?v=9fe4571f';
-import { Wallet as Mirror } from './mirror/economy.js?v=9fe4571f';
-import { Sim, DT } from './sim.js?v=9fe4571f';
-import { Buddy } from './ai.js?v=9fe4571f';
-import { Lake, FISH } from './fishing/fishing.js?v=9fe4571f';
-import { Sea, FULL, LUNCH } from './sea/sea.js?v=9fe4571f';
-import { Rivals, HP } from './mirror/rivals/rivals.js?v=9fe4571f';
+import { UPS, powers, upCost, cleanUps, betterUps } from './upgrades.js?v=3f8e88d0';
+import { Wallet, ALBA } from './economy.js?v=3f8e88d0';
+import { Wallet as Mirror } from './mirror/economy.js?v=3f8e88d0';
+import { Sim, DT } from './sim.js?v=3f8e88d0';
+import { Buddy } from './ai.js?v=3f8e88d0';
+import { Lake, FISH } from './fishing/fishing.js?v=3f8e88d0';
+import { Sea, FULL, LUNCH } from './sea/sea.js?v=3f8e88d0';
+import { Rivals, HP } from './mirror/rivals/rivals.js?v=3f8e88d0';
 
 const shelf = () => { const m = {}; return { m, getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
 { // 20가지, 단계 제한 없음, 살수록 비싸지고 세진다
   assert.equal(UPS.length, 20); assert.equal(new Set(UPS.map((u) => u.id)).size, 20); const s = shelf(), w = new Wallet(s, () => 5); assert(!w.buyUp(UPS[0])); w.earn(500); assert(w.buyUp(UPS[0])); assert.deepEqual([w.read().coins, w.ups().fart, w.ups().tank], [0, 1, 0]);
+  { const a = new Wallet(shelf(), () => 5), b = new Wallet(shelf(), () => 5), u = UPS[6], cost = a.upPrice(u, 100); a.earn(cost * 0.9); assert(!a.buyUp(u, 100)); assert.equal(a.ups()[u.id], 0); a.earn(cost); b.earn(a.read().coins); let sum = 0; for (let i = 0; i < 100; i++) { sum += b.upPrice(u); assert(b.buyUp(u)); } assert(Math.abs(sum / cost - 1) < 1e-9); assert(a.buyUp(u, 100)); assert.equal(a.ups()[u.id], 100); assert.equal(b.ups()[u.id], 100); assert(a.read().coins >= 0); } // 100레벨 한 번에 = 1레벨씩 100번
   w.earn(1e90); for (const u of UPS) for (let i = 0; i < 300; i++) assert(w.buyUp(u)); assert(UPS.every((u) => w.ups()[u.id] >= 300));
   for (const u of UPS) for (let L = 0; L < 500; L++) { const a = u.at(L), b = u.at(L + 1); assert(u.id === 'tough' ? b < a : b > a, u.id + L); assert(upCost(u, L + 1) > upCost(u, L)); assert.equal(typeof u.show(b), 'string'); }
   s.m['ppung.ups'] = '깨짐'; assert.equal(w.ups().fart, 0); assert.deepEqual(cleanUps({ fart: -3, tank: 'x', fill: 2.7, 나쁜것: 9 }).fill, 2); assert.equal(betterUps({ fart: 3 }, { fart: 1, tank: 4, coin: 9 }).tank, 4); assert.equal(betterUps({ fart: 3 }).fart, 3);

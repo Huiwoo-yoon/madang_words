@@ -15,7 +15,8 @@ i.dia { width: 1.1em; height: .95em; clip-path: polygon(22% 0, 78% 0, 100% 36%, 
 .bankBtn { width: 100%; background: #bff1f7; font-size: 19px; white-space: nowrap; }
 .two { display: flex; gap: 8px; margin-top: 10px; } .two > * { flex: 1; margin-top: 0 !important; } .two:has(> #openShop[hidden]) { display: none; }
 /* 돈이 아주 많으면 값이 길어진다. 띄어쓰기에서 줄을 바꾼다 */
-#shop .item button, #ups .item button { white-space: normal; word-break: keep-all; max-width: 48%; }
+#shop .item button { white-space: normal; word-break: keep-all; max-width: 48%; }
+#ups .buys { flex: none; display: grid; gap: 6px; width: 38%; } #ups .buys button { width: 100%; padding: 6px 8px; white-space: normal; word-break: keep-all; line-height: 1.2; } #ups .buys small { color: inherit; font-size: 14px; }
 #shop header, #bank header, #ups header { gap: 10px; word-break: keep-all; } #shop header h1, #bank header h1, #ups header h1 { flex: none; } #shop header span, #bank header span, #ups header span { text-align: right; } .gem em { overflow-wrap: anywhere; }
 /* 업그레이드 화면과 단추 (upgrades.js). 다섯 게임이 같이 쓴다 */
 .upBtn { width: 100%; margin-top: 8px; background: #d3f5c4; font-size: 19px; } .two { flex-wrap: wrap; } .two > .upBtn { flex: 1 0 100%; }

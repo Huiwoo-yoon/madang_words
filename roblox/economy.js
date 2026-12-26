@@ -1,5 +1,5 @@
 // 돈, 상점 물건, 알바. 화면과 무관해서 node로도 돌릴 수 있다. 저장은 이 브라우저에만 된다.
-import { cleanUps, powers } from './upgrades.js?v=9fe4571f';
+import { cleanUps, powers } from './upgrades.js?v=3f8e88d0';
 export const TUBES = [
   { id: 'donut', icon: '🍩', name: '도넛 튜브', price: 0, grip: 0, desc: '많이 미끄러워요', base: 0xe9b36c, top: 0xff7fb6, dots: [0xffffff, 0xffe14d, 0x59d0ff, 0x8be36b] },
   { id: 'melon', icon: '🍉', name: '수박 튜브', price: 2000, grip: 0.7, desc: '조금 덜 미끄러워요', base: 0x2f9e44, top: 0xff5a5f, dots: [0x222222] },
@@ -46,6 +46,8 @@ export function levelCost(t, level, rebirth) {
   const c = cut(Math.round(t.price * t.rate ** level), rebirth);
   return Number.isFinite(c) ? c : Math.max(1, Math.round(Math.exp(Math.log(t.price) + level * Math.log(t.rate) + rebirth * Math.log(CHEAPER))));
 }
+// 단계를 n번 이어서 올리는 값
+export const levelsCost = (t, level, rebirth, n) => { let sum = 0; for (let i = 0; i < n; i++) sum += levelCost(t, level + i, rebirth); return sum; };
 // 알바 업그레이드를 제일 싼 것부터 살 수 있는 만큼 산다. d를 바로 고치고, 산 횟수를 돌려준다
 export function albaMax(d, list = ALBA) {
   let n = 0;
@@ -114,8 +116,8 @@ export class Wallet {
   // 업그레이드 (upgrades.js): { id: 단계 }
   ups() { let o = {}; try { o = JSON.parse(this.storage.getItem('ppung.ups')) || {}; } catch { /* 위와 같음 */ } return cleanUps(o); }
   power() { return powers(this.ups()); }
-  upPrice(u) { return levelCost(u, this.ups()[u.id], this.read().rebirth); }
-  buyUp(u) { const o = this.ups(); return this.payAt((d) => levelCost(u, o[u.id], d.rebirth), () => { o[u.id]++; this.storage.setItem('ppung.ups', JSON.stringify(o)); }); }
+  upPrice(u, n = 1) { return levelsCost(u, this.ups()[u.id], this.read().rebirth, n); }
+  buyUp(u, n = 1) { const o = this.ups(); return this.payAt((d) => levelsCost(u, o[u.id], d.rebirth, n), () => { o[u.id] += n; this.storage.setItem('ppung.ups', JSON.stringify(o)); }); }
   buyAlba(i) { return this.payAt((d) => levelCost(ALBA[i], d.alba[i], d.rebirth), (d) => { d.alba[i]++; }); }
   buyAlbaMax() { return this.change((d) => albaMax(d) > 0); }
   // i번째 것을 많아야 most개 만든다
