@@ -1,5 +1,5 @@
 // 게임 규칙과 물리. 화면과 무관해서 node로도 돌릴 수 있다 (test.mjs).
-import { courses, obstacleAt, RAFT_R } from './course.js?v=682d2e7d';
+import { courses, obstacleAt, RAFT_R } from './course.js?v=2a8d26d5';
 
 export const DT = 1 / 60;
 const THRUST = 8.5, DRAG = 0.8, CURRENT = 0.9, GRAVITY = 18;

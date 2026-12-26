@@ -1,15 +1,15 @@
-import { Sim, DT } from './sim.js?v=682d2e7d';
-import { courses } from './course.js?v=682d2e7d';
-import { Buddy } from './ai.js?v=682d2e7d';
-import { View, CHARS } from './view.js?v=682d2e7d';
-import { sfx, fart, unlock, setMuted, muted } from './sound.js?v=682d2e7d';
-import { openRoom, newCode } from './net.js?v=682d2e7d';
-import { Wallet, tubeOf, betterTube, stageReward, FINISH_REWARD, COIN, won, PLACES } from './economy.js?v=682d2e7d';
-import { initShop } from './shop.js?v=682d2e7d';
-import { Farm } from './farm.js?v=682d2e7d';
-import { cleanLook, savedLook } from './look.js?v=682d2e7d';
-import { initDress } from './dress.js?v=682d2e7d';
-import { initBank } from './bank.js?v=682d2e7d';
+import { Sim, DT } from './sim.js?v=2a8d26d5';
+import { courses } from './course.js?v=2a8d26d5';
+import { Buddy } from './ai.js?v=2a8d26d5';
+import { View, CHARS } from './view.js?v=2a8d26d5';
+import { sfx, fart, unlock, setMuted, muted } from './sound.js?v=2a8d26d5';
+import { openRoom, newCode } from './net.js?v=2a8d26d5';
+import { Wallet, tubeOf, betterTube, stageReward, FINISH_REWARD, COIN, won, PLACES } from './economy.js?v=2a8d26d5';
+import { initShop } from './shop.js?v=2a8d26d5';
+import { Farm } from './farm.js?v=2a8d26d5';
+import { cleanLook, savedLook } from './look.js?v=2a8d26d5';
+import { initDress } from './dress.js?v=2a8d26d5';
+import { initBank } from './bank.js?v=2a8d26d5';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;

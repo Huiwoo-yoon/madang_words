@@ -1,6 +1,6 @@
 // AI 친구. 앞의 장애물을 보고 갈 길을 고른 뒤, 상대가 있는 자리에 맞춰 균형을 잡아 민다.
-import { obstacleAt, RAFT_R } from './course.js?v=682d2e7d';
-import { wrap, hurts } from './sim.js?v=682d2e7d';
+import { obstacleAt, RAFT_R } from './course.js?v=2a8d26d5';
+import { wrap, hurts } from './sim.js?v=2a8d26d5';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

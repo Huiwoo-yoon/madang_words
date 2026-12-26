@@ -1,7 +1,7 @@
 // 거울 라이벌 규칙. 화면과 무관해서 node로도 돌릴 수 있다.
 // 온라인에서는 각자 자기 캐릭터(local)만 계산하고, 맞았는지는 맞는 쪽이 정한다. 라운드의 끝은 방장(boss)이 정한다.
-import { Maze, LEVELS, DX, DZ, RADIUS, rng, turnTo } from '../maze.js?v=682d2e7d';
-import { GUNS } from './guns.js?v=682d2e7d';
+import { Maze, LEVELS, DX, DZ, RADIUS, rng, turnTo } from '../maze.js?v=2a8d26d5';
+import { GUNS } from './guns.js?v=2a8d26d5';
 
 const num = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
 export const DT = 1 / 60, N = 13, HP = 100, WIN = 5, LONG = 60, SPEED = 2.5, REST = 8;
