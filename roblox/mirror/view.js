@@ -1,7 +1,7 @@
 // 거울 미로 화면. 화면의 점마다 빛을 하나 쏘아 거울에 튕겨 가며 따라간다(레이 트레이싱).
 // 미로가 바둑판이라 칸을 하나씩 건너가면 되고, 그래서 거울 속의 거울까지 진짜로 비친다.
-import { boxes, IDS } from './chars.js?v=8e4d8504';
-import { LEVELS } from './maze.js?v=8e4d8504';
+import { boxes, IDS } from './chars.js?v=9fe4571f';
+import { LEVELS } from './maze.js?v=9fe4571f';
 
 const MAXBOX = 16, SCALE = 0.34, MAXBALL = 32;
 export const EYE = 0.6;

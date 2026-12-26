@@ -1,8 +1,8 @@
 // 낚시하는 곳마다의 풍경. build[id](g, S)가 g에 물건을 넣고, 매 화면마다 부를 함수(t, dt, lake)를 돌려줄 수 있다
 import * as THREE from 'three';
-import { mesh, box, brick, lam, penguin } from '../view.js?v=8e4d8504';
-import { label } from '../sea/view.js?v=8e4d8504';
-import { SHORE, SIDE, PIER, HOLE, FLOE, ISLES, ROCK } from './fishing.js?v=8e4d8504';
+import { mesh, box, brick, lam, penguin } from '../view.js?v=9fe4571f';
+import { label } from '../sea/view.js?v=9fe4571f';
+import { SHORE, SIDE, PIER, HOLE, FLOE, ISLES, ROCK } from './fishing.js?v=9fe4571f';
 
 export const GROUND = 1; // 땅 높이
 export const cyl = (a, b, h, c, x, y, z, n = 8) => mesh(new THREE.CylinderGeometry(a, b, h, n), lam(c), x, y, z), ball = (r, c, x, y, z) => mesh(new THREE.SphereGeometry(r, 12, 8), lam(c), x, y, z);
@@ -26,6 +26,8 @@ function falling(g, n, color, speed, len) {
   return (dt, cam, side = 0) => { o.position.set(cam.x, cam.y - 10, cam.z); at.forEach((p, i) => { p[1] -= speed * dt; p[2] += side * dt; if (p[1] < 0) p[1] += H; if (Math.abs(p[2]) > R) p[2] -= Math.sign(p[2]) * 2 * R; pos.set(p, i * 3 * k); if (len) pos.set([p[0], p[1] + len, p[2] - (side / speed) * len], i * 6 + 3); }); geo.attributes.position.needsUpdate = true; };
 }
 
+// 보트. 갑판은 가로세로 7×4. 뱃머리가 +x
+export function boatMesh(flag = 0xffd84a, hull = 0xe5484d) { const b = new THREE.Group(); b.add(box(7, 1.1, 4, hull, 0, 0.2, 0), box(6.6, 0.3, 3.6, 0xd9a66a, 0, GROUND - 0.15, 0), box(1.4, 0.95, 2.8, hull, 4, 0.3, 0), box(0.8, 0.8, 1.6, 0xffffff, 4.9, 0.4, 0)); for (const s of [-1, 1]) b.add(box(7, 0.5, 0.3, 0xffffff, 0, GROUND + 0.2, s * 1.9)); b.add(box(0.8, 1.6, 0.9, 0x2b3b4d, -3.8, 0.9, 0), cyl(0.05, 0.05, 2.6, 0xffffff, -3.1, 2.2, 1.5), box(1, 0.6, 0.06, flag, -3.6, 3.2, 1.5), box(0.8, 0.7, 0.8, 0x3f8fd6, -2.4, GROUND + 0.35, -1.1)); return b; }
 export const build = {
   lake(S) {
     // 풀밭과 나무, 오두막
@@ -62,12 +64,11 @@ export const build = {
   boat(S, lake) {
     for (const [x, z, r] of ISLES) { S.add(cyl(r - 1, r + 1.5, 2.4, 0xf0dca0, x, 0, z, 20), cyl(r - 4, r - 2, 1.6, 0x63b553, x, 1.6, z, 16)); for (let i = 0; i < 3; i++) { const p = new THREE.Group(), a = i * 2.1; p.add(cyl(0.3, 0.45, 6, 0x9a6b3c, 0, 3, 0)); for (let j = 0; j < 6; j++) { const l = box(3, 0.16, 0.9, 0x2f9e52, 1.4, 0, 0), q = new THREE.Group(); q.add(l); q.position.y = 6; q.rotation.set(0, j * 1.05, -0.35); p.add(q); } p.position.set(x + Math.cos(a) * (r - 5), 2, z + Math.sin(a) * (r - 5)); S.add(p); } }
     for (let i = 0; i < 20; i++) { const a = (i / 20) * 6.283; S.add(ball(0.9, i % 2 ? 0xe5484d : 0xffffff, Math.cos(a) * 97, 0.3, Math.sin(a) * 97)); } // 바다 끝 부표
-    // 갑판은 가로세로 7×4. 뱃머리가 +x
-    const b = new THREE.Group(); b.add(box(7, 1.1, 4, 0xe5484d, 0, 0.2, 0), box(6.6, 0.3, 3.6, 0xd9a66a, 0, GROUND - 0.15, 0), box(1.4, 0.95, 2.8, 0xe5484d, 4, 0.3, 0), box(0.8, 0.8, 1.6, 0xffffff, 4.9, 0.4, 0)); for (const s of [-1, 1]) b.add(box(7, 0.5, 0.3, 0xffffff, 0, GROUND + 0.2, s * 1.9)); b.add(box(0.8, 1.6, 0.9, 0x2b3b4d, -3.8, 0.9, 0), cyl(0.05, 0.05, 2.6, 0xffffff, -3.1, 2.2, 1.5), box(1, 0.6, 0.06, 0xffd84a, -3.6, 3.2, 1.5), box(0.8, 0.7, 0.8, 0x3f8fd6, -2.4, GROUND + 0.35, -1.1)); S.add(b);
+    const b = boatMesh(); S.add(b);
     const flocks = lake.spots.map(() => Array.from({ length: 4 }, () => { const q = gull(); S.add(q); return q; }));
     return (t, dt, lk, view) => {
-      const p = lk.me; b.position.set(p.x, view.bob0, p.z); b.rotation.set(Math.sin(t * 1.3) * 0.03, -p.h, Math.sin(t * 1.7) * 0.03, 'YXZ');
-      if (p.v > 4 && Math.random() < dt * 20) view.burst(p.x - Math.cos(p.h) * 4, 0.2, p.z - Math.sin(p.h) * 4, 0xffffff, 2, 2);
+      const p = lk.me; b.position.set(p.x, view.bob0 + p.y, p.z); b.rotation.set(Math.sin(t * 1.3) * 0.03, -p.h, Math.sin(t * 1.7) * 0.03, 'YXZ');
+      if (p.v > 4 && !p.air && Math.random() < dt * 20) view.burst(p.x - Math.cos(p.h) * 4, 0.2, p.z - Math.sin(p.h) * 4, 0xffffff, 2, 2);
       lk.spots.forEach((s, i) => { flocks[i].forEach((q, j) => { const a = t * 0.9 + j * 1.57 + i, r = 4 + (j % 2); q.position.set(s.x + Math.cos(a) * r, 6 + Math.sin(t * 2 + j) * 0.7 + j * 0.5, s.z + Math.sin(a) * r); q.rotation.y = -a - 1.57; q.userData.w.forEach((w, k) => (w.rotation.x = (k ? 1 : -1) * Math.sin(t * 9 + j) * 0.5)); }); if (Math.random() < dt * 5) view.burst(s.x + (Math.random() - 0.5) * 7, 0.2, s.z + (Math.random() - 0.5) * 7, 0xffffff, 3, 3); });
     };
   },

@@ -1,12 +1,14 @@
-import { Lake, FISH, RODS, PLACES, placeOf, rodLevel, DT } from './fishing.js?v=8e4d8504';
-import { View } from './view.js?v=8e4d8504';
-import { ITEMS, FOOD } from '../sea/sea.js?v=8e4d8504';
-import { CHARS } from '../view.js?v=8e4d8504';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=8e4d8504';
-import { Wallet, won, cut } from '../economy.js?v=8e4d8504';
-import { savedLook } from '../look.js?v=8e4d8504';
-import { initDress } from '../dress.js?v=8e4d8504';
-import { initUps } from '../upgrades.js?v=8e4d8504';
+import { Lake, FISH, RODS, PLACES, placeOf, rodLevel, DT } from './fishing.js?v=9fe4571f';
+import { View } from './view.js?v=9fe4571f';
+import { ITEMS, FOOD } from '../sea/sea.js?v=9fe4571f';
+import { CHARS } from '../view.js?v=9fe4571f';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=9fe4571f';
+import { Wallet, won, cut } from '../economy.js?v=9fe4571f';
+import { openRoom } from '../net.js?v=9fe4571f';
+import { Friends, startAt } from './friends.js?v=9fe4571f';
+import { savedLook } from '../look.js?v=9fe4571f';
+import { initDress } from '../dress.js?v=9fe4571f';
+import { initUps } from '../upgrades.js?v=9fe4571f';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), wallet = new Wallet(localStorage), touch = matchMedia('(pointer: coarse)').matches;
 let myChar = CHARS[localStorage.getItem('ppung.char')] ? localStorage.getItem('ppung.char') : 'bear', place = placeOf(localStorage.getItem('ppung.place')).id, view, lake = new Lake({}, place), playing = false, caught = 0, last = {};
@@ -40,14 +42,26 @@ $('sellAll').onclick = () => sell(FISH.map((_, i) => i));
 initUps(wallet, sfx, won, drawMarket);
 $('mute').onclick = () => { setMuted(!muted); picks(); };
 initDress(() => myChar, () => picks());
-$('start').onclick = () => { unlock(); lake = new Lake(wallet.ups(), place, wallet.rod()); view.setPlace(lake); view.setRod(wallet.rod()); $('walk').textContent = lake.place.speed ? '보트 몰기' : '걷기'; caught = 0; last = {}; held.clear(); playing = true; $('menu').hidden = true; $('hud').hidden = false; drawBag(); };
-$('quit').onclick = () => { playing = false; lake.me.fish = null; lake.me.ctl = { x: 0, z: 0 }; if (document.pointerLockElement) document.exitPointerLock(); $('menu').hidden = false; $('hud').hidden = true; drawMarket(); };
+$('start').onclick = () => { unlock(); lake = new Lake(wallet.ups(), place, wallet.rod()); Object.assign(lake.me, startAt(place)); view.setPlace(lake); view.setRod(wallet.rod()); $('walk').textContent = lake.place.speed ? '보트 몰기' : '걷기'; caught = 0; last = {}; held.clear(); playing = true; $('menu').hidden = true; $('hud').hidden = false; drawBag(); join(); };
+$('quit').onclick = () => { playing = false; leave(); lake.me.fish = null; lake.me.ctl = { x: 0, z: 0 }; if (document.pointerLockElement) document.exitPointerLock(); $('menu').hidden = false; $('hud').hidden = true; drawMarket(); };
+
+// ---------- 같은 곳에 있는 친구들 ----------
+// 장소마다 방이 하나씩 있어서, 낚시를 시작하면 저절로 들어간다. 인터넷이 안 되면 혼자 낚시한다
+const ID = crypto.randomUUID?.() || Math.random().toString(36).slice(2); let pals = new Friends(ID, IDS), room = null, trip = 0;
+async function join() {
+  leave(); const mine = ++trip;
+  try { const ch = await openRoom('FISH-' + place, (m) => { if (room !== ch) return; const r = pals.take(m, performance.now()); if (r === 'new') { sfx.cp(); toast('👋 친구가 왔어요!', 1400); } }); if (mine !== trip) return ch.close(); room = ch; }
+  catch (e) { console.warn(e); if (mine === trip) toast('인터넷이 안 돼서 혼자 낚시해요'); }
+}
+function leave() { trip++; if (room) { const ch = room; room = null; Promise.resolve(ch.send({ k: 'bye', id: ID })).catch(() => {}).finally(() => ch.close()); } pals = new Friends(ID, IDS); }
+function network(now, dt) { pals.step(dt, now); if (!room) return; const m = pals.state(lake.me, myChar, savedLook(), rodLevel(wallet.rod())); if (pals.due(m, now)) room.send(m); }
+addEventListener('pagehide', () => room?.send({ k: 'bye', id: ID }));
 
 // ---------- 조작 ----------
 const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, held = new Set(), stick = { id: -1, dx: 0, dy: 0 }, C = $('c'); let drag = -1, dx0 = 0, dy0 = 0;
 const look = (x, y, k) => { lake.me.a += x * k; lake.me.p = Math.max(-0.7, Math.min(0.5, lake.me.p - y * k)); };
 function rod() { if (playing && lake.rod() === 'far') { sfx.bounce(); toast('🌊 물을 보고 던져요!'); } }
-addEventListener('keydown', (e) => { if (!playing) return; if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) rod(); } });
+addEventListener('keydown', (e) => { if (!playing) return; if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) lake.jump(); } if (e.code === 'KeyE' && !e.repeat) rod(); });
 addEventListener('keyup', (e) => held.delete(e.code)); addEventListener('blur', () => held.clear()); addEventListener('contextmenu', (e) => { if (playing) e.preventDefault(); });
 C.onpointerdown = (e) => {
   if (!playing) return;
@@ -62,6 +76,7 @@ C.onpointermove = (e) => {
 };
 C.onpointerup = C.onpointercancel = (e) => { if (e.pointerId === stick.id) { stick.id = -1; stick.dx = stick.dy = 0; $('stick').hidden = true; } if (e.pointerId === drag) drag = -1; };
 $('rodBtn').onpointerdown = (e) => { e.preventDefault(); rod(); };
+$('jumpBtn').onpointerdown = (e) => { e.preventDefault(); lake.jump(); };
 function steer() { const me = lake.me, on = (k) => [...held].some((c) => KEYS[c] === k), f = on('f') - on('b') - stick.dy, r = on('r') - on('l') + stick.dx; me.ctl = { x: f * Math.cos(me.a) - r * Math.sin(me.a), z: f * Math.sin(me.a) + r * Math.cos(me.a) }; }
 
 // ---------- 화면 표시 ----------
@@ -73,6 +88,11 @@ function onEvent(e) {
     case 'bite': sfx.bite(); break;
     case 'leap': sfx.leap(); view.burst(e.x, 0.5, e.z, 0xffffff, 30, 10); break;
     case 'punch': sfx.punch(); view.shake = 0.12; break;
+    case 'jump': sfx.bounce(); break;
+    case 'step': { const all = lake.steps.length; if (e.n === all) { sfx.done(); toast('⭐ 최고 낚시 자리! 귀한 물고기만 나와요'); } else { sfx.coin(); toast(`${e.n}/${all}칸! 귀한 물고기가 더 잘 나와요`, 1200); } break; }
+    case 'ring': sfx.cp(); view.burst(e.x, 3, e.z, 0xffd84a, 20, 7); toast(e.n === 3 ? '⭐ 고리 3개! 다음엔 귀한 물고기만 나와요' : `고리 ${e.n}/3! 다음 물고기가 더 귀해져요`, 1600); break;
+    case 'land': sfx.plop(); view.burst(lake.me.x, 0.2, lake.me.z, 0xffffff, 12, 5); break;
+    case 'splash': sfx.land(); view.burst(e.x, 0.2, e.z, 0xffffff, 24, 8); toast('풍덩! 땅에서 다시 해 봐요', 1400); break;
     case 'gust': sfx.wind(); toast('💨 바람이 세게 불어요!', 1200); break;
     case 'bolt': sfx.thunder(); view.flash = 1; break;
     case 'escape': sfx.fall(); toast('앗! 생선이 도망갔어요'); break;
@@ -82,13 +102,15 @@ function onEvent(e) {
 function hud() {
   const f = lake.me.fish, fight = f?.st === 'fight'; $('fight').hidden = !fight; $('aim').hidden = fight; $('keys').style.opacity = lake.t > 15 ? 0 : 1;
   if (fight) { const F = FISH[f.kind]; $('fName').textContent = F.name; $('fTime').style.transform = `scaleX(${Math.max(0, f.t / f.max)})`; $('fHp').style.transform = `scaleX(${Math.max(0, f.hp / F.hp)})`; }
+  const up = Math.round((lake.place.speed ? lake.lucky / 3 : lake.me.on / lake.steps.length) * 100); if (up !== last.up) { last.up = up; $('high').textContent = up ? `⭐ 귀한 물고기 운 +${up}%` : ''; }
+  const n = pals.all.size; if (n !== last.n) { last.n = n; $('pals').textContent = n ? `👥 ${n + 1}명` : ''; }
   const cue = fight ? '생선을 때리세요 ✊' : f?.st === 'bite' ? '물었다! 당겨요!' : f ? '기다려요…' : touch ? '🎣 버튼으로 낚시' : '🎣 왼쪽 클릭으로 낚시'; if (cue !== last.cue) $('cue').textContent = last.cue = cue;
 }
 let prev = performance.now(), acc = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (now - prev) / 1000); prev = now; acc += dt;
   while (acc >= DT) { acc -= DT; if (playing) steer(); lake.step(); const ev = lake.events; lake.events = []; if (playing) ev.forEach(onEvent); }
-  view.draw(lake, dt); if (playing) hud();
+  if (playing) network(now, dt); view.draw(lake, dt, pals.all); if (playing) hud();
 }
 await document.fonts.load('56px Jua', '낚시터').catch(() => {});
 view = new View(C); picks(); drawPlace(); drawMarket(); requestAnimationFrame(frame);
