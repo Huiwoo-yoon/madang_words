@@ -1,7 +1,7 @@
 // 상점 화면: 튜브, 물약, 무기, 알바
-import { TUBES, ALBA, POTION, albaCost, albaMax, albaRate, won, cut } from './economy.js?v=fa26c8d4';
-import { ARMS } from './sea/arms.js?v=fa26c8d4';
-import { sfx } from './sound.js?v=fa26c8d4';
+import { TUBES, ALBA, POTION, levelCost, albaMax, albaRate, won, cut } from './economy.js?v=9ffb1043';
+import { ARMS } from './sea/arms.js?v=9ffb1043';
+import { sfx } from './sound.js?v=9ffb1043';
 
 const $ = (id) => document.getElementById(id);
 
@@ -28,7 +28,7 @@ export function initShop(wallet, onTube, farm) {
       const own = d.arms[a.id] || 0;
       return row(a.icon, `${a.name} <em>${own ? `${won(own * a.n)}개` : ''}</em>`, `${a.desc} · 살 때마다 +${a.n}개`, `💰 ${won(sale(a.price))}`, sale(a.price), () => wallet.buyArm(a));
     }));
-    $('alba').replaceChildren(...ALBA.map((a, i) => { const c = sale(albaCost(i, d.alba[i])); return row(a.icon, `${a.name} <em>Lv.${d.alba[i]}</em>`, a.desc, `💰 ${won(c)}`, c, () => wallet.buyAlba(i)); }));
+    $('alba').replaceChildren(...ALBA.map((a, i) => { const c = levelCost(a, d.alba[i], d.rebirth); return row(a.icon, `${a.name} <em>Lv.${won(d.alba[i])}</em>`, a.desc, `💰 ${won(c)}`, c, () => wallet.buyAlba(i)); }));
     if (focus) for (const b of document.querySelectorAll('#shop .item button')) if (b.getAttribute('aria-label').startsWith(focus)) { b.focus(); break; }
     money();
   }

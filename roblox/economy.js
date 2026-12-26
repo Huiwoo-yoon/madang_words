@@ -1,5 +1,5 @@
 // 돈, 상점 물건, 알바. 화면과 무관해서 node로도 돌릴 수 있다. 저장은 이 브라우저에만 된다.
-import { cleanUps, powers, upCost } from './upgrades.js?v=fa26c8d4';
+import { cleanUps, powers } from './upgrades.js?v=9ffb1043';
 export const TUBES = [
   { id: 'donut', icon: '🍩', name: '도넛 튜브', price: 0, grip: 0, desc: '많이 미끄러워요', base: 0xe9b36c, top: 0xff7fb6, dots: [0xffffff, 0xffe14d, 0x59d0ff, 0x8be36b] },
   { id: 'melon', icon: '🍉', name: '수박 튜브', price: 2000, grip: 0.7, desc: '조금 덜 미끄러워요', base: 0x2f9e44, top: 0xff5a5f, dots: [0x222222] },
@@ -38,12 +38,28 @@ const CHEAPER = 0.8; // 환생할 때마다 상점 값이 이만큼으로 (20%�
 export const cut = (price, rebirth) => Math.max(1, Math.round(price * CHEAPER ** rebirth));
 export const saleOf = (rebirth) => Math.floor((1 - CHEAPER ** rebirth) * 1000 + 1e-6) / 10; // 지금 몇 % 싼지
 
-// 알바 업그레이드를 제일 싼 것부터 살 수 있는 만큼 산다. d를 바로 고치고, 산 횟수를 돌려준다. costOf(i, 단계) = 원래 값
-export function albaMax(d, costOf = albaCost) {
-  for (let n = 0; ; n++) {
-    const costs = d.alba.map((lv, i) => cut(costOf(i, lv), d.rebirth)), i = costs.indexOf(Math.min(...costs));
-    if (!(d.coins >= costs[i])) return n;
-    d.coins -= costs[i]; d.alba[i]++;
+// 단계가 있는 것(알바, 업그레이드)의 깎은 값. t = { price, rate }
+// 단계가 1500쯤 되면 원래 값이 컴퓨터가 셀 수 있는 수를 넘는다. 그때는 로그로 셈해서 할인까지 한 값만 구한다
+const TOP = 1e15; // 이보다 높은 단계는 1을 더해도 컴퓨터가 구별하지 못한다
+export function levelCost(t, level, rebirth) {
+  if (level >= TOP) return Infinity;
+  const c = cut(Math.round(t.price * t.rate ** level), rebirth);
+  return Number.isFinite(c) ? c : Math.max(1, Math.round(Math.exp(Math.log(t.price) + level * Math.log(t.rate) + rebirth * Math.log(CHEAPER))));
+}
+// 알바 업그레이드를 제일 싼 것부터 살 수 있는 만큼 산다. d를 바로 고치고, 산 횟수를 돌려준다
+export function albaMax(d, list = ALBA) {
+  let n = 0;
+  const buy = (i, k, cost) => { d.coins -= k * cost; d.alba[i] += k; n += k; };
+  // 환생을 많이 하면 1돈짜리 단계가 수백만 개일 수 있어서, 어디까지 1돈인지 반씩 좁혀 찾아 한꺼번에 산다
+  list.forEach((t, i) => {
+    let lo = d.alba[i], hi = Math.max(lo, TOP); // lo 아래는 모두 1돈, hi부터는 아니다
+    while (lo < hi) { const m = Math.floor((lo + hi) / 2); if (levelCost(t, m, d.rebirth) === 1) lo = m + 1; else hi = m; }
+    buy(i, Math.min(lo - d.alba[i], Math.floor(d.coins)), 1);
+  });
+  for (;;) {
+    const costs = list.map((t, i) => levelCost(t, d.alba[i], d.rebirth)), i = costs.indexOf(Math.min(...costs));
+    if (!(d.coins >= costs[i]) || costs[i] === Infinity) return n;
+    buy(i, 1, costs[i]);
   }
 }
 
@@ -79,7 +95,8 @@ export class Wallet {
   tick() { this.change(() => {}); }
   earn(n) { this.change((d) => { d.coins += n; }); }
   // price는 원래 값. 환생한 만큼 깎아서 받는다
-  pay(base, fn) { return this.change((d) => { const price = cut(base, d.rebirth); if (!(d.coins >= price)) return false; d.coins -= price; fn(d); }); }
+  pay(base, fn) { return this.payAt((d) => cut(base, d.rebirth), fn); }
+  payAt(priceOf, fn) { return this.change((d) => { const price = priceOf(d); if (!(d.coins >= price)) return false; d.coins -= price; fn(d); }); }
   buyPotion() { return this.pay(POTION, (d) => { d.potions++; }); }
   usePotion() { return this.change((d) => { if (!d.potions) return false; d.potions--; }); }
   buyArm(a) { return this.pay(a.price, (d) => { d.arms[a.id] = (d.arms[a.id] || 0) + 1; }); }
@@ -94,9 +111,9 @@ export class Wallet {
   // 업그레이드 (upgrades.js): { id: 단계 }
   ups() { let o = {}; try { o = JSON.parse(this.storage.getItem('ppung.ups')) || {}; } catch { /* 위와 같음 */ } return cleanUps(o); }
   power() { return powers(this.ups()); }
-  upPrice(u) { return cut(upCost(u, this.ups()[u.id]), this.read().rebirth); }
-  buyUp(u) { const o = this.ups(); return this.pay(upCost(u, o[u.id]), () => { o[u.id]++; this.storage.setItem('ppung.ups', JSON.stringify(o)); }); }
-  buyAlba(i) { return this.pay(albaCost(i, this.read().alba[i]), (d) => { d.alba[i]++; }); }
+  upPrice(u) { return levelCost(u, this.ups()[u.id], this.read().rebirth); }
+  buyUp(u) { const o = this.ups(); return this.payAt((d) => levelCost(u, o[u.id], d.rebirth), () => { o[u.id]++; this.storage.setItem('ppung.ups', JSON.stringify(o)); }); }
+  buyAlba(i) { return this.payAt((d) => levelCost(ALBA[i], d.alba[i], d.rebirth), (d) => { d.alba[i]++; }); }
   buyAlbaMax() { return this.change((d) => albaMax(d) > 0); }
   // i번째 것을 많아야 most개 만든다
   exchange(i, most = Infinity) {
@@ -120,6 +137,7 @@ export class Wallet {
 
 const UNITS = ['', '만', '억', '조', '경', '해', '자', '양'];
 export function won(v) {
+  if (v === Infinity) return '최고';
   if (v < 10000) return Math.floor(v).toLocaleString('ko-KR');
   const u = Math.floor(Math.log10(v) / 4 + 1e-9);
   if (u >= UNITS.length) return v.toExponential(2);

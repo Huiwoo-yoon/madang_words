@@ -1,8 +1,8 @@
 // node test.mjs — 미로를 늘 빠져나갈 수 있는지, 벽을 못 뚫는지, 돈 계산이 맞는지 화면 없이 확인
 import assert from 'node:assert';
-import { Maze, LEVELS, autopilot, rng, GIFT, COIN } from './maze.js?v=fa26c8d4';
-import { Wallet as Purse } from '../economy.js?v=fa26c8d4';
-import { Wallet, ITEMS, ALBA, albaCost, albaRate, won } from './economy.js?v=fa26c8d4';
+import { Maze, LEVELS, autopilot, rng, GIFT, COIN } from './maze.js?v=9ffb1043';
+import { Wallet as Purse } from '../economy.js?v=9ffb1043';
+import { Wallet, ITEMS, ALBA, albaCost, albaRate, won } from './economy.js?v=9ffb1043';
 
 assert.equal(LEVELS.length, 20); assert.equal(LEVELS[0].reward, 1e4); assert.equal(LEVELS[19].reward, 1e8); assert(LEVELS.every((L, i) => !i || (L.reward > LEVELS[i - 1].reward && L.n >= LEVELS[i - 1].n))); console.log('상금', LEVELS.map((L) => won(L.reward)).join(' '));
 for (const [lv, L] of LEVELS.entries()) {

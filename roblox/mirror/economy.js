@@ -1,6 +1,6 @@
-import { Wallet as Purse, albaMax, cut, num } from '../economy.js?v=fa26c8d4';
-import { GUNS } from './rivals/guns.js?v=fa26c8d4';
-export { won, cut, albaMax } from '../economy.js?v=fa26c8d4';
+import { Wallet as Purse, albaMax, cut, levelCost, num } from '../economy.js?v=9ffb1043';
+import { GUNS } from './rivals/guns.js?v=9ffb1043';
+export { won, cut, albaMax, levelCost } from '../economy.js?v=9ffb1043';
 // 돈, 아이템, 알바. 화면과 무관해서 node로도 돌릴 수 있다. 저장은 이 브라우저에만 된다.
 // max = 한 판에 쓸 수 있는 횟수 (망치로 미로를 다 뚫어 버리지 못하게)
 export const ITEMS = [
@@ -50,11 +50,12 @@ export class Wallet {
   }
   tick() { this.change(() => {}); }
   earn(n) { this.change((d) => { d.coins += n; }); }
-  pay(base, fn) { return this.change((d) => { const price = cut(base, d.rebirth); if (!(d.coins >= price)) return false; d.coins -= price; fn(d); }); }
+  pay(base, fn) { return this.payAt((d) => cut(base, d.rebirth), fn); }
+  payAt(priceOf, fn) { return this.change((d) => { const price = priceOf(d); if (!(d.coins >= price)) return false; d.coins -= price; fn(d); }); }
   buyItem(i) { return this.pay(ITEMS[i].price, (d) => { d.items[i] += ITEMS[i].pack; }); }
   buyGun(g) { return this.pay(g.price, (d) => { d.guns[g.id] = (d.guns[g.id] || 0) + 1; }); }
   giveItem(i) { this.change((d) => { d.items[i]++; }); }
   useItem(i) { return this.change((d) => { if (!d.items[i]) return false; d.items[i]--; }); }
-  buyAlba(i) { return this.pay(albaCost(i, this.read().alba[i]), (d) => { d.alba[i]++; }); }
-  buyAlbaMax() { return this.change((d) => albaMax(d, albaCost) > 0); }
+  buyAlba(i) { return this.payAt((d) => levelCost(ALBA[i], d.alba[i], d.rebirth), (d) => { d.alba[i]++; }); }
+  buyAlbaMax() { return this.change((d) => albaMax(d, ALBA) > 0); }
 }

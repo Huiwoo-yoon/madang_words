@@ -47,7 +47,7 @@ export function initUps(wallet, sfx, won, onClose = () => {}) {
   function show() {
     const d = wallet.read(), L = wallet.ups(); q('.cash').textContent = `💰 ${won(d.coins)}`;
     rows.forEach((e, i) => {
-      const u = UPS[i], n = L[u.id], price = wallet.upPrice(u), b = e.querySelector('button'); e.querySelector('em').textContent = `Lv.${n}`;
+      const u = UPS[i], n = L[u.id], price = wallet.upPrice(u), b = e.querySelector('button'); e.querySelector('em').textContent = `Lv.${won(n)}`;
       e.querySelector('.now').textContent = `${n ? u.show(u.at(n)) : '지금은 없음'} → ${u.show(u.at(n + 1))}`; b.textContent = `💰 ${won(price)}`; b.setAttribute('aria-label', `${u.name} 올리기, ${won(price)}원`); b.classList.toggle('poor', price > d.coins);
     });
   }

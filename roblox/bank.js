@@ -1,5 +1,5 @@
 // 환전소와 환생 화면. class="bankBtn" 단추로 열고, 게임마다 같은 것을 쓴다
-import { GEMS, REBIRTH, saleOf, won } from './economy.js?v=fa26c8d4';
+import { GEMS, REBIRTH, saleOf, won } from './economy.js?v=9ffb1043';
 
 export function initBank(wallet, sfx) {
   const $ = (id) => document.getElementById(id), el = document.createElement('div'); el.id = 'bank'; el.hidden = true;
@@ -20,7 +20,7 @@ export function initBank(wallet, sfx) {
   function show() {
     const d = wallet.read(); q('.cash').textContent = `💰 ${won(d.coins)}`;
     gems.forEach((e, i) => { e.querySelector('em').textContent = `${won(d.gems[i])}개`; for (const b of e.querySelectorAll('button')) b.classList.toggle('poor', (i ? d.gems[i - 1] : d.coins) < GEMS[i].need); });
-    again.querySelector('em').textContent = `${d.rebirth}번`; again.querySelector('small').textContent = `다이아몬드 블록 ${won(d.gems[4])} / ${won(REBIRTH)}개 · 돈이 모두 없어져요`; again.querySelector('button').classList.toggle('poor', d.gems[4] < REBIRTH);
+    again.querySelector('em').textContent = `${won(d.rebirth)}번`; again.querySelector('small').textContent = `다이아몬드 블록 ${won(d.gems[4])} / ${won(REBIRTH)}개 · 돈이 모두 없어져요`; again.querySelector('button').classList.toggle('poor', d.gems[4] < REBIRTH);
     const most = Math.floor(d.gems[4] / REBIRTH); q('.max').textContent = `최대 환생하기 (${won(most)}번)`; q('.max').classList.toggle('poor', !most);
     q('h2 small').textContent = d.rebirth ? `지금 상점이 ${saleOf(d.rebirth)}% 싸요` : '할 때마다 상점이 20%씩 싸져요';
   }

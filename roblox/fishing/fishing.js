@@ -1,6 +1,6 @@
 // 낚시터 규칙. 화면과 무관해서 node로도 돌릴 수 있다 (test.mjs).
 // 찌를 던지고 → 물면 당기고 → 거대한 생선이 튀어 오르면 시간 안에 때려서 잡는다
-import { powers } from '../upgrades.js?v=fa26c8d4';
+import { powers } from '../upgrades.js?v=9ffb1043';
 export const DT = 1 / 60, CAST = 9, WALK = 6;
 // gifts: 나오는 무기 수, food: 나오는 어묵 수, price: 팔 때 받는 돈
 export const FISH = [

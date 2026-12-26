@@ -1,9 +1,9 @@
 // node test.mjs — 코스를 끝까지 갈 수 있는지, 규칙이 맞는지 화면 없이 확인
 import assert from 'node:assert';
-import { Sim, DT, wrap } from './sim.js?v=fa26c8d4';
-import { Buddy } from './ai.js?v=fa26c8d4';
-import { courses, obstacleAt } from './course.js?v=fa26c8d4';
-import { Wallet, TUBES, ALBA, albaCost, albaRate, betterTube, won, GEMS, REBIRTH, cut } from './economy.js?v=fa26c8d4';
+import { Sim, DT, wrap } from './sim.js?v=9ffb1043';
+import { Buddy } from './ai.js?v=9ffb1043';
+import { courses, obstacleAt } from './course.js?v=9ffb1043';
+import { Wallet, TUBES, ALBA, albaCost, albaRate, betterTube, won, GEMS, REBIRTH, cut, levelCost, albaMax } from './economy.js?v=9ffb1043';
 
 function play(name, setup, limit = 900, map = 0) {
   const sim = new Sim(true, 0, map), course = sim.course, brains = setup(sim), ev = {}, where = {};
@@ -90,6 +90,10 @@ for (const [type, lost] of [['waddle', 0], ['belly', 0], ['throw', 1]]) { const 
     m['ppung.vault'] = '{"rebirth":1}'; v.earn(1e6 - 50); assert(v.buyAlbaMax() && !v.buyAlbaMax()); const got = v.read(); assert(got.coins >= 0 && got.alba.every((lv, i) => lv > 0 && cut(albaCost(i, lv), 1) > got.coins));
     m['ppung.save'] = '{"coins":1000000}'; for (;;) { const a = v.read().alba, c = a.map((lv, i) => albaCost(i, lv)); if (!v.buyAlba(c.indexOf(Math.min(...c)))) break; } assert.deepEqual([v.read().alba, v.read().coins], [got.alba, got.coins]);
     m['ppung.vault'] = '{"rebirth":100000}'; v.earn(1e9); v.buyAlbaMax(); const c = v.read().coins; assert(c > 0); for (let i = 0; i < 4; i++) v.buyAlba(i); assert(v.read().coins >= c - 4); } // 값을 셀 수 없을 만큼 올려도 돈이 사라지지 않는다
+  // 환생을 아주 많이 하거나 단계가 아주 높아도 값이 숫자로 나오고(NaN 없음), 최대 업그레이드가 되고, 멈추지 않는다
+  for (const t of ALBA) for (const n of [0, 100, 3000, 3400, 5000, 1e6]) for (let lv = 0, was = 0; lv < 4000; lv++) { const c = levelCost(t, lv, n); assert(c >= 1 && c >= was, `${t.name} ${n} ${lv} ${c}`); was = c; }
+  for (const n of [5000, 1e6, 1e9, 1e14, 1e30, 1e60]) for (const coins of [7, 1e6, 1e40]) { const d = { coins, rebirth: n, alba: [1500, 1490, 0, 3] }, t0 = Date.now(), k = albaMax(d); assert(k > 0 && d.coins >= 0 && d.alba.every((lv) => lv <= 1e15), `${n} ${coins} ${k}`); assert(Date.now() - t0 < 200); assert(ALBA.every((t, i) => levelCost(t, d.alba[i], n) > d.coins)); assert(Number.isFinite(albaRate(d.alba))); assert(!/NaN|undef/.test(won(k) + d.alba.map((lv, i) => won(levelCost(ALBA[i], lv, n))))); }
+  { const m = { 'ppung.vault': '{"rebirth":5000}', 'ppung.save': '{"coins":1e6,"alba":[1500,1490,1490,1490]}' }, v = new Wallet({ getItem: (k) => m[k] ?? null, setItem: (k, x) => { m[k] = x; } }, () => 5); assert(v.buyAlba(0)); assert.equal(v.read().coins, 999999); assert(v.buyAlbaMax()); assert(v.read().alba[0] > 2000); }
   mem['ppung.save'] = '{broken'; assert.equal(w.read().coins, 0); assert.equal(betterTube('donut', 'tire'), 'tire'); assert.equal(betterTube('melon', 'x'), 'melon');
   assert.equal(won(9999.9), '9,999'); assert.equal(won(12345), '1.23만'); assert.equal(won(1e8), '1억'); assert.equal(ALBA.length, 4); }
 
