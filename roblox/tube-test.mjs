@@ -1,9 +1,9 @@
 // node test.mjs — 코스를 끝까지 갈 수 있는지, 규칙이 맞는지 화면 없이 확인
 import assert from 'node:assert';
-import { Sim, DT, wrap } from './sim.js?v=9ffb1043';
-import { Buddy } from './ai.js?v=9ffb1043';
-import { courses, obstacleAt } from './course.js?v=9ffb1043';
-import { Wallet, TUBES, ALBA, albaCost, albaRate, betterTube, won, GEMS, REBIRTH, cut, levelCost, albaMax } from './economy.js?v=9ffb1043';
+import { Sim, DT, wrap } from './sim.js?v=164ff2ef';
+import { Buddy } from './ai.js?v=164ff2ef';
+import { courses, obstacleAt } from './course.js?v=164ff2ef';
+import { Wallet, TUBES, ALBA, albaCost, albaRate, betterTube, won, GEMS, REBIRTH, cut, levelCost, albaMax } from './economy.js?v=164ff2ef';
 
 function play(name, setup, limit = 900, map = 0) {
   const sim = new Sim(true, 0, map), course = sim.course, brains = setup(sim), ev = {}, where = {};
@@ -95,7 +95,11 @@ for (const [type, lost] of [['waddle', 0], ['belly', 0], ['throw', 1]]) { const 
   for (const n of [5000, 1e6, 1e9, 1e14, 1e30, 1e60]) for (const coins of [7, 1e6, 1e40]) { const d = { coins, rebirth: n, alba: [1500, 1490, 0, 3] }, t0 = Date.now(), k = albaMax(d); assert(k > 0 && d.coins >= 0 && d.alba.every((lv) => lv <= 1e15), `${n} ${coins} ${k}`); assert(Date.now() - t0 < 200); assert(ALBA.every((t, i) => levelCost(t, d.alba[i], n) > d.coins)); assert(Number.isFinite(albaRate(d.alba))); assert(!/NaN|undef/.test(won(k) + d.alba.map((lv, i) => won(levelCost(ALBA[i], lv, n))))); }
   { const m = { 'ppung.vault': '{"rebirth":5000}', 'ppung.save': '{"coins":1e6,"alba":[1500,1490,1490,1490]}' }, v = new Wallet({ getItem: (k) => m[k] ?? null, setItem: (k, x) => { m[k] = x; } }, () => 5); assert(v.buyAlba(0)); assert.equal(v.read().coins, 999999); assert(v.buyAlbaMax()); assert(v.read().alba[0] > 2000); }
   mem['ppung.save'] = '{broken'; assert.equal(w.read().coins, 0); assert.equal(betterTube('donut', 'tire'), 'tire'); assert.equal(betterTube('melon', 'x'), 'melon');
-  assert.equal(won(9999.9), '9,999'); assert.equal(won(12345), '1.23만'); assert.equal(won(1e8), '1억'); assert.equal(ALBA.length, 4); }
+  assert.equal(won(9999.9), '9,999'); assert.equal(won(12345), '1.23만'); assert.equal(won(1e8), '1억');
+  // 큰 수: 한글 단위 → 무량대수를 겹쳐서 → 영어 이름. 'e'가 든 숫자는 나오지 않는다
+  for (const [v, s] of [[2.2e22, '220해'], [1e28, '1양'], [1.5e32, '1.5구'], [1e48, '1극'], [2.2e55, '2,200항하사'], [1e64, '1불가사의'], [1.23e68, '1.23무량대수'], [1e72, '1만 무량대수'], [3e76, '3억 무량대수'], [1e138, '1 quinquadragintillion'], [2.5e303, '2.5 centillion'], [Infinity, '최고']]) assert.equal(won(v), s);
+  for (let e = 0; e < 308; e += 0.25) assert(/^[\d,.]+([가-힣]*( 무량대수)?| [a-z]+illion)$/.test(won(10 ** e)), `${e} ${won(10 ** e)}`);
+  assert.equal(ALBA.length, 4); }
 
 // 온라인: 손님 쪽 계산이 방장과 0.1초 늦은 신호로도 붙어 있는지
 for (const map of [0, 1]) { const host = new Sim(true, 0, map), guest = new Sim(false, 0, map), q = [], b0 = new Buddy(0, true), b1 = new Buddy(1, true); let worst = 0, sum = 0, n = 0;

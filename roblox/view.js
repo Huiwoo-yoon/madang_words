@@ -1,7 +1,7 @@
 // three.js 화면: 강과 눈길, 절벽, 장애물, 펭귄, 튜브, 캐릭터, 방귀 구름
 import * as THREE from 'three';
-import { courses, obstacleAt } from './course.js?v=9ffb1043';
-import { PARTS, cleanLook } from './look.js?v=9ffb1043';
+import { courses, obstacleAt } from './course.js?v=164ff2ef';
+import { PARTS, cleanLook } from './look.js?v=164ff2ef';
 
 let course = courses[0]; // 지금 그려 둔 맵
 
@@ -201,7 +201,7 @@ function snowman(r) {
   return g;
 }
 // 얼굴이 +x를 본다
-function penguin(scarf) {
+export function penguin(scarf) {
   const g = new THREE.Group(), body = new THREE.Group(), navy = lam(0x2f4678), white = lam(0xffffff), orange = lam(0xff9a1f); g.add(body);
   const part = (r, m, x, y, z, sx, sy, sz) => { const o = mesh(new THREE.SphereGeometry(r, 16, 12), m, x, y, z); o.scale.set(sx, sy, sz); body.add(o); return o; };
   part(1, navy, 0, 1.25, 0, 0.95, 1.2, 1); part(0.9, white, 0.22, 1.15, 0, 0.92, 1.1, 0.85);

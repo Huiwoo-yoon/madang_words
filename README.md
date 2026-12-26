@@ -33,7 +33,7 @@
 | `parkour.sql` | 🏃 파쿠르 20단계 레벨별 순위 (실패 횟수·시간) |
 | `world.sql` | 🏆 블록 세상 트로피·점수 순위 (뷰 하나) |
 | `winter/` | 윈터 챔피언 (game/winter_olympics 복사, `config.js`·`schema.sql`만 뺌). `store.js`가 로그인 확인·닉네임을 선수 이름으로·메달 💎(금 100·은 60·동 30)·챔피언십 종합 우승 🏆+1을 계정(bm_saves 'winter')에 잇는다. Lv = 금메달 딴 종목 수. 역대 기록은 따로 `winter_records` 표 (game/winter_olympics/schema.sql) |
-| `roblox/` | 🧱 로블록스 게임 (뿡뿡 튜브·바다 싸움터·낚시터·거울 미로·거울 라이벌). 2026-12-26부터 여기서 바로 고친다(전에 복사해 온 `game/roblox/ppung`의 `madang.mjs`는 이 폴더를 덮어쓰므로 돌리지 않는다). 고친 뒤 `node roblox/stamp.mjs`로 js·css의 `?v=`를 새로 붙이고 테스트를 돌린다: `roblox/` 안의 `test.mjs`(계정), `tube-test.mjs`, `upgrades-test.mjs`, `fishing/test.mjs`, `sea/test.mjs`, `mirror/test.mjs`, `mirror/rivals/test.mjs`. `account.js`는 계정 연결과 💎·🏆·Lv 규칙, `upgrades.js`는 끝없는 업그레이드 20가지(값과 효과 숫자는 이 파일에만). 다섯 게임이 저장 한 줄(bm_saves 'roblox')을 같이 쓴다 |
+| `roblox/` | 🧱 로블록스 게임 (뿡뿡 튜브·바다 싸움터·낚시터·거울 미로·거울 라이벌). 2026-12-26부터 여기서 바로 고친다(전에 복사해 온 `game/roblox/ppung`의 `madang.mjs`는 이 폴더를 덮어쓰므로 돌리지 않는다). 고친 뒤 `node roblox/stamp.mjs`로 js·css의 `?v=`를 새로 붙이고 테스트를 돌린다: `roblox/` 안의 `test.mjs`(계정), `tube-test.mjs`, `upgrades-test.mjs`, `fishing/test.mjs`, `sea/test.mjs`, `mirror/test.mjs`, `mirror/rivals/test.mjs`. `account.js`는 계정 연결과 💎·🏆·Lv 규칙, `upgrades.js`는 끝없는 업그레이드 20가지(값과 효과 숫자는 이 파일에만). 낚시터의 장소 5곳·생선 21가지·낚싯대 7단계는 `fishing/fishing.js`, 풍경은 `fishing/scenes.js`. 다섯 게임이 저장 한 줄(bm_saves 'roblox')을 같이 쓴다 |
 | `friends.sql`, `friends/` | 🏡 우리 마당: 초대 코드 모임, 모두의 방·오늘의 질문·이어 그리기, 우체통, 미니룸, 추억(앨범·타임캡슐·생일), 부모님 칸 |
 
 ## 처음 한 번: 온라인 준비
