@@ -14,3 +14,8 @@ i.dia { width: 1.1em; height: .95em; clip-path: polygon(22% 0, 78% 0, 100% 36%, 
 #bank .go { margin: 14px 0 0; }
 .bankBtn { width: 100%; background: #bff1f7; font-size: 19px; white-space: nowrap; }
 .two { display: flex; gap: 8px; margin-top: 10px; } .two > * { flex: 1; margin-top: 0 !important; } .two:has(> #openShop[hidden]) { display: none; }
+/* 업그레이드 화면과 단추 (upgrades.js). 다섯 게임이 같이 쓴다 */
+.upBtn { width: 100%; margin-top: 8px; background: #d3f5c4; font-size: 19px; } .two { flex-wrap: wrap; } .two > .upBtn { flex: 1 0 100%; }
+#ups { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: safe center; padding: 16px; overflow: auto; touch-action: auto; }
+#ups .card { width: min(480px, 100%); text-align: left; } #ups header { display: flex; justify-content: space-between; align-items: center; font-size: 24px; } #ups h1 { font-size: 38px; }
+#ups .msg { position: sticky; top: 0; z-index: 1; color: #b3202c; margin: 4px 0; min-height: 24px; font-size: 16px; } #ups .msg:not(:empty) { padding: 6px 10px; border-radius: 8px; background: #ffe3e6; } #ups h2 { font-size: 20px; font-weight: 400; margin: 14px 0 6px; } #ups small { display: block; } #ups .now { color: #1f7a50; } #ups .go { margin: 14px 0 0; }

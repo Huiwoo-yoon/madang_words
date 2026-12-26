@@ -1,8 +1,8 @@
 // 낚시터 화면 (three.js). 산으로 둘러싸인 호수와 나무 부두
 import * as THREE from 'three';
-import { character, mesh, box, brick, lam } from '../view.js?v=2a8d26d5';
-import { V, label, wave } from '../sea/view.js?v=2a8d26d5';
-import { FISH, SHORE, SIDE, PIER } from './fishing.js?v=2a8d26d5';
+import { character, mesh, box, brick, lam } from '../view.js?v=2728236a';
+import { V, label, wave } from '../sea/view.js?v=2728236a';
+import { FISH, SHORE, SIDE, PIER } from './fishing.js?v=2728236a';
 
 const GROUND = 1, FEET = 0.65; // 땅 높이, 선 캐릭터의 발까지
 const cyl = (a, b, h, c, x, y, z, n = 8) => mesh(new THREE.CylinderGeometry(a, b, h, n), lam(c), x, y, z), ball = (r, c, x, y, z) => mesh(new THREE.SphereGeometry(r, 12, 8), lam(c), x, y, z);

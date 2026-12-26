@@ -1,6 +1,6 @@
-import { Wallet as Purse, cut, num } from '../economy.js?v=2a8d26d5';
-import { GUNS } from './rivals/guns.js?v=2a8d26d5';
-export { won, cut } from '../economy.js?v=2a8d26d5';
+import { Wallet as Purse, cut, num } from '../economy.js?v=2728236a';
+import { GUNS } from './rivals/guns.js?v=2728236a';
+export { won, cut } from '../economy.js?v=2728236a';
 // 돈, 아이템, 알바. 화면과 무관해서 node로도 돌릴 수 있다. 저장은 이 브라우저에만 된다.
 // max = 한 판에 쓸 수 있는 횟수 (망치로 미로를 다 뚫어 버리지 못하게)
 export const ITEMS = [
@@ -42,7 +42,7 @@ export class Wallet {
   change(fn) {
     const before = this.purse.read().coins, d = this.read(), t = this.now(); let ok;
     this.purse.change((p) => {
-      d.coins += p.coins - before + albaRate(d.alba) * Math.min(AWAY, Math.max(0, (t - d.last) / 1000)); d.last = t; // p.coins - before: 방금 뿡뿡 튜브 알바가 번 돈
+      d.coins += p.coins - before + albaRate(d.alba) * Math.min(AWAY + 3600 * this.purse.power().sleep, Math.max(0, (t - d.last) / 1000)); d.last = t; // p.coins - before: 방금 뿡뿡 튜브 알바가 번 돈
       ok = fn(d) !== false; p.coins = d.coins;
       this.storage.setItem('mirror.guns', JSON.stringify(d.guns)); this.storage.setItem(KEY, JSON.stringify({ last: d.last, items: d.items, alba: d.alba }));
     });

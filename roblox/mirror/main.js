@@ -1,12 +1,13 @@
-import { Maze, LEVELS, DX, DZ, COIN, GIFT, newSeed, turnTo, autopilot } from './maze.js?v=2a8d26d5';
-import { CHARS, IDS } from './chars.js?v=2a8d26d5';
-import { View } from './view.js?v=2a8d26d5';
-import { sfx, unlock, setMuted, muted } from './sound.js?v=2a8d26d5';
-import { openRoom, newCode } from './net.js?v=2a8d26d5';
-import { Wallet, ITEMS, COIN_MONEY, WIN_BONUS, won } from './economy.js?v=2a8d26d5';
-import { initShop } from './shop.js?v=2a8d26d5';
-import { Farm } from './farm.js?v=2a8d26d5';
-import { initBank } from '../bank.js?v=2a8d26d5';
+import { Maze, LEVELS, DX, DZ, COIN, GIFT, newSeed, turnTo, autopilot } from './maze.js?v=2728236a';
+import { CHARS, IDS } from './chars.js?v=2728236a';
+import { View } from './view.js?v=2728236a';
+import { sfx, unlock, setMuted, muted } from './sound.js?v=2728236a';
+import { openRoom, newCode } from './net.js?v=2728236a';
+import { Wallet, ITEMS, COIN_MONEY, WIN_BONUS, won } from './economy.js?v=2728236a';
+import { initShop } from './shop.js?v=2728236a';
+import { Farm } from './farm.js?v=2728236a';
+import { initBank } from '../bank.js?v=2728236a';
+import { initUps } from '../upgrades.js?v=2728236a';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => `${Math.floor(s / 60)}:${(Math.floor(s * 10) / 10 % 60).toFixed(1).padStart(4, '0')}`;
@@ -18,6 +19,7 @@ let myChar = CHARS[store.get('char')] ? store.get('char') : 'bear';
 const opened = () => { const n = +store.get('open') || 0; return Math.min(LEVELS.length - 1, n === 4 && store.get('best4') ? 5 : n); }; // 깨면 다음 미로가 열린다. 5단계가 끝이던 때 다 깬 사람은 6단계부터
 let level = Math.min(opened(), +store.get('level') || 0);
 let view, maze, me, mode = 'menu'; // menu | count | run | done
+let shoes = 1; // 이번 판의 걸음 업그레이드
 let others = [], startAt = 0, clock = 0, used = [], earned = 0, stickers = 0, glasses = 0, mapT = 0, touching = -1, stepAt = 0, dirty = true;
 
 // ---------- 메뉴 ----------
@@ -28,13 +30,14 @@ for (const id of IDS) {
 LEVELS.forEach((L, i) => {
   const b = document.createElement('button'); b.onclick = () => { level = i; store.set('level', i); showPicks(); demo(); }; $('levels').append(b);
 });
+const reward = () => Math.round(LEVELS[level].reward * wallet.purse.power().escape);
 function showPicks() {
   [...$('chars').children].forEach((b, i) => b.setAttribute('aria-pressed', IDS[i] === myChar));
   [...$('levels').children].forEach((b, i) => {
     const L = LEVELS[i]; b.disabled = i > opened(); b.setAttribute('aria-pressed', i === level);
     b.innerHTML = `${b.disabled ? '🔒' : L.icon}<small>${i + 1}단계</small>`; b.title = L.name;
   });
-  const t = store.get('best' + level); $('prize').textContent = `${level + 1}단계 ${LEVELS[level].name} · 탈출하면 💰 ${won(LEVELS[level].reward)}`; $('best').textContent = `${LEVELS[level].n}×${LEVELS[level].n}칸` + (t ? ` · 최고 기록 ${fmt(+t)}` : '');
+  const t = store.get('best' + level); $('prize').textContent = `${level + 1}단계 ${LEVELS[level].name} · 탈출하면 💰 ${won(reward())}`; $('best').textContent = `${LEVELS[level].n}×${LEVELS[level].n}칸` + (t ? ` · 최고 기록 ${fmt(+t)}` : '');
   $('mute').textContent = muted ? '소리 켜기' : '소리 끄기';
 }
 // 메뉴 뒤에서는 캐릭터가 혼자 미로를 걷는다
@@ -54,7 +57,7 @@ $('next').onclick = () => (role === 'host' ? startRace(level + 1) : start(level 
 
 // players: 온라인이면 [{id, char}]
 function start(lv, seed, players = []) {
-  level = lv; load(lv, seed);
+  level = lv; load(lv, seed); shoes = wallet.purse.power().shoes;
   if (role === 'none') store.set('level', lv);
   others = players.filter((p) => p.id !== ID).map((p) => ({ ...maze.spawn(), ...p, tx: me.x, tz: me.z, ta: me.a, time: 0, seen: performance.now() }));
   const mine = players.find((p) => p.id === ID); if (mine) me.char = mine.char;
@@ -172,8 +175,8 @@ function useItem(i) {
       if (maze.next(f.c, f.side) < 0) return '바깥 벽은 못 부숴요';
       smash(f.c, f.side); tell({ k: 'break', c: f.c, s: f.side });
     },
-    glasses() { glasses = GLASSES; toast('파란 벽이 거울이에요!'); },
-    map() { mapT = MAP; },
+    glasses() { glasses = GLASSES + wallet.purse.power().gadget; toast('파란 벽이 거울이에요!'); },
+    map() { mapT = MAP + wallet.purse.power().gadget; },
   };
   const why = act[ITEMS[i].id](); if (why) return no(why);
   wallet.useItem(i); used[i]++; if (ITEMS[i].id !== 'hammer') sfx[ITEMS[i].id](); dirty = true; showBag();
@@ -244,7 +247,7 @@ function walk(dt) {
   let f = on('f') - on('b') - stick.dy, r = on('r') - on('l') + stick.dx; const len = Math.hypot(f, r);
   if (len < 0.12) { touching = -1; return; }
   if (len > 1) { f /= len; r /= len; }
-  const v = SPEED * dt, ox = me.x, oz = me.z, vx = f * Math.cos(me.a) - r * Math.sin(me.a), vz = f * Math.sin(me.a) + r * Math.cos(me.a);
+  const v = SPEED * shoes * dt, ox = me.x, oz = me.z, vx = f * Math.cos(me.a) - r * Math.sin(me.a), vz = f * Math.sin(me.a) + r * Math.cos(me.a);
   const hit = maze.move(me, vx * v, vz * v), c = maze.cell(me.x, me.z); me.walk += Math.hypot(me.x - ox, me.z - oz);
   if (hit >= 0 && c === maze.exit && hit === maze.exitSide) return finish();
   if (hit >= 0 && hit !== touching && vx * DX[hit] + vz * DZ[hit] > 0.6) { sfx.bump(); $('c').animate([{ transform: 'scale(1.03)' }, { transform: 'none' }], 160); } // 쿵!
@@ -253,14 +256,14 @@ function walk(dt) {
   const th = maze.things[c];
   if (th && Math.hypot(me.x - (c % maze.n) - 0.5, me.z - Math.floor(c / maze.n) - 0.5) < 0.38) {
     maze.things[c] = 0; dirty = true;
-    if (th === COIN) { sfx.coin(); pay(COIN_MONEY); }
+    if (th === COIN) { sfx.coin(); pay(COIN_MONEY + wallet.purse.power().coin); }
     if (th === GIFT) { const i = Math.floor(Math.random() * ITEMS.length); wallet.giveItem(i); sfx.gift(); toast(`🎁 ${ITEMS[i].icon} ${ITEMS[i].name}!`); showBag(); }
   }
 }
 function finish() {
   mode = 'done'; me.time = clock; held.clear(); mapT = glasses = 0; unlockMouse(); sfx.done(); sendAt = 0;
   me.first = others.length > 0 && !others.some((o) => o.time && o.time < clock);
-  pay(LEVELS[level].reward + (me.first ? WIN_BONUS : 0)); globalThis.HOST?.award('maze', level + 1);
+  pay(reward() + (me.first ? WIN_BONUS : 0)); globalThis.HOST?.award('maze', level + 1);
   const best = +store.get('best' + level) || Infinity; me.record = clock < best; if (me.record) store.set('best' + level, clock);
   if (level === opened() && level < LEVELS.length - 1) store.set('open', level + 1);
   showRanks(); showResult(); show('end');
@@ -315,7 +318,7 @@ function frame(now) {
 await document.fonts.load('40px Jua', '출구0123456789').catch(() => {});
 let farm, showMoney;
 try {
-  view = new View($('c')); farm = new Farm($('farm')); showMoney = initShop(wallet, farm); initBank(wallet.purse, sfx);
+  view = new View($('c')); farm = new Farm($('farm')); showMoney = initShop(wallet, farm); initBank(wallet.purse, sfx); initUps(wallet.purse, sfx, won, showPicks);
   menu(); if (location.hash === '#shop') $('openShop').click();
   const invited = new URLSearchParams(location.search).get('room'); if (invited) $('code').value = invited.toUpperCase().slice(0, 5);
   requestAnimationFrame(frame);

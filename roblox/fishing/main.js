@@ -1,11 +1,12 @@
-import { Lake, FISH, DT } from './fishing.js?v=2a8d26d5';
-import { View } from './view.js?v=2a8d26d5';
-import { ITEMS, FOOD } from '../sea/sea.js?v=2a8d26d5';
-import { CHARS } from '../view.js?v=2a8d26d5';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=2a8d26d5';
-import { Wallet, won } from '../economy.js?v=2a8d26d5';
-import { savedLook } from '../look.js?v=2a8d26d5';
-import { initDress } from '../dress.js?v=2a8d26d5';
+import { Lake, FISH, DT } from './fishing.js?v=2728236a';
+import { View } from './view.js?v=2728236a';
+import { ITEMS, FOOD } from '../sea/sea.js?v=2728236a';
+import { CHARS } from '../view.js?v=2728236a';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=2728236a';
+import { Wallet, won } from '../economy.js?v=2728236a';
+import { savedLook } from '../look.js?v=2728236a';
+import { initDress } from '../dress.js?v=2728236a';
+import { initUps } from '../upgrades.js?v=2728236a';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), wallet = new Wallet(localStorage), touch = matchMedia('(pointer: coarse)').matches;
 let myChar = CHARS[localStorage.getItem('ppung.char')] ? localStorage.getItem('ppung.char') : 'bear', view, lake = new Lake(), playing = false, caught = 0, last = {};
@@ -17,16 +18,18 @@ $('itemList').innerHTML = ITEMS.slice(1, FOOD + 1).map((t) => `<li>${t.icon} ${t
 function picks() { [...$('chars').children].forEach((b, i) => b.setAttribute('aria-pressed', IDS[i] === myChar)); $('mute').textContent = muted ? '소리 켜기' : '소리 끄기'; view.setMan(myChar, savedLook()); }
 function drawBag() { const b = wallet.bag(); slots.forEach((s, i) => { const n = b[i + 1]; s.children[1].textContent = n || ''; s.classList.toggle('none', !n); s.setAttribute('aria-label', `${ITEMS[i + 1].name} ${n}개`); }); $('count').textContent = `🐟 ${caught}마리`; }
 // 생선 가게: 잡은 생선을 돈으로
+const prices = () => FISH.map((F) => Math.round(F.price * wallet.power().market));
 function drawMarket() {
-  const has = wallet.fish(), sum = has.reduce((s, n, i) => s + n * FISH[i].price, 0); $('money').textContent = `💰 ${won(wallet.read().coins)}`; $('sellAll').hidden = !sum; $('total').textContent = `+💰${won(sum)}`;
-  $('fishList').innerHTML = FISH.map((F, i) => (has[i] ? `<div class="item"><i style="background:#${F.body.toString(16).padStart(6, '0')}"></i><div><b>${F.name} ${has[i]}마리</b><small>한 마리 💰${won(F.price)}</small></div><button data-i="${i}" aria-label="${F.name} 1마리 팔기">1마리 팔기</button></div>` : '')).join('') || '<p>아직 팔 생선이 없어요. 낚시해서 잡아 오세요!</p>';
+  const has = wallet.fish(), price = prices(), sum = has.reduce((s, n, i) => s + n * price[i], 0); $('money').textContent = `💰 ${won(wallet.read().coins)}`; $('sellAll').hidden = !sum; $('total').textContent = `+💰${won(sum)}`;
+  $('fishList').innerHTML = FISH.map((F, i) => (has[i] ? `<div class="item"><i style="background:#${F.body.toString(16).padStart(6, '0')}"></i><div><b>${F.name} ${has[i]}마리</b><small>한 마리 💰${won(price[i])}</small></div><button data-i="${i}" aria-label="${F.name} 1마리 팔기">1마리 팔기</button></div>` : '')).join('') || '<p>아직 팔 생선이 없어요. 낚시해서 잡아 오세요!</p>';
 }
-function sell(kinds, most) { unlock(); const got = kinds.reduce((s, i) => s + wallet.sellFish(i, FISH[i].price, most), 0); if (got) { sfx.coin(); toast(`+💰${won(got)}`, 1200); } drawMarket(); }
+function sell(kinds, most) { unlock(); const price = prices(), got = kinds.reduce((s, i) => s + wallet.sellFish(i, price[i], most), 0); if (got) { sfx.coin(); toast(`+💰${won(got)}`, 1200); } drawMarket(); }
 $('fishList').onclick = (e) => { const i = e.target.dataset.i; if (i) { sell([+i], 1); $('fishList').querySelector(`[data-i="${i}"]`)?.focus(); } };
 $('sellAll').onclick = () => sell(FISH.map((_, i) => i));
+initUps(wallet, sfx, won, drawMarket);
 $('mute').onclick = () => { setMuted(!muted); picks(); };
 initDress(() => myChar, () => picks());
-$('start').onclick = () => { unlock(); lake = new Lake(); caught = 0; last = {}; held.clear(); playing = true; $('menu').hidden = true; $('hud').hidden = false; drawBag(); };
+$('start').onclick = () => { unlock(); lake = new Lake(wallet.ups()); caught = 0; last = {}; held.clear(); playing = true; $('menu').hidden = true; $('hud').hidden = false; drawBag(); };
 $('quit').onclick = () => { playing = false; lake.me.fish = null; lake.me.ctl = { x: 0, z: 0 }; if (document.pointerLockElement) document.exitPointerLock(); $('menu').hidden = false; $('hud').hidden = true; drawMarket(); };
 
 // ---------- 조작 ----------
@@ -60,12 +63,12 @@ function onEvent(e) {
     case 'leap': sfx.leap(); view.burst(e.x, 0.5, e.z, 0xffffff, 30, 10); break;
     case 'punch': sfx.punch(); view.shake = 0.12; break;
     case 'escape': sfx.fall(); toast('앗! 생선이 도망갔어요'); break;
-    case 'catch': for (const i of e.got) wallet.addBag(i, 1); wallet.addBag(FOOD, e.food); wallet.addFish(e.kind, 1); caught++; globalThis.HOST?.award('fish', e.kind); sfx.potato(); drawBag(); toast(`${FISH[e.kind].name} 잡았다! ${e.got.map((i) => ITEMS[i].icon + ITEMS[i].name).join(', ')} + 🍢×${e.food} · 팔면 💰${won(FISH[e.kind].price)}`, 3200); break;
+    case 'catch': for (const i of e.got) wallet.addBag(i, 1); wallet.addBag(FOOD, e.food); wallet.addFish(e.kind, e.n); caught += e.n; globalThis.HOST?.award('fish', e.kind); sfx.potato(); drawBag(); toast(`${FISH[e.kind].name}${e.n > 1 ? ` ${e.n}마리` : ''} 잡았다! ${e.got.map((i) => ITEMS[i].icon + ITEMS[i].name).join(', ')} + 🍢×${e.food} · 팔면 💰${won(prices()[e.kind] * e.n)}`, 3200); break;
   }
 }
 function hud() {
   const f = lake.me.fish, fight = f?.st === 'fight'; $('fight').hidden = !fight; $('aim').hidden = fight; $('keys').style.opacity = lake.t > 15 ? 0 : 1;
-  if (fight) { const F = FISH[f.kind]; $('fName').textContent = F.name; $('fTime').style.transform = `scaleX(${Math.max(0, f.t / F.time)})`; $('fHp').style.transform = `scaleX(${f.hp / F.hp})`; }
+  if (fight) { const F = FISH[f.kind]; $('fName').textContent = F.name; $('fTime').style.transform = `scaleX(${Math.max(0, f.t / f.max)})`; $('fHp').style.transform = `scaleX(${Math.max(0, f.hp / F.hp)})`; }
   const cue = fight ? '생선을 때리세요 ✊' : f?.st === 'bite' ? '물었다! 당겨요!' : f ? '기다려요…' : touch ? '🎣 버튼으로 낚시' : '🎣 왼쪽 클릭으로 낚시'; if (cue !== last.cue) $('cue').textContent = last.cue = cue;
 }
 let prev = performance.now(), acc = 0;

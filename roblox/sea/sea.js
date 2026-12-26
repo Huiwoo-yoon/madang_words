@@ -1,6 +1,7 @@
 // 바다 싸움터 규칙. 화면과 무관해서 node로도 돌릴 수 있다 (test.mjs).
 // 온라인에서는 각자 자기 캐릭터만 계산한다(local). 던진 것은 모두가 똑같이 그리고, 맞았는지는 맞은 쪽이 정한다.
-import { ARMS } from './arms.js?v=2a8d26d5';
+import { ARMS } from './arms.js?v=2728236a';
+import { powers } from '../upgrades.js?v=2728236a';
 export const DT = 1 / 60, SEA = 150, GOAL = 5, TIME = 300, RIDE = 1.7;
 const ACC = 14, DRAG = 1.5, BOOST = 1.9, GRAV = 20;
 export const FULL = 20; // 하트 10칸, 허기 10칸 (반 칸이 1)
@@ -85,10 +86,10 @@ export function aim(from, to, v, g) {
 }
 
 export class Sea {
-  // list: [{id, char, name, local, bot, arms, bag}]. bag은 낚시 가방 (번호마다 개수)
+  // list: [{id, char, name, local, bot, arms, bag}]. bag은 낚시 가방 (번호마다 개수), ups는 업그레이드 단계
   constructor(list, seed = 1) {
     this.t = 0; this.mode = 'count'; this.wait = 3; this.events = []; this.out = []; this.shots = []; this.nextShot = 0; this.seed = seed;
-    this.players = list.map((p, i) => ({ ...p, home: STARTS[i], inv: ITEMS.map((_, i) => Math.min(MAX_STACK, p.bag?.[i] || 0)), sel: 0, deaths: {}, ctl: { x: 0, z: 0, boost: false }, a: 0, p: -0.12, vy: 0, y: 0 }));
+    this.players = list.map((p, i) => ({ ...p, up: powers(p.ups), home: STARTS[i], inv: ITEMS.map((_, i) => Math.min(MAX_STACK, p.bag?.[i] || 0)), sel: 0, deaths: {}, ctl: { x: 0, z: 0, boost: false }, a: 0, p: -0.12, vy: 0, y: 0 }));
     for (const p of this.players) this.spawn(p);
     this.ice = Array.from({ length: 90 }, (_, i) => { let q, k = 0; do q = polar(12 + 130 * Math.sqrt(hash(seed + i * 3 + k * 991)), 360 * hash(seed + i * 7 + 1 + k++ * 773)); while (TRAPS.some((o) => o.solid && dist(o, q) < o.solid + 2)); return { ...q, back: 0 }; });
     this.gone = {}; // 터진 기뢰, 닫힌 조개가 돌아오는 시각
@@ -97,7 +98,7 @@ export class Sea {
   get(id) { return this.players.find((p) => p.id === id); }
   score(id) { return this.players.reduce((s, p) => s + (p.deaths[id] || 0), 0); }
   spawn(p) {
-    Object.assign(p, { x: p.home.x, z: p.home.z, vx: 0, vz: 0, y: 0, vy: 0, hp: FULL, food: FULL, dead: 0, guard: 2.5, safe: 0, stun: 0, slow: 0, slip: 0, ink: 0, pinch: 0, pinchT: 0, cold: 0, frozen: 0, regen: 0, tick: 0, cool: 0, lunch: LUNCH, by: null, byT: 0, fart: false, zone: null });
+    Object.assign(p, { x: p.home.x, z: p.home.z, vx: 0, vz: 0, y: 0, vy: 0, hp: FULL, food: FULL, dead: 0, guard: 2.5, safe: 0, stun: 0, slow: 0, slip: 0, ink: 0, pinch: 0, pinchT: 0, cold: 0, frozen: 0, regen: 0, tick: 0, cool: 0, lunch: LUNCH + p.up.lunch, by: null, byT: 0, fart: false, zone: null });
     p.a = Math.atan2(-p.home.z, -p.home.x);
     ITEMS.forEach((t, i) => { if (t.id) p.inv[i] = t.n * (p.arms?.[t.id] || 0); }); // 산 무기는 태어날 때마다 채운다
     if (p.bot) for (let k = 0; k < 3; k++) p.inv[1 + Math.floor(Math.random() * 10)]++; // AI는 낚시한 셈 치고 세 개씩
@@ -128,7 +129,7 @@ export class Sea {
     const c = p.ctl, len = Math.max(1, Math.hypot(c.x, c.z)), moving = Math.hypot(c.x, c.z) > 0.1;
     p.fart = !still && c.boost && moving && p.food > 6;
     if (p.fart) p.food = Math.max(0, p.food - dt / 2.4);
-    let acc = still ? 0 : ACC * (p.fart ? BOOST : 1), drag = DRAG;
+    let acc = still ? 0 : ACC * p.up.swim * (p.fart ? BOOST : 1), drag = DRAG;
     if (p.slow > 0) acc *= 0.5;
     if (z === 'weed') acc *= 0.35;
     if (z === 'oil' || p.slip > 0) { acc *= 0.25; drag = 0.12; }
@@ -147,7 +148,7 @@ export class Sea {
   // 마인크래프트처럼: 배부르면 하트가 차고, 배고프면 방귀를 못 뀌고, 다 떨어지면 하트가 준다
   hunger(p, dt) {
     p.food = Math.max(0, p.food - dt / 13);
-    if (p.food >= 16 && p.hp < FULL) { if ((p.regen += dt) > 2.5) { p.regen = 0; p.hp++; p.food -= 0.6; } }
+    if (p.food >= 16 && p.hp < FULL) { if ((p.regen += dt) > 2.5) { p.regen = 0; p.hp = Math.min(FULL, p.hp + 1); p.food -= 0.6; } }
     else if (p.food <= 0) { if ((p.regen += dt) > 4) { p.regen = 0; if (p.hp > 1) this.hurt(p, 1, { soft: true, starve: true }); } }
     else p.regen = 0;
   }
@@ -159,7 +160,7 @@ export class Sea {
   hurt(p, dmg, o = {}) {
     if (p.dead || p.guard > 0 || this.mode !== 'run') return false;
     if (o.trap) { if (p.safe > 0) return false; p.safe = 0.9; }
-    p.hp -= dmg; if (o.by && o.by !== p.id) { p.by = o.by; p.byT = 7; }
+    p.hp -= dmg * p.up.tough; if (o.by && o.by !== p.id) { p.by = o.by; p.byT = 7; }
     if (!o.soft) {
       if (o.knock) { const d = Math.hypot(o.dx, o.dz) || 1; p.vx = (o.dx / d) * o.knock; p.vz = (o.dz / d) * o.knock; }
       if (o.vy) { p.vy = o.vy; p.y = Math.max(p.y, 0.01); }

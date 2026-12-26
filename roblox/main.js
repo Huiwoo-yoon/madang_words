@@ -1,15 +1,16 @@
-import { Sim, DT } from './sim.js?v=2a8d26d5';
-import { courses } from './course.js?v=2a8d26d5';
-import { Buddy } from './ai.js?v=2a8d26d5';
-import { View, CHARS } from './view.js?v=2a8d26d5';
-import { sfx, fart, unlock, setMuted, muted } from './sound.js?v=2a8d26d5';
-import { openRoom, newCode } from './net.js?v=2a8d26d5';
-import { Wallet, tubeOf, betterTube, stageReward, FINISH_REWARD, COIN, won, PLACES } from './economy.js?v=2a8d26d5';
-import { initShop } from './shop.js?v=2a8d26d5';
-import { Farm } from './farm.js?v=2a8d26d5';
-import { cleanLook, savedLook } from './look.js?v=2a8d26d5';
-import { initDress } from './dress.js?v=2a8d26d5';
-import { initBank } from './bank.js?v=2a8d26d5';
+import { Sim, DT } from './sim.js?v=2728236a';
+import { courses } from './course.js?v=2728236a';
+import { Buddy } from './ai.js?v=2728236a';
+import { View, CHARS } from './view.js?v=2728236a';
+import { sfx, fart, unlock, setMuted, muted } from './sound.js?v=2728236a';
+import { openRoom, newCode } from './net.js?v=2728236a';
+import { Wallet, tubeOf, betterTube, stageReward, FINISH_REWARD, COIN, won, PLACES } from './economy.js?v=2728236a';
+import { initShop } from './shop.js?v=2728236a';
+import { Farm } from './farm.js?v=2728236a';
+import { cleanLook, savedLook } from './look.js?v=2728236a';
+import { initDress } from './dress.js?v=2728236a';
+import { initBank } from './bank.js?v=2728236a';
+import { betterUps, initUps } from './upgrades.js?v=2728236a';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -21,6 +22,7 @@ let me = 0, peer = null, lastMsg = 0, sendAt = 0, outbox = [], sentKey = '', cha
 const opened = () => !!store.get('best'); // 강을 한 번 깨면 눈썰매가 열린다
 let map = store.get('map') === '1' && opened() ? 1 : 0;
 const BEST = ['best', 'best2'];
+let ups = {}; // 이번 판의 튜브 업그레이드
 let tube = 'donut', paid = 0, earned = 0; // 이번 판의 튜브, 돈을 받은 스테이지, 번 돈
 const wallet = new Wallet(localStorage);
 const keys = { l: false, r: false, f: false };
@@ -60,27 +62,27 @@ function menu(err = '') {
   $('best').textContent = store.get(BEST[map]) ? `최고 기록 ${fmt(+store.get(BEST[map]))}` : '';
   showMute();
 }
-initDress(() => myChar, () => pickChar()); initBank(wallet, sfx);
+initDress(() => myChar, () => pickChar()); initBank(wallet, sfx); initUps(wallet, sfx, won);
 const showMute = () => ($('mute').textContent = muted ? '소리 켜기' : '소리 끄기');
 $('mute').onclick = () => { setMuted(!muted); showMute(); };
-$('solo').onclick = () => { unlock(); start('solo', [myChar, other(myChar)], wallet.read().tube, map, [savedLook()]); };
+$('solo').onclick = () => { unlock(); start('solo', [myChar, other(myChar)], wallet.read().tube, map, [savedLook()], betterUps(wallet.ups())); };
 $('quit').onclick = $('toMenu').onclick = $('cancel').onclick = () => { room?.send({ k: 'bye', id: ID }); menu(); };
 const replay = (btn, m) => {
-  if (role === 'guest') { room.send({ k: 'again', id: ID, map: m }); btn.textContent = '친구를 기다리는 중…'; } else start(role, chars, tube, m, looks);
+  if (role === 'guest') { room.send({ k: 'again', id: ID, map: m }); btn.textContent = '친구를 기다리는 중…'; } else start(role, chars, tube, m, looks, ups);
 };
 $('again').onclick = () => replay($('again'), map);
 $('next').onclick = () => replay($('next'), 1);
 
-function start(r, ids, tubeId, mapId, wear = []) {
+function start(r, ids, tubeId, mapId, wear = [], levels = {}) {
   map = mapId === 1 ? 1 : 0; view.setMap(map); showTicks();
-  role = r; chars = ids; looks = wear.map(cleanLook); tube = tubeOf(tubeId).id; paid = earned = 0; me = r === 'guest' ? 1 : 0;
-  sim = new Sim(r !== 'guest', tubeOf(tube).grip, map); buddy = r === 'solo' ? [new Buddy(1)] : []; outbox = [];
+  role = r; chars = ids; looks = wear.map(cleanLook); ups = betterUps(levels); tube = tubeOf(tubeId).id; paid = earned = 0; me = r === 'guest' ? 1 : 0;
+  sim = new Sim(r !== 'guest', tubeOf(tube).grip, map, ups); buddy = r === 'solo' ? [new Buddy(1)] : []; outbox = [];
   view.setPeople(ids, looks); view.setTube(tubeOf(tube)); $('me').textContent = map ? '🛷' : tubeOf(tube).icon;
   $('menu').hidden = $('end').hidden = $('shop').hidden = true; $('hud').hidden = false; $('again').textContent = '한 번 더'; $('next').textContent = `다음 맵: ${courses[1].name} ${courses[1].icon}`;
   $('n0').textContent = CHARS[ids[me]].emoji; $('n1').textContent = CHARS[ids[1 - me]].emoji;
   lastMsg = performance.now(); lastCount = 9; sentKey = '';
   toast(sim.course.stages[0].name);
-  if (r === 'host') room.send({ k: 'start', to: peer, chars: ids, tube, map, looks });
+  if (r === 'host') room.send({ k: 'start', to: peer, chars: ids, tube, map, looks, ups });
 }
 
 // ---------- 온라인 ----------
@@ -105,7 +107,7 @@ $('joinForm').onsubmit = async (e) => {
   $('err').textContent = '들어가는 중…';
   const r = await connect(code, guestMsg); if (!r) return;
   let tries = 0;
-  const hello = () => { if (peer) return clearInterval(joinTimer); if (++tries > 5) return menu('방을 찾지 못했어요. 코드를 확인해 주세요.'); room.send({ k: 'hello', id: ID, char: myChar, look: savedLook(), tube: wallet.read().tube }); };
+  const hello = () => { if (peer) return clearInterval(joinTimer); if (++tries > 5) return menu('방을 찾지 못했어요. 코드를 확인해 주세요.'); room.send({ k: 'hello', id: ID, char: myChar, look: savedLook(), tube: wallet.read().tube, ups: wallet.ups() }); };
   hello(); joinTimer = setInterval(hello, 1200);
 };
 let connecting = 0;
@@ -121,22 +123,22 @@ async function connect(code, onMsg) {
 function hostMsg(m) {
   if (m.k === 'hello') {
     if (peer && peer !== m.id) return room.send({ k: 'full', to: m.id });
-    if (peer && role === 'host') return room.send({ k: 'start', to: peer, chars, tube, map, looks }); // 시작 신호를 놓친 경우
+    if (peer && role === 'host') return room.send({ k: 'start', to: peer, chars, tube, map, looks, ups }); // 시작 신호를 놓친 경우
     peer = m.id;
-    start('host', [myChar, CHARS[m.char] ? (m.char === myChar ? other(myChar) : m.char) : other(myChar)], betterTube(wallet.read().tube, m.tube), map, [savedLook(), m.look]);
+    start('host', [myChar, CHARS[m.char] ? (m.char === myChar ? other(myChar) : m.char) : other(myChar)], betterTube(wallet.read().tube, m.tube), map, [savedLook(), m.look], betterUps(wallet.ups(), m.ups));
     return;
   }
   if (m.id !== peer || role !== 'host') return;
   lastMsg = performance.now();
   if (m.k === 'in') { buddy = []; sim.input(1, Math.sign(m.d) || 0, !!m.f); }
   if (m.k === 'potion') sim.drink();
-  if (m.k === 'again' && sim.mode === 'done') start('host', chars, tube, m.map ?? map, looks);
+  if (m.k === 'again' && sim.mode === 'done') start('host', chars, tube, m.map ?? map, looks, ups);
   if (m.k === 'bye') { peer = null; buddy = [new Buddy(1)]; toast('친구가 나가서 AI가 도와줘요'); }
 }
 function guestMsg(m) {
   if (m.to && m.to !== ID) return;
   if (m.k === 'full') return menu('이미 두 명이 하고 있는 방이에요.');
-  if (m.k === 'start') { peer = 'host'; clearInterval(joinTimer); return start('guest', m.chars.filter((c) => CHARS[c]), m.tube, m.map, Array.isArray(m.looks) ? m.looks.slice(0, 2) : []); }
+  if (m.k === 'start') { peer = 'host'; clearInterval(joinTimer); return start('guest', m.chars.filter((c) => CHARS[c]), m.tube, m.map, Array.isArray(m.looks) ? m.looks.slice(0, 2) : [], m.ups); }
   if (m.k === 'bye' && m.id !== ID) return menu('방장이 나갔어요.');
   if (m.k === 'st' && role === 'guest') { lastMsg = performance.now(); sim.unpack(m.s, 1); m.e.forEach(onEvent); }
 }
@@ -182,10 +184,10 @@ function onEvent(e) {
   if (e.type === 'coin') { const q = sim.course.coins[e.i]; view.burst(q.x, q.y + 0.6, q.z, 0xffd84a, 4); }
   if (e.type === 'penguin') { view.hops[e.i] = 0.5; view.burst(x, y, z, 0xffffff, 10); }
   if (role === 'menu') return;
-  if (e.type === 'coin') pay(COIN);
+  if (e.type === 'coin') pay(COIN + wallet.power().coin);
   if (e.type === 'cp') {
     let got = '';
-    if (e.n > paid) { paid = e.n; got = `  💰 +${pay(stageReward(e.n))}`; globalThis.HOST?.award('stage'); } // 되돌아갔다 다시 지나면 돈은 없다
+    if (e.n > paid) { paid = e.n; got = `  💰 +${pay(Math.round(stageReward(e.n) * wallet.power().prize))}`; globalThis.HOST?.award('stage'); } // 되돌아갔다 다시 지나면 돈은 없다
     toast(`${e.n + 1}. ${sim.course.stages[e.n].name}${got}`);
   }
   if (e.type === 'potion') { view.burst(x, y, z, 0xff5fa8, 20); toast('하트가 한 칸 늘었어요!'); }
@@ -195,7 +197,7 @@ function onEvent(e) {
 }
 function pay(n) { wallet.earn(n); earned += n; showMoney(); return won(n); }
 function finish() {
-  pay(FINISH_REWARD); globalThis.HOST?.award('finish', map); // HOST: 블록 마당 안에서 할 때만 있다 (에메랄드와 트로피)
+  pay(Math.round(FINISH_REWARD * wallet.power().prize)); globalThis.HOST?.award('finish', map); // HOST: 블록 마당 안에서 할 때만 있다 (에메랄드와 트로피)
   const t = sim.clock, best = +store.get(BEST[map]) || Infinity;
   if (t < best) store.set(BEST[map], t);
   $('next').hidden = map > 0; $('again').className = map ? 'go' : 'go alt';

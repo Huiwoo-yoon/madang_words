@@ -1,5 +1,6 @@
 // 게임 규칙과 물리. 화면과 무관해서 node로도 돌릴 수 있다 (test.mjs).
-import { courses, obstacleAt, RAFT_R } from './course.js?v=2a8d26d5';
+import { powers } from './upgrades.js?v=2728236a';
+import { courses, obstacleAt, RAFT_R } from './course.js?v=2728236a';
 
 export const DT = 1 / 60;
 const THRUST = 8.5, DRAG = 0.8, CURRENT = 0.9, GRAVITY = 18;
@@ -18,7 +19,9 @@ export class Sim {
   // authority=false 는 온라인 손님: 움직임만 미리 계산하고, 하트·체크포인트는 방장이 정한다.
   // grip: 튜브가 덜 미끄러운 정도 (0 = 기본)
   // map: 0 강, 1 눈썰매
-  constructor(authority = true, grip = 0, map = 0) {
+  // ups: 업그레이드 단계
+  constructor(authority = true, grip = 0, map = 0, ups = {}) {
+    this.up = powers(ups);
     const course = this.course = courses[map];
     this.authority = authority; this.grip = grip;
     this.t = 0; this.clock = 0;
@@ -80,12 +83,12 @@ export class Sim {
       if (r.turbo > 0) { p.gas = 1; p.dry = false; }
       p.fart = play && p.want && !p.dry && p.gas > 0;
       if (p.fart) {
-        p.gas -= GAS_USE * DT;
+        p.gas -= (GAS_USE / r.up.tank) * DT;
         if (p.gas <= 0) { p.gas = 0; p.dry = true; } // 다 쓰면 조금 찰 때까지 못 뀐다
         const a = r.th + p.phi;
-        ax -= Math.cos(a) * THRUST; az -= Math.sin(a) * THRUST;
+        ax -= Math.cos(a) * THRUST * r.up.fart; az -= Math.sin(a) * THRUST * r.up.fart;
       } else {
-        p.gas = Math.min(1, p.gas + GAS_FILL * DT);
+        p.gas = Math.min(1, p.gas + GAS_FILL * r.up.fill * DT);
         if (p.gas > 0.2) p.dry = false;
       }
     }
@@ -208,7 +211,7 @@ export class Sim {
     });
     course.potatoes.forEach((q, i) => {
       if (r.taken[i] || Math.hypot(q.x - r.x, q.z - r.z) > RAFT_R + 1.2) return;
-      r.taken[i] = true; r.turbo = TURBO; r.emit('potato', { i });
+      r.taken[i] = true; r.turbo = TURBO + r.up.potato; r.emit('potato', { i });
     });
     const next = course.stages[r.cp + 1];
     if (next && r.s >= next.s && !r.air) { r.cp++; r.hearts = r.maxHearts; r.emit('cp', { n: r.cp }); }
@@ -224,7 +227,7 @@ export class Sim {
 
   hurt() {
     if (!this.authority) return;
-    this.inv = 1.8;
+    this.inv = 1.8 + this.up.shield;
     this.emit('hurt');
     this.loseHeart();
   }

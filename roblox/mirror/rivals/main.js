@@ -1,13 +1,14 @@
-import { Rivals, DT, N, HP, WIN, LONG, TRAPS, mid } from './rivals.js?v=2a8d26d5';
-import { GUNS } from './guns.js?v=2a8d26d5';
-import { Bot } from './bot.js?v=2a8d26d5';
-import { DX, DZ } from '../maze.js?v=2a8d26d5';
-import { CHARS, IDS } from '../chars.js?v=2a8d26d5';
-import { View } from '../view.js?v=2a8d26d5';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=2a8d26d5';
-import { openRoom, newCode } from '../net.js?v=2a8d26d5';
-import { Wallet, won } from '../economy.js?v=2a8d26d5';
-import { initBank } from '../../bank.js?v=2a8d26d5';
+import { Rivals, DT, N, HP, WIN, LONG, TRAPS, mid } from './rivals.js?v=2728236a';
+import { GUNS } from './guns.js?v=2728236a';
+import { Bot } from './bot.js?v=2728236a';
+import { DX, DZ } from '../maze.js?v=2728236a';
+import { CHARS, IDS } from '../chars.js?v=2728236a';
+import { View } from '../view.js?v=2728236a';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=2728236a';
+import { openRoom, newCode } from '../net.js?v=2728236a';
+import { Wallet, won } from '../economy.js?v=2728236a';
+import { initBank } from '../../bank.js?v=2728236a';
+import { initUps } from '../../upgrades.js?v=2728236a';
 
 const $ = (id) => document.getElementById(id), KO_MONEY = 100, WIN_MONEY = 1000;
 const store = { get: (k) => localStorage.getItem('mirror.' + k), set: (k, v) => localStorage.setItem('mirror.' + k, v) };
@@ -25,7 +26,8 @@ function picks() {
   $('gunList').innerHTML = GUNS.map((g) => `<li>${!g.price || d.guns[g.id] ? '' : '🔒'}${g.icon} ${g.name}<small>${g.desc}</small></li>`).join('');
 }
 $('mute').onclick = () => { setMuted(!muted); picks(); };
-initBank(wallet.purse, sfx);
+initBank(wallet.purse, sfx); initUps(wallet.purse, sfx, won, picks);
+const bounty = (n) => Math.round(n * wallet.purse.power().bounty);
 // AI는 내가 가진 가장 비싼 무기보다 비싼 것은 들지 않는다 (싼 무기 몇 가지는 늘 쓴다)
 function cast(n) {
   const mine = wallet.read().guns, top = Math.max(40000, ...GUNS.filter((g) => mine[g.id]).map((g) => g.price)), can = GUNS.filter((g) => g.price && g.price <= top), free = IDS.filter((c) => c !== myChar);
@@ -37,7 +39,7 @@ function demo() { setup([{ id: 'show', char: myChar, name: '', local: true, bot:
 const show = (id) => { for (const k of ['menu', 'end', 'hud']) $(k).hidden = k !== id; };
 function clean() { $('ink').style.opacity = 0; $('veil').className = ''; $('big').textContent = $('cue').textContent = ''; }
 function menu(err = '') { leave(); mode = 'menu'; free(); show('menu'); $('home').hidden = $('chars').hidden = false; $('wait').hidden = true; $('err').textContent = err; clean(); picks(); demo(); }
-$('solo').onclick = () => { unlock(); start([{ id: ID, char: myChar, name: '나', local: true, guns: wallet.read().guns }, ...cast(botN)], newSeed()); };
+$('solo').onclick = () => { unlock(); start([{ id: ID, char: myChar, name: '나', local: true, guns: wallet.read().guns, ups: wallet.purse.ups() }, ...cast(botN)], newSeed()); };
 $('quit').onclick = $('toMenu').onclick = $('cancel').onclick = () => { room?.send({ k: 'bye', id: ID }); menu(); };
 $('again').onclick = () => (role === 'host' ? startRoom() : $('solo').onclick());
 function start(list, seed, boss) { setup(list, seed, boss); mode = 'play'; earned = 0; last = {}; held.clear(); firing = false; clean(); show('hud'); gunBar(); }
@@ -61,7 +63,7 @@ $('joinForm').onsubmit = async (e) => {
 $('begin').onclick = () => startRoom();
 const thrice = (m, ok) => { for (const t of [0, 700, 1500]) setTimeout(() => { if (ok()) room?.send(m); }, t); }; // 놓칠 수 있으니 세 번
 function startRoom() { if (members.length < 2) return menu('친구가 모두 나갔어요.'); const m = { k: 'start', seed: newSeed(), match: ++match, list: members }; thrice(m, () => match === m.match); online(m.seed); }
-function online(seed) { start(members.map((p) => ({ ...p, name: CHARS[p.char].name, local: p.id === ID, guns: p.id === ID ? wallet.read().guns : {} })), seed, role === 'host'); for (const p of game.players) p.seen = performance.now(); }
+function online(seed) { start(members.map((p) => ({ ...p, name: CHARS[p.char].name, local: p.id === ID, guns: p.id === ID ? wallet.read().guns : {}, ups: p.id === ID ? wallet.purse.ups() : {} })), seed, role === 'host'); for (const p of game.players) p.seen = performance.now(); }
 function onMsg(m) {
   if (role === 'host' && m.k === 'hello' && typeof m.id === 'string') {
     if (!members.some((p) => p.id === m.id)) { if (members.length >= 4 || mode === 'play') return room.send({ k: 'full', to: m.id }); const free = IDS.filter((c) => !members.some((p) => p.char === c)); members.push({ id: m.id, char: free.includes(m.char) ? m.char : free[0] }); if (mode === 'menu') lobby('친구에게 방 코드를 알려 주세요'); }
@@ -157,7 +159,7 @@ function onEvent(e) {
     case 'reload': if (isMe) sfx.reload(); break;
     case 'ko': {
       if (p) burst(p.x, p.z, 0xffffff, 16, 3); if (!play || !p) break; const b = e.by && game.get(e.by);
-      if (b === me && p !== me) { wallet.earn(KO_MONEY); earned += KO_MONEY; globalThis.HOST?.award('ko'); sfx.ko(); toast(`${who(p)} 쓰러뜨렸다! 💰 +${KO_MONEY}`); } else { if (p === me) sfx.lose(); toast(b ? `${who(b)} → ${who(p)}` : `${who(p)}: ${e.why === 'time' ? '시간이 너무 지났어요' : (TRAPS.find((o) => o.id === e.why)?.name ?? '함정') + '에 당했어요'}`); }
+      if (b === me && p !== me) { const got = bounty(KO_MONEY); wallet.earn(got); earned += got; globalThis.HOST?.award('ko'); sfx.ko(); toast(`${who(p)} 쓰러뜨렸다! 💰 +${won(got)}`); } else { if (p === me) sfx.lose(); toast(b ? `${who(b)} → ${who(p)}` : `${who(p)}: ${e.why === 'time' ? '시간이 너무 지났어요' : (TRAPS.find((o) => o.id === e.why)?.name ?? '함정') + '에 당했어요'}`); }
       break;
     }
     case 'end': if (play && game.mode === 'rest') { const w = game.get(e.w); $('big').textContent = last.big = w ? `${w === me ? '내가' : who(w)} 이겼다!` : '비겼다!'; if (w === me) sfx.gift(); } break;
@@ -167,7 +169,7 @@ function onEvent(e) {
 function finish() {
   if (room && game.out.length) network(performance.now()); // 마지막 라운드의 끝을 알리고 나서
   mode = 'end'; free(); held.clear(); firing = false; clean(); const r = game.ranking(), rivals = r.filter((p) => p !== me), alone = rivals.every((p) => p.left), win = game.score[me.id] >= WIN;
-  if (win) { wallet.earn(WIN_MONEY); earned += WIN_MONEY; globalThis.HOST?.award('rivals'); sfx.done(); } else sfx.lose();
+  if (win) { const got = bounty(WIN_MONEY); wallet.earn(got); earned += got; globalThis.HOST?.award('rivals'); sfx.done(); } else sfx.lose();
   const waiting = role === 'guest' && !game.get(hostId)?.left; $('endTitle').textContent = win ? '승리!' : alone ? '친구가 나갔어요' : '아쉬워요!';
   $('result').innerHTML = r.map((p, i) => `${['🥇', '🥈', '🥉', '4️⃣'][i]} ${CHARS[p.char].emoji} ${p === me ? '나' : p.name} ${game.score[p.id]}승`).join('<br>') + `<br><br>이번 판에 번 돈 💰 ${won(earned)}` + (waiting ? '<br>방장이 다음 판을 고르고 있어요' : '');
   $('again').hidden = role === 'guest' || (role === 'host' && alone); setTimeout(() => { if (mode === 'end') show('end'); }, 900);

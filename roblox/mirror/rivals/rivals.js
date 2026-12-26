@@ -1,9 +1,10 @@
 // 거울 라이벌 규칙. 화면과 무관해서 node로도 돌릴 수 있다.
 // 온라인에서는 각자 자기 캐릭터(local)만 계산하고, 맞았는지는 맞는 쪽이 정한다. 라운드의 끝은 방장(boss)이 정한다.
-import { Maze, LEVELS, DX, DZ, RADIUS, rng, turnTo } from '../maze.js?v=2a8d26d5';
-import { GUNS } from './guns.js?v=2a8d26d5';
+import { Maze, LEVELS, DX, DZ, RADIUS, rng, turnTo } from '../maze.js?v=2728236a';
+import { GUNS } from './guns.js?v=2728236a';
 
 const num = (v) => (Number.isInteger(v) && v >= 0 ? v : 0);
+import { powers } from '../../upgrades.js?v=2728236a';
 export const DT = 1 / 60, N = 13, HP = 100, WIN = 5, LONG = 60, SPEED = 2.5, REST = 8;
 // 함정 20가지. per 도는 시간(초), on 켜져 있는 시간. per가 없으면 늘 있고, 한 번 밟으면 again초 쉰다
 // area: 그 칸만이 아니라 둘레 area칸까지 (벽에 막히지 않은 곳만)
@@ -62,10 +63,10 @@ export function sees(m, a, b) {
 }
 
 export class Rivals {
-  // list: [{id, char, name, local, bot, guns: {무기 id: 산 횟수}}]
+  // list: [{id, char, name, local, bot, guns: {무기 id: 산 횟수}, ups: 업그레이드 단계}]
   constructor(list, seed, boss = true) {
     this.m = arena(seed); this.boss = boss; this.shots = []; this.events = []; this.out = []; this.score = {}; this.round = 0; this.sid = 0;
-    this.players = list.map((p, i) => ({ ...p, home: this.m.safe[i], gun: 0, walk: 0, p: 0, ctl: { f: 0, r: 0, fire: false } })); for (const p of list) this.score[p.id] = 0;
+    this.players = list.map((p, i) => ({ ...p, up: powers(p.ups), home: this.m.safe[i], gun: 0, walk: 0, p: 0, ctl: { f: 0, r: 0, fire: false } })); for (const p of list) this.score[p.id] = 0;
     this.next();
   }
   get(id) { return this.players.find((p) => p.id === id); }
@@ -92,7 +93,7 @@ export class Rivals {
 
   hurt(p, n, by, why, soft) {
     if (!p.local || p.dead || this.mode !== 'run' || p.safe || p.guard > 0) return false;
-    p.hp -= n; if (n) this.emit('hurt', { id: p.id, by, why, n, soft });
+    n *= p.up.tough; p.hp -= n; if (n) this.emit('hurt', { id: p.id, by, why, n, soft });
     if (n && !soft && by && by !== p.id) this.out.push({ k: 'hit', id: p.id, by, n });
     if (p.hp <= 0) { p.hp = 0; p.dead = true; this.emit('ko', { id: p.id, by, why }); this.out.push({ k: 'ko', id: p.id, by, why, n: this.round }); }
     return true;

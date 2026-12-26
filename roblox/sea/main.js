@@ -1,13 +1,14 @@
-import { Sea, DT, ITEMS, TRAPS, ICE, FOOD, FULL, GOAL, TIME, SEA } from './sea.js?v=2a8d26d5';
-import { Bot } from './bot.js?v=2a8d26d5';
-import { View } from './view.js?v=2a8d26d5';
-import { CHARS } from '../view.js?v=2a8d26d5';
-import { sfx, fart, unlock, setMuted, muted } from '../sound.js?v=2a8d26d5';
-import { openRoom, newCode } from '../net.js?v=2a8d26d5';
-import { Wallet, won, cut } from '../economy.js?v=2a8d26d5';
-import { cleanLook, savedLook } from '../look.js?v=2a8d26d5';
-import { initDress } from '../dress.js?v=2a8d26d5';
-import { initBank } from '../bank.js?v=2a8d26d5';
+import { Sea, DT, ITEMS, TRAPS, ICE, FOOD, FULL, GOAL, TIME, SEA } from './sea.js?v=2728236a';
+import { Bot } from './bot.js?v=2728236a';
+import { View } from './view.js?v=2728236a';
+import { CHARS } from '../view.js?v=2728236a';
+import { sfx, fart, unlock, setMuted, muted } from '../sound.js?v=2728236a';
+import { openRoom, newCode } from '../net.js?v=2728236a';
+import { Wallet, won, cut } from '../economy.js?v=2728236a';
+import { cleanLook, savedLook } from '../look.js?v=2728236a';
+import { initDress } from '../dress.js?v=2728236a';
+import { initBank } from '../bank.js?v=2728236a';
+import { initUps } from '../upgrades.js?v=2728236a';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), KO_MONEY = 100, WIN_MONEY = 500;
 const store = { get: (k) => localStorage.getItem('ppung.' + k), set: (k, v) => localStorage.setItem('ppung.' + k, v) };
@@ -27,14 +28,14 @@ function picks() {
   $('mute').textContent = muted ? '소리 켜기' : '소리 끄기'; document.querySelector('.purse').textContent = `💰 ${won(wallet.read().coins)}`;
 }
 $('mute').onclick = () => { setMuted(!muted); picks(); };
-initDress(() => myChar, () => demo()); initBank(wallet, sfx);
+initDress(() => myChar, () => demo()); initBank(wallet, sfx); initUps(wallet, sfx, won, () => picks());
 const cast = (n) => { const free = IDS.filter((c) => c !== myChar); return Array.from({ length: n }, (_, i) => ({ id: 'bot' + i, char: free[i], name: `AI ${CHARS[free[i]].name}`, local: true, bot: true })); };
 function setup(list, seed) { sea = new Sea(list, seed); me = sea.get(ID) || sea.players[0]; bots = list.filter((p) => p.bot).map((p) => new Bot(p.id)); view.setPeople(sea.players); }
 // 메뉴 뒤에서는 AI끼리 논다
 function demo() { setup([{ id: 'show', char: myChar, look: savedLook(), name: '', local: true, bot: true }, ...cast(3)], 3); sea.wait = 0; }
 const show = (id) => { for (const k of ['menu', 'end', 'hud']) $(k).hidden = k !== id; };
 function menu(err = '') { leave(); mode = 'menu'; free(); show('menu'); $('home').hidden = $('chars').hidden = false; $('wait').hidden = true; $('err').textContent = err; $('big').textContent = $('cue').textContent = ''; $('ink').style.opacity = 0; $('veil').className = ''; picks(); demo(); }
-$('solo').onclick = () => { unlock(); start([{ id: ID, char: myChar, look: savedLook(), name: '나', local: true, arms: wallet.read().arms, bag: wallet.bag() }, ...cast(botN)], 1 + Math.floor(Math.random() * 1e6)); };
+$('solo').onclick = () => { unlock(); start([{ id: ID, char: myChar, look: savedLook(), name: '나', local: true, arms: wallet.read().arms, bag: wallet.bag(), ups: wallet.ups() }, ...cast(botN)], 1 + Math.floor(Math.random() * 1e6)); };
 $('quit').onclick = $('toMenu').onclick = $('cancel').onclick = () => { room?.send({ k: 'bye', id: ID }); menu(); };
 $('again').onclick = () => (role === 'host' ? startRoom() : $('solo').onclick());
 function start(list, seed) { setup(list, seed); mode = 'play'; earned = 0; last = {}; held.clear(); lastCount = 9; show('hud'); drawBag(); }
@@ -57,7 +58,7 @@ $('joinForm').onsubmit = async (e) => {
 };
 $('begin').onclick = () => startRoom();
 function startRoom() { if (members.length < 2) return menu('친구가 모두 나갔어요.'); const m = { k: 'start', seed: 1 + Math.floor(Math.random() * 1e6), round: ++round, list: members }; for (const t of [0, 700, 1500]) setTimeout(() => { if (round === m.round) room?.send(m); }, t); online(m.seed); } // 놓칠 수 있으니 세 번
-function online(seed) { start(members.map((p) => ({ ...p, name: CHARS[p.char].name, local: p.id === ID, arms: p.id === ID ? wallet.read().arms : {}, bag: p.id === ID ? wallet.bag() : [] })), seed); const now = performance.now(); for (const p of sea.players) p.seen = now; }
+function online(seed) { start(members.map((p) => ({ ...p, name: CHARS[p.char].name, local: p.id === ID, arms: p.id === ID ? wallet.read().arms : {}, bag: p.id === ID ? wallet.bag() : [], ups: p.id === ID ? wallet.ups() : {} })), seed); const now = performance.now(); for (const p of sea.players) p.seen = now; }
 function onMsg(m) {
   if (role === 'host' && m.k === 'hello' && typeof m.id === 'string') {
     if (!members.some((p) => p.id === m.id)) { if (members.length >= 4 || mode === 'play') return room.send({ k: 'full', to: m.id }); const free = IDS.filter((c) => !members.some((p) => p.char === c)); members.push({ id: m.id, char: free.includes(m.char) ? m.char : free[0], look: cleanLook(m.look) }); if (mode === 'menu') lobby('친구에게 방 코드를 알려 주세요'); }
@@ -126,6 +127,7 @@ function hud(now) {
   if (me.zone && me.zone !== last.zone) { const o = TRAPS.find((q) => q.id === me.zone); toast(`${o.icon} ${o.name}! ${o.tip}`); } last.zone = me.zone;
 }
 // 낚시 가방에서 꺼내 쓴 것은 정말 줄어든다
+const bounty = (n) => Math.round(n * wallet.power().bounty);
 const bagged = (i, n) => { if (i > ICE && i <= FOOD) wallet.addBag(i, n); };
 function onEvent(e) {
   const mine = e.id === me.id, p = e.id ? sea.get(e.id) : null, at = p || e, near = Math.hypot((at.x ?? me.x) - me.x, (at.z ?? me.z) - me.z) < 45, play = mode === 'play', snd = (k) => { if (play && near) sfx[k](); };
@@ -140,7 +142,7 @@ function onEvent(e) {
     case 'snap': snd('smack'); break;
     case 'heal': if (mine && play) { view.burst(me.x, 1.5, me.z, 0xff4d5e, 10, 4); toast('🦇 하트를 빼앗았다!', 900); } break;
     case 'eat': if (mine) { if (play && e.own) bagged(FOOD, -1); snd('eat'); } break;
-    case 'ko': if (p) view.burst(p.x, p.y + 1, p.z, 0xffffff, 26, 8); if (!play) break; { const b = sea.get(e.by), who = (q) => (q === me ? '나' : `${CHARS[q.char].emoji} ${q.name}`); if (e.by === me.id && !mine) { wallet.earn(KO_MONEY); earned += KO_MONEY; globalThis.HOST?.award('ko'); sfx.cp(); toast(`${who(p)} 쓰러뜨렸다! 💰 +${KO_MONEY}`); } else { if (mine) sfx.over(); toast(b ? `${who(b)} → ${who(p)}` : `${who(p)}: ${TRAPS.find((o) => o.id === e.trap)?.name ?? '바다'}에 당했어요`); } } break;
+    case 'ko': if (p) view.burst(p.x, p.y + 1, p.z, 0xffffff, 26, 8); if (!play) break; { const b = sea.get(e.by), who = (q) => (q === me ? '나' : `${CHARS[q.char].emoji} ${q.name}`); if (e.by === me.id && !mine) { const got = bounty(KO_MONEY); wallet.earn(got); earned += got; globalThis.HOST?.award('ko'); sfx.cp(); toast(`${who(p)} 쓰러뜨렸다! 💰 +${won(got)}`); } else { if (mine) sfx.over(); toast(b ? `${who(b)} → ${who(p)}` : `${who(p)}: ${TRAPS.find((o) => o.id === e.trap)?.name ?? '바다'}에 당했어요`); } } break;
     case 'spawn': if (mine) snd('respawn'); break;
     case 'over': if (play) finish(); break;
   }
@@ -148,7 +150,7 @@ function onEvent(e) {
 function finish() {
   if (room) for (const [ms, s] of [0, 300, 900].map((v) => [v, { ...sea.state(me), round }])) setTimeout(() => room?.send(s), ms); // 마지막 점수를 놓치지 않게
   mode = 'end'; free(); held.clear(); const r = sea.ranking(), rivals = r.filter((p) => p !== me), top = sea.score(me.id), best = Math.max(0, ...rivals.map((p) => sea.score(p.id))), win = top > best || (top === best && r[0] === me && top > 0);
-  if (win) { wallet.earn(WIN_MONEY); earned += WIN_MONEY; globalThis.HOST?.award('sea'); sfx.done(); } else sfx.over();
+  if (win) { const got = bounty(WIN_MONEY); wallet.earn(got); earned += got; globalThis.HOST?.award('sea'); sfx.done(); } else sfx.over();
   const alone = rivals.every((p) => p.left), waiting = role === 'guest' && !sea.get(hostId)?.left; $('endTitle').textContent = alone ? '친구가 나갔어요' : win ? '이겼다!' : '아쉬워요!'; $('result').innerHTML = r.map((p, i) => `${['🥇', '🥈', '🥉', '4️⃣'][i]} ${CHARS[p.char].emoji} ${p === me ? '나' : p.name} ${sea.score(p.id)}번`).join('<br>') + `<br><br>이번 판에 번 돈 💰 ${won(earned)}` + (waiting ? '<br>방장이 다음 판을 고르고 있어요' : '');
   $('again').hidden = role === 'guest' || alone; for (const k of ['ink', 'cue', 'big']) k === 'ink' ? ($('ink').style.opacity = 0) : ($(k).textContent = ''); $('veil').className = ''; setTimeout(() => { if (mode === 'end') show('end'); }, 900);
 }
