@@ -1,17 +1,17 @@
 // 낚시터 화면 (three.js). 사람, 낚싯대, 생선. 풍경은 scenes.js
 import * as THREE from 'three';
-import { character, box } from '../view.js?v=164ff2ef';
-import { V, wave } from '../sea/view.js?v=164ff2ef';
-import { FISH, RODS, rodLevel } from './fishing.js?v=164ff2ef';
-import { ENV, GROUND, build, cyl, ball } from './scenes.js?v=164ff2ef';
+import { character, box } from '../view.js?v=8e4d8504';
+import { V, wave } from '../sea/view.js?v=8e4d8504';
+import { FISH, RODS, rodLevel } from './fishing.js?v=8e4d8504';
+import { ENV, GROUND, build, cyl, ball } from './scenes.js?v=8e4d8504';
 
 const FEET = 0.65, calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // 선 캐릭터의 발까지, 번쩍임을 줄일지
 // 마인크래프트처럼 네모난 거대한 생선. 머리가 +x
 export function bigFish(k) {
-  const F = FISH[k], g = new THREE.Group(), body = new THREE.Color(F.body), belly = new THREE.Color(F.belly);
+  const F = FISH[k], g = new THREE.Group(), body = new THREE.Color(F.body), belly = new THREE.Color(F.belly), stripe = new THREE.Color(F.stripe);
   const cube = (w, h, d, c, x, y, z) => { const m = box(w, h, d, 0xffffff, x, y, z); m.material.color.copy(c); g.add(m); return m; };
   const tall = [0.5, 0.9, 1.4, 1.8, 2, 2, 1.7, 1.2];
-  tall.forEach((h, i) => { for (let j = -2; j < 2; j++) cube(0.6, h / 2, 0.45 + h * 0.3, (j < 0 ? belly : body).clone().multiplyScalar(0.78 + 0.3 * (((i * 7 + j * 5 + 40) * 13) % 10) / 10), i * 0.6 - 2.1, (j + 0.5) * (h / 2), 0); });
+  tall.forEach((h, i) => { for (let j = -2; j < 2; j++) cube(0.6, h / 2, 0.45 + h * 0.3, (F.stripe !== undefined && j >= 0 && i % 3 === 1 ? stripe : j < 0 ? belly : body).clone().multiplyScalar(0.78 + 0.3 * (((i * 7 + j * 5 + 40) * 13) % 10) / 10), i * 0.6 - 2.1, (j + 0.5) * (h / 2), 0); });
   const fin = body.clone().multiplyScalar(0.6), tail = new THREE.Group(); g.add(tail); tail.position.x = -2.4;
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const m = cube(0.5, 0.5, 0.2, fin, -0.25 - i * 0.4, s * (0.3 + i * 0.4), 0); tail.add(m); }
   for (let i = 0; i < 4; i++) cube(0.6, 0.55, 0.16, fin, i * 0.6 - 0.9, 2.1 - Math.abs(i - 1.5) * 0.15, 0);
@@ -19,7 +19,7 @@ export function bigFish(k) {
   for (let i = 0; i < (F.nose || 0); i++) cube(0.5, 0.34 - i * 0.05, 0.34 - i * 0.05, new THREE.Color(0xfff2d0), 2.7 + i * 0.45, 0.1, 0);
   if (F.fin) for (let i = 0; i < 3; i++) cube(1.1 - i * 0.3, 0.5, 0.18, fin, -0.1 - i * 0.2, 2.5 + i * 0.45, 0);
   if (F.glow) g.traverse((m) => { if (m.isMesh) m.material.emissive.copy(m.material.color).multiplyScalar(0.45); });
-  cube(0.3, 0.3, 0.6, fin, 2.4, -0.15, 0); g.userData.tail = tail; return g;
+  cube(0.3, 0.3, 0.6, fin, 2.4, -0.15, 0); g.userData.tail = tail; g.userData.size = [F.size || 1, F.long || 1]; return g;
 }
 export class View {
   constructor(canvas) {
@@ -61,7 +61,7 @@ export class View {
       if (!this.fish) { this.fish = bigFish(f.kind); this.fish.userData.t = 0; this.scene.add(this.fish); }
       const F = this.fish, k = Math.min(1, (F.userData.t += dt) / 0.45), hit = f.shake, c = this.cam.position.clone().addScaledVector(d, 8.5);
       F.position.set(c.x + (Math.random() - 0.5) * hit * 0.5, -3 + (c.y + 3.2) * k + Math.sin(k * 3.14) * 2 + Math.sin(t * 5) * 0.25, c.z + (Math.random() - 0.5) * hit * 0.5);
-      F.rotation.set(0, -p.a - Math.PI / 2 + Math.sin(t * 2.2) * 0.2, 0.35 + Math.sin(t * 7) * 0.12 + hit * 0.25); F.scale.setScalar(1.5 * (1 - hit * 0.08)); F.userData.tail.rotation.y = Math.sin(t * 16) * 0.6;
+      F.rotation.set(0, -p.a - Math.PI / 2 + Math.sin(t * 2.2) * 0.2, 0.35 + Math.sin(t * 7) * 0.12 + hit * 0.25); F.scale.setScalar(1.5 * F.userData.size[0] * (1 - hit * 0.08)); F.scale.x *= F.userData.size[1]; F.userData.tail.rotation.y = Math.sin(t * 16) * 0.6;
     } else if (this.fish) { this.scene.remove(this.fish); this.fish = null; }
     for (const q of this.drops) { q.m.visible = (q.life -= dt) > 0; if (!q.m.visible) continue; q.vy -= 14 * dt; q.m.position.x += q.vx * dt; q.m.position.y += q.vy * dt; q.m.position.z += q.vz * dt; }
     if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 1.6);

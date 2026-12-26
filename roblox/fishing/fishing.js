@@ -1,6 +1,7 @@
 // 낚시터 규칙. 화면과 무관해서 node로도 돌릴 수 있다 (test.mjs).
 // 찌를 던지고 → 물면 당기고 → 거대한 생선이 튀어 오르면 시간 안에 때려서 잡는다
-import { powers } from '../upgrades.js?v=164ff2ef';
+import { powers } from '../upgrades.js?v=8e4d8504';
+import { MORE } from './more.js?v=8e4d8504';
 export const DT = 1 / 60, CAST = 9, WALK = 6;
 // gifts: 나오는 무기 수, food: 나오는 어묵 수, price: 팔 때 받는 돈. 저장(ppung.fish)이 이 순서를 쓰니 새 생선은 맨 뒤에 넣는다
 // 모양: nose 뾰족한 코 길이, fin 큰 등지느러미, glow 스스로 빛남
@@ -26,6 +27,7 @@ export const FISH = [
   { name: '폭풍 가오리', hp: 23, time: 7.5, gifts: 2, food: 3, price: 3000, body: 0x4a4f7a, belly: 0xb9b4e0 },
   { name: '먹구름 상어', hp: 30, time: 8.5, gifts: 2, food: 3, price: 10000, body: 0x2b3140, belly: 0x7f8aa0, fin: true },
   { name: '폭풍의 용', hp: 38, time: 10, gifts: 3, food: 3, price: 100000, body: 0x2fbf9a, belly: 0xffe14d, fin: true, glow: true, nose: 1 },
+  ...MORE, // 21번부터 100종 (more.js)
 ];
 // 낚싯대. 차례로 하나씩 올린다. bite: 무는 빠르기, hit: 때리는 힘, luck: 귀한 생선이 나올 운 (모두 배)
 export const RODS = [
@@ -42,18 +44,20 @@ export const rodLevel = (n) => Math.max(0, Math.min(RODS.length - 1, Math.floor(
 export const SHORE = 16, SIDE = 26, PIER = { w: 2.2, x0: 18, x1: 27, z: 9 };
 export const land = (x, z, m = 0) => (x > -SHORE + m && x < -m && Math.abs(z) < SIDE - m) || (x > -1 && x < PIER.x1 - m && Math.abs(z) < PIER.w - m) || (x > PIER.x0 + m && x < PIER.x1 - m && Math.abs(z) < PIER.z - m);
 
-// 낚시하는 곳. land(x, z, m) 걸을 수 있는 땅, water(x, z) 찌를 던질 수 있는 물, kinds·odds 나오는 생선(뒤로 갈수록 귀하다)
+// 낚시하는 곳. land(x, z, m) 걸을 수 있는 땅, water(x, z) 찌를 던질 수 있는 물, kinds 나오는 생선(뒤로 갈수록 귀하다)
 const near = (x, z, a, b) => Math.hypot(x - a, z - b);
 export const HOLE = { x: -4, z: 0, r: 1.6 }, FLOE = 13, SEA = 90, ISLES = [[50, 20, 9], [-35, 45, 8], [-55, -30, 10], [20, -60, 9]], ROCK = { x: -21, r: 9 };
-const FOUR = [0.45, 0.3, 0.18, 0.07], open = (x, z, m = 0) => Math.hypot(x, z) < SEA - m && ISLES.every(([a, b, r]) => near(x, z, a, b) > r + m);
+const open = (x, z, m = 0) => Math.hypot(x, z) < SEA - m && ISLES.every(([a, b, r]) => near(x, z, a, b) > r + m);
 const river = (x, z, m = 0) => (x > -SHORE + m && x < -m && Math.abs(z) < SIDE - m) || (x > -1 && x < 9 - m && Math.abs(z) < 2 - m);
 const pier = (x, z, m = 0) => (x > -14 + m && x < 10 && Math.abs(z) < 3 - m) || near(x, z, 10, 0) < 5 - m;
+// 그곳의 생선 번호를 싼 것부터. at: 몇 번째 곳인지, old: 처음부터 있던 번호
+const fishOf = (at, old) => [...old, ...Array.from({ length: 20 }, (_, i) => 21 + at * 20 + i)].sort((a, b) => FISH[a].price - FISH[b].price);
 export const PLACES = [
-  { id: 'lake', icon: '🏞️', name: '호수', desc: '잔잔해서 낚시를 배우기 좋아요', start: [25, 0], kinds: [0, 1, 2, 3, 4], odds: [0.34, 0.28, 0.2, 0.12, 0.06], land, water: (x, z) => x >= 1 && !land(x, z, -0.6) },
-  { id: 'river', icon: '🌲', name: '강', desc: '찌가 물살을 따라 떠내려가요', start: [7, 0], kinds: [5, 6, 7, 8], odds: FOUR, land: river, water: (x, z) => x >= 1 && x < 22 && !river(x, z, -0.6), flow: 1.2 },
-  { id: 'arctic', icon: '🧊', name: '북극', desc: '얼음이 미끄러워요. 얼음 구멍에 던지면 귀한 생선이 잘 나와요', start: [11, 0], kinds: [9, 10, 11, 12], odds: FOUR, land: (x, z, m = 0) => Math.hypot(x, z) < FLOE - m && near(x, z, HOLE.x, HOLE.z) > HOLE.r + m, water: (x, z) => Math.hypot(x, z) > FLOE + 0.6, grip: 2.2 },
-  { id: 'boat', icon: '🚤', name: '보트', desc: '보트를 몰고 갈매기가 모인 곳에 가면 더 잘 잡혀요', start: [0, 0], kinds: [13, 14, 15, 16], odds: FOUR, land: open, water: (x, z) => ISLES.every(([a, b, r]) => near(x, z, a, b) > r + 1), grip: 1.4, speed: 12, spots: 3 },
-  { id: 'storm', icon: '⛈️', name: '폭풍', desc: '바람이 몸을 밀고, 번개가 치면 생선이 바로 물어요', start: [12, 0], kinds: [17, 18, 19, 20], odds: FOUR, land: pier, water: (x, z) => !pier(x, z, -0.6) && near(x, z, ROCK.x, 0) > ROCK.r, storm: true },
+  { id: 'lake', icon: '🏞️', name: '호수', desc: '잔잔해서 낚시를 배우기 좋아요', start: [25, 0], kinds: fishOf(0, [0, 1, 2, 3, 4]), land, water: (x, z) => x >= 1 && !land(x, z, -0.6) },
+  { id: 'river', icon: '🌲', name: '강', desc: '찌가 물살을 따라 떠내려가요', start: [7, 0], kinds: fishOf(1, [5, 6, 7, 8]), land: river, water: (x, z) => x >= 1 && x < 22 && !river(x, z, -0.6), flow: 1.2 },
+  { id: 'arctic', icon: '🧊', name: '북극', desc: '얼음이 미끄러워요. 얼음 구멍에 던지면 귀한 생선이 잘 나와요', start: [11, 0], kinds: fishOf(2, [9, 10, 11, 12]), land: (x, z, m = 0) => Math.hypot(x, z) < FLOE - m && near(x, z, HOLE.x, HOLE.z) > HOLE.r + m, water: (x, z) => Math.hypot(x, z) > FLOE + 0.6, grip: 2.2 },
+  { id: 'boat', icon: '🚤', name: '보트', desc: '보트를 몰고 갈매기가 모인 곳에 가면 더 잘 잡혀요', start: [0, 0], kinds: fishOf(3, [13, 14, 15, 16]), land: open, water: (x, z) => ISLES.every(([a, b, r]) => near(x, z, a, b) > r + 1), grip: 1.4, speed: 12, spots: 3 },
+  { id: 'storm', icon: '⛈️', name: '폭풍', desc: '바람이 몸을 밀고, 번개가 치면 생선이 바로 물어요', start: [12, 0], kinds: fishOf(4, [17, 18, 19, 20]), land: pier, water: (x, z) => !pier(x, z, -0.6) && near(x, z, ROCK.x, 0) > ROCK.r, storm: true },
 ];
 export const placeOf = (id) => PLACES.find((p) => p.id === id) || PLACES[0];
 
@@ -97,7 +101,7 @@ export class Lake {
     }
     if (f.st === 'wait') { p.fish = null; this.emit('reel'); return 'reel'; }
     if (f.st === 'bite') {
-      const luck = this.gear.luck * (f.good ? 1.4 : 1), odds = W.odds.map((o, i) => o * luck ** i); let r = Math.random() * odds.reduce((a, b) => a + b), k = 0; while (r > odds[k] && k < odds.length - 1) r -= odds[k++];
+      const luck = this.gear.luck * (f.good ? 1.4 : 1), last = W.kinds.length - 1, odds = W.kinds.map((_, i) => Math.exp((-3.5 * i) / last) * luck ** ((3 * i) / last)); let r = Math.random() * odds.reduce((a, b) => a + b), k = 0; while (r > odds[k] && k < odds.length - 1) r -= odds[k++];
       const kind = W.kinds[k], time = FISH[kind].time + this.up.calm; Object.assign(f, { st: 'fight', kind, hp: FISH[kind].hp, t: time, max: time, shake: 0 }); this.emit('leap', { x: f.x, z: f.z }); return 'leap';
     }
     f.hp -= this.up.fist * this.gear.hit; f.shake = 1; this.emit('punch'); if (f.hp > 1e-9) return 'punch';

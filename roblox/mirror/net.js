@@ -1,5 +1,5 @@
 // 온라인 경주: Supabase Realtime broadcast. 미로 씨앗을 나눠 갖고, 각자 자기 위치만 보낸다.
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=164ff2ef';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=8e4d8504';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 헷갈리는 글자(I, L, O, 0, 1) 제외
 let client;

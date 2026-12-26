@@ -7,10 +7,10 @@
 // 게임 안의 코인은 알바로 끝없이 불어나서 에메랄드로 바꾸지 않는다. 💎는 잘한 일에만 주고, 양은 다른 놀이와 비슷하게 맞췄다.
 const ROBLOX = {
   GEMS: { // 윈터 챔피언 금메달 100, 블록 이야기 단계×20과 견준 값
-    stage: () => 20, finish: () => 200, ko: () => 10, sea: () => 200, rivals: () => 200, maze: (n) => 20 * n, fish: (k) => (k < 5 ? [5, 10, 15, 20, 50][k] : [5, 10, 20, 50][(k - 5) % 4]) || 0, // 번호는 fishing.js FISH의 순서
+    stage: () => 20, finish: () => 200, ko: () => 10, sea: () => 200, rivals: () => 200, maze: (n) => 20 * n, fish: (k) => (k < 5 ? [5, 10, 15, 20, 50][k] : k < 21 ? [5, 10, 20, 50][(k - 5) % 4] : [5, 10, 20, 50][[8, 14, 18, 20].findIndex((n) => (k - 21) % 20 < n)]) || 0, // 번호는 fishing.js FISH의 순서
   },
-  // 🏆는 놀이마다 하루에 하나: 코스 완주, 바다 싸움터·라이벌 승리, 거울 미로 10단계 이상, 낚시하는 곳마다 제일 귀한 생선(4, 8, 12, 16, 20번)
-  trophyOf(what, n) { return { finish: 'tube', sea: 'sea', rivals: 'rivals', maze: n >= 10 && 'maze', fish: n > 0 && n % 4 === 0 && 'fish' }[what] || null; },
+  // 🏆는 놀이마다 하루에 하나: 코스 완주, 바다 싸움터·라이벌 승리, 거울 미로 10단계 이상, 낚시하는 곳마다 제일 귀한 생선(4, 8, 12, 16, 20번, 21번부터는 20마리마다 마지막 둘)
+  trophyOf(what, n) { return { finish: 'tube', sea: 'sea', rivals: 'rivals', maze: n >= 10 && 'maze', fish: (n < 21 ? n > 0 && n % 4 === 0 : (n - 21) % 20 > 17) && 'fish' }[what] || null; },
   // marks: { days: {놀이: 날짜}, maze: 깬 가장 높은 단계, river, sled, sea, rivals, fish: true } → 이번에 받을 것
   award(marks, what, n, today) {
     const gems = this.GEMS[what](n), t = this.trophyOf(what, n), trophy = t && marks.days?.[t] !== today ? 1 : 0, next = { ...marks, days: { ...marks.days } };

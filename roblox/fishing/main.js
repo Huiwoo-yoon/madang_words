@@ -1,12 +1,12 @@
-import { Lake, FISH, RODS, PLACES, placeOf, rodLevel, DT } from './fishing.js?v=164ff2ef';
-import { View } from './view.js?v=164ff2ef';
-import { ITEMS, FOOD } from '../sea/sea.js?v=164ff2ef';
-import { CHARS } from '../view.js?v=164ff2ef';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=164ff2ef';
-import { Wallet, won, cut } from '../economy.js?v=164ff2ef';
-import { savedLook } from '../look.js?v=164ff2ef';
-import { initDress } from '../dress.js?v=164ff2ef';
-import { initUps } from '../upgrades.js?v=164ff2ef';
+import { Lake, FISH, RODS, PLACES, placeOf, rodLevel, DT } from './fishing.js?v=8e4d8504';
+import { View } from './view.js?v=8e4d8504';
+import { ITEMS, FOOD } from '../sea/sea.js?v=8e4d8504';
+import { CHARS } from '../view.js?v=8e4d8504';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=8e4d8504';
+import { Wallet, won, cut } from '../economy.js?v=8e4d8504';
+import { savedLook } from '../look.js?v=8e4d8504';
+import { initDress } from '../dress.js?v=8e4d8504';
+import { initUps } from '../upgrades.js?v=8e4d8504';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), wallet = new Wallet(localStorage), touch = matchMedia('(pointer: coarse)').matches;
 let myChar = CHARS[localStorage.getItem('ppung.char')] ? localStorage.getItem('ppung.char') : 'bear', place = placeOf(localStorage.getItem('ppung.place')).id, view, lake = new Lake({}, place), playing = false, caught = 0, last = {};
@@ -19,7 +19,7 @@ function picks() { [...$('chars').children].forEach((b, i) => b.setAttribute('ar
 function drawBag() { const b = wallet.bag(); slots.forEach((s, i) => { const n = b[i + 1]; s.children[1].textContent = n || ''; s.classList.toggle('none', !n); s.setAttribute('aria-label', `${ITEMS[i + 1].name} ${n}개`); }); $('count').textContent = `🐟 ${caught}마리`; }
 // 낚시하는 곳 고르기
 for (const p of PLACES) { const b = document.createElement('button'); b.innerHTML = `${p.icon}<small>${p.name}</small>`; b.onclick = () => { place = p.id; localStorage.setItem('ppung.place', place); drawPlace(); }; $('places').append(b); }
-function drawPlace() { const P = placeOf(place); [...$('places').children].forEach((b, i) => b.setAttribute('aria-pressed', PLACES[i].id === place)); $('placeInfo').innerHTML = `${P.desc}<br><small>나오는 생선: ${P.kinds.map((k) => FISH[k].name).join(', ')}</small>`; lake = new Lake({}, place, wallet.rod()); view.setPlace(lake); }
+function drawPlace() { const P = placeOf(place); [...$('places').children].forEach((b, i) => b.setAttribute('aria-pressed', PLACES[i].id === place)); $('placeInfo').innerHTML = `${P.desc}`; $('fishNames').innerHTML = `<summary>나오는 생선 ${P.kinds.length}가지 보기</summary><small>${P.kinds.map((k) => FISH[k].name).join(', ')}</small>`; lake = new Lake({}, place, wallet.rod()); view.setPlace(lake); }
 // 낚싯대 올리기
 const twice = (v) => `${v}배`, about = (r) => `무는 빠르기 ${twice(r.bite)} · 때리는 힘 ${twice(r.hit)} · 귀한 생선 운 ${twice(r.luck)}`, hex = (c) => '#' + c.toString(16).padStart(6, '0');
 function drawRod() {

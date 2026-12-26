@@ -1,5 +1,5 @@
 // 돈, 상점 물건, 알바. 화면과 무관해서 node로도 돌릴 수 있다. 저장은 이 브라우저에만 된다.
-import { cleanUps, powers } from './upgrades.js?v=164ff2ef';
+import { cleanUps, powers } from './upgrades.js?v=8e4d8504';
 export const TUBES = [
   { id: 'donut', icon: '🍩', name: '도넛 튜브', price: 0, grip: 0, desc: '많이 미끄러워요', base: 0xe9b36c, top: 0xff7fb6, dots: [0xffffff, 0xffe14d, 0x59d0ff, 0x8be36b] },
   { id: 'melon', icon: '🍉', name: '수박 튜브', price: 2000, grip: 0.7, desc: '조금 덜 미끄러워요', base: 0x2f9e44, top: 0xff5a5f, dots: [0x222222] },
@@ -104,7 +104,7 @@ export class Wallet {
   bag() { let b = []; try { b = JSON.parse(this.storage.getItem('ppung.bag')) || []; } catch { /* 위와 같음 */ } return Array.from({ length: 12 }, (_, i) => (i ? Math.min(99, Math.floor(num(b[i]))) : 0)); }
   addBag(i, n) { const b = this.bag(); b[i] = Math.max(0, Math.min(99, b[i] + n)); this.storage.setItem('ppung.bag', JSON.stringify(b)); }
   // 어망: 잡은 생선. 번호는 fishing.js FISH의 순서
-  fish() { let b = []; try { b = JSON.parse(this.storage.getItem('ppung.fish')) || []; } catch { /* 위와 같음 */ } return Array.from({ length: 21 }, (_, i) => Math.floor(num(b[i]))); }
+  fish() { let b = []; try { b = JSON.parse(this.storage.getItem('ppung.fish')) || []; } catch { /* 위와 같음 */ } return Array.from({ length: 121 }, (_, i) => Math.floor(num(b[i]))); }
   addFish(i, n) { const b = this.fish(); b[i] = Math.max(0, b[i] + n); this.storage.setItem('ppung.fish', JSON.stringify(b)); }
   // i번째 생선을 한 마리에 price를 받고 많아야 most마리 판다. 받은 돈을 돌려준다
   sellFish(i, price, most = Infinity) { const n = Math.min(most, this.fish()[i]); if (!n) return 0; this.addFish(i, -n); this.earn(n * price); return n * price; }

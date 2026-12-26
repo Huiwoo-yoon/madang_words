@@ -1,9 +1,9 @@
 // node test.mjs — 코스를 끝까지 갈 수 있는지, 규칙이 맞는지 화면 없이 확인
 import assert from 'node:assert';
-import { Sim, DT, wrap } from './sim.js?v=164ff2ef';
-import { Buddy } from './ai.js?v=164ff2ef';
-import { courses, obstacleAt } from './course.js?v=164ff2ef';
-import { Wallet, TUBES, ALBA, albaCost, albaRate, betterTube, won, GEMS, REBIRTH, cut, levelCost, albaMax } from './economy.js?v=164ff2ef';
+import { Sim, DT, wrap } from './sim.js?v=8e4d8504';
+import { Buddy } from './ai.js?v=8e4d8504';
+import { courses, obstacleAt } from './course.js?v=8e4d8504';
+import { Wallet, TUBES, ALBA, albaCost, albaRate, betterTube, won, GEMS, REBIRTH, cut, levelCost, albaMax } from './economy.js?v=8e4d8504';
 
 function play(name, setup, limit = 900, map = 0) {
   const sim = new Sim(true, 0, map), course = sim.course, brains = setup(sim), ev = {}, where = {};
