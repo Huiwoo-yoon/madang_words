@@ -1,13 +1,13 @@
 // node roblox/upgrades-test.mjs — 업그레이드 20가지가 끝없이 사지고, 하나하나 게임에서 정말 듣는지
 import assert from 'node:assert';
-import { UPS, powers, upCost, cleanUps, betterUps } from './upgrades.js?v=2728236a';
-import { Wallet, ALBA } from './economy.js?v=2728236a';
-import { Wallet as Mirror } from './mirror/economy.js?v=2728236a';
-import { Sim, DT } from './sim.js?v=2728236a';
-import { Buddy } from './ai.js?v=2728236a';
-import { Lake, FISH } from './fishing/fishing.js?v=2728236a';
-import { Sea, FULL, LUNCH } from './sea/sea.js?v=2728236a';
-import { Rivals, HP } from './mirror/rivals/rivals.js?v=2728236a';
+import { UPS, powers, upCost, cleanUps, betterUps } from './upgrades.js?v=fa26c8d4';
+import { Wallet, ALBA } from './economy.js?v=fa26c8d4';
+import { Wallet as Mirror } from './mirror/economy.js?v=fa26c8d4';
+import { Sim, DT } from './sim.js?v=fa26c8d4';
+import { Buddy } from './ai.js?v=fa26c8d4';
+import { Lake, FISH } from './fishing/fishing.js?v=fa26c8d4';
+import { Sea, FULL, LUNCH } from './sea/sea.js?v=fa26c8d4';
+import { Rivals, HP } from './mirror/rivals/rivals.js?v=fa26c8d4';
 
 const shelf = () => { const m = {}; return { m, getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
 { // 20가지, 단계 제한 없음, 살수록 비싸지고 세진다

@@ -1,11 +1,11 @@
 // 환전소와 환생 화면. class="bankBtn" 단추로 열고, 게임마다 같은 것을 쓴다
-import { GEMS, REBIRTH, saleOf, won } from './economy.js?v=2728236a';
+import { GEMS, REBIRTH, saleOf, won } from './economy.js?v=fa26c8d4';
 
 export function initBank(wallet, sfx) {
   const $ = (id) => document.getElementById(id), el = document.createElement('div'); el.id = 'bank'; el.hidden = true;
   el.innerHTML = `<section class="card"><header><h1>환전</h1><span class="cash"></span></header><p class="msg" role="status"></p><div class="gems"></div>
     <div class="swap"><button class="up">끝까지 바꾸기</button><button class="down">모두 돈으로 되돌리기</button></div>
-    <h2>환생 <small></small></h2><div class="reborn"></div><button class="go">돌아가기</button></section>`;
+    <h2>환생 <small></small></h2><div class="reborn"></div><div class="swap"><button class="max"></button></div><button class="go">돌아가기</button></section>`;
   document.body.append(el); const q = (s) => el.querySelector(s); let from = 'menu';
   const act = (fn, no) => () => { const ok = fn(); (ok ? sfx.coin : sfx.no || sfx.bounce)(); q('.msg').textContent = ok ? '' : no; show(); };
   const button = (text, label, fn, no) => { const b = document.createElement('button'); b.textContent = text; b.setAttribute('aria-label', label); b.onclick = act(fn, no); return b; };
@@ -16,10 +16,12 @@ export function initBank(wallet, sfx) {
   });
   q('.gems').append(...gems); q('.up').onclick = act(() => wallet.exchangeAll(), '바꿀 만큼 없어요!'); q('.down').onclick = act(() => wallet.cashOut(), '돈으로 되돌릴 것이 없어요!');
   const again = row('🌟', '환생', ''); again.append(button('환생하기', '환생하기', () => { const ok = wallet.reborn(); if (ok) sfx.done(); return ok; }, '다이아몬드 블록이 모자라요!')); q('.reborn').append(again);
+  q('.max').onclick = act(() => { const ok = wallet.reborn(Infinity); if (ok) sfx.done(); return ok; }, '다이아몬드 블록이 모자라요!');
   function show() {
     const d = wallet.read(); q('.cash').textContent = `💰 ${won(d.coins)}`;
     gems.forEach((e, i) => { e.querySelector('em').textContent = `${won(d.gems[i])}개`; for (const b of e.querySelectorAll('button')) b.classList.toggle('poor', (i ? d.gems[i - 1] : d.coins) < GEMS[i].need); });
     again.querySelector('em').textContent = `${d.rebirth}번`; again.querySelector('small').textContent = `다이아몬드 블록 ${won(d.gems[4])} / ${won(REBIRTH)}개 · 돈이 모두 없어져요`; again.querySelector('button').classList.toggle('poor', d.gems[4] < REBIRTH);
+    const most = Math.floor(d.gems[4] / REBIRTH); q('.max').textContent = `최대 환생하기 (${won(most)}번)`; q('.max').classList.toggle('poor', !most);
     q('h2 small').textContent = d.rebirth ? `지금 상점이 ${saleOf(d.rebirth)}% 싸요` : '할 때마다 상점이 20%씩 싸져요';
   }
   for (const b of document.querySelectorAll('.bankBtn')) b.onclick = () => { from = $('shop') && !$('shop').hidden ? 'shop' : 'menu'; $(from).hidden = true; el.hidden = false; q('.msg').textContent = ''; show(); };

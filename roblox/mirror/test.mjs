@@ -1,8 +1,8 @@
 // node test.mjs — 미로를 늘 빠져나갈 수 있는지, 벽을 못 뚫는지, 돈 계산이 맞는지 화면 없이 확인
 import assert from 'node:assert';
-import { Maze, LEVELS, autopilot, rng, GIFT, COIN } from './maze.js?v=2728236a';
-import { Wallet as Purse } from '../economy.js?v=2728236a';
-import { Wallet, ITEMS, ALBA, albaCost, albaRate, won } from './economy.js?v=2728236a';
+import { Maze, LEVELS, autopilot, rng, GIFT, COIN } from './maze.js?v=fa26c8d4';
+import { Wallet as Purse } from '../economy.js?v=fa26c8d4';
+import { Wallet, ITEMS, ALBA, albaCost, albaRate, won } from './economy.js?v=fa26c8d4';
 
 assert.equal(LEVELS.length, 20); assert.equal(LEVELS[0].reward, 1e4); assert.equal(LEVELS[19].reward, 1e8); assert(LEVELS.every((L, i) => !i || (L.reward > LEVELS[i - 1].reward && L.n >= LEVELS[i - 1].n))); console.log('상금', LEVELS.map((L) => won(L.reward)).join(' '));
 for (const [lv, L] of LEVELS.entries()) {
@@ -42,6 +42,7 @@ for (const [lv, L] of LEVELS.entries()) {
     const m = { 'mirror.save': JSON.stringify({ coins: 500, items: [1, 1, 1, 1, 1] }) }, st = { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }, a = new Purse(st, () => 5), b = new Wallet(st, () => 5);
     a.earn(100); assert.equal(b.read().coins, 600); b.tick(); b.tick(); assert.equal(a.read().coins, 600); assert.equal(b.read().coins, 600); b.earn(1e8); assert.equal(a.read().coins, 1e8 + 600); assert(a.exchange(0, 60)); assert.equal(b.read().coins, 1e8);
     m['ppung.vault'] = JSON.stringify({ rebirth: 1 }); assert(b.buyItem(2)); assert.equal(a.read().coins, 1e8 - 240); assert.equal(a.read().rebirth, 1); }
+  { const m = {}, v = new Wallet({ getItem: (k) => m[k] ?? null, setItem: (k, x) => { m[k] = x; } }, () => 5); assert(!v.buyAlbaMax()); v.earn(1e5); assert(v.buyAlbaMax()); const d = v.read(); assert(d.coins >= 0 && d.alba.every((lv, i) => lv > 0 && albaCost(i, lv) > d.coins)); }
   mem['mirror.save'] = '깨짐'; mem['ppung.save'] = '깨짐'; assert.equal(w.read().coins, 0);
   assert.equal(won(12345), '1.23만'); assert.equal(ALBA.length, 4);
 }

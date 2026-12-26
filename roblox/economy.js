@@ -1,5 +1,5 @@
 // 돈, 상점 물건, 알바. 화면과 무관해서 node로도 돌릴 수 있다. 저장은 이 브라우저에만 된다.
-import { cleanUps, powers, upCost } from './upgrades.js?v=2728236a';
+import { cleanUps, powers, upCost } from './upgrades.js?v=fa26c8d4';
 export const TUBES = [
   { id: 'donut', icon: '🍩', name: '도넛 튜브', price: 0, grip: 0, desc: '많이 미끄러워요', base: 0xe9b36c, top: 0xff7fb6, dots: [0xffffff, 0xffe14d, 0x59d0ff, 0x8be36b] },
   { id: 'melon', icon: '🍉', name: '수박 튜브', price: 2000, grip: 0.7, desc: '조금 덜 미끄러워요', base: 0x2f9e44, top: 0xff5a5f, dots: [0x222222] },
@@ -38,6 +38,15 @@ const CHEAPER = 0.8; // 환생할 때마다 상점 값이 이만큼으로 (20%�
 export const cut = (price, rebirth) => Math.max(1, Math.round(price * CHEAPER ** rebirth));
 export const saleOf = (rebirth) => Math.floor((1 - CHEAPER ** rebirth) * 1000 + 1e-6) / 10; // 지금 몇 % 싼지
 
+// 알바 업그레이드를 제일 싼 것부터 살 수 있는 만큼 산다. d를 바로 고치고, 산 횟수를 돌려준다. costOf(i, 단계) = 원래 값
+export function albaMax(d, costOf = albaCost) {
+  for (let n = 0; ; n++) {
+    const costs = d.alba.map((lv, i) => cut(costOf(i, lv), d.rebirth)), i = costs.indexOf(Math.min(...costs));
+    if (!(d.coins >= costs[i])) return n;
+    d.coins -= costs[i]; d.alba[i]++;
+  }
+}
+
 export const num = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
 export class Wallet {
   constructor(storage, now = () => Date.now()) { this.storage = storage; this.now = now; }
@@ -70,7 +79,7 @@ export class Wallet {
   tick() { this.change(() => {}); }
   earn(n) { this.change((d) => { d.coins += n; }); }
   // price는 원래 값. 환생한 만큼 깎아서 받는다
-  pay(base, fn) { return this.change((d) => { const price = cut(base, d.rebirth); if (d.coins < price) return false; d.coins -= price; fn(d); }); }
+  pay(base, fn) { return this.change((d) => { const price = cut(base, d.rebirth); if (!(d.coins >= price)) return false; d.coins -= price; fn(d); }); }
   buyPotion() { return this.pay(POTION, (d) => { d.potions++; }); }
   usePotion() { return this.change((d) => { if (!d.potions) return false; d.potions--; }); }
   buyArm(a) { return this.pay(a.price, (d) => { d.arms[a.id] = (d.arms[a.id] || 0) + 1; }); }
@@ -88,6 +97,7 @@ export class Wallet {
   upPrice(u) { return cut(upCost(u, this.ups()[u.id]), this.read().rebirth); }
   buyUp(u) { const o = this.ups(); return this.pay(upCost(u, o[u.id]), () => { o[u.id]++; this.storage.setItem('ppung.ups', JSON.stringify(o)); }); }
   buyAlba(i) { return this.pay(albaCost(i, this.read().alba[i]), (d) => { d.alba[i]++; }); }
+  buyAlbaMax() { return this.change((d) => albaMax(d) > 0); }
   // i번째 것을 많아야 most개 만든다
   exchange(i, most = Infinity) {
     return this.change((d) => {
@@ -99,8 +109,8 @@ export class Wallet {
   exchangeAll() { return GEMS.map((_, i) => this.exchange(i)).some(Boolean); }
   // 가진 것을 전부 다시 돈으로
   cashOut() { return this.change((d) => { let v = 1, sum = 0; GEMS.forEach((g, i) => { v *= g.need; sum += d.gems[i] * v; d.gems[i] = 0; }); if (!sum) return false; d.coins += sum; }); }
-  // 환생하면 가진 돈은 모두 없어진다
-  reborn() { return this.change((d) => { if (d.gems[4] < REBIRTH) return false; d.gems[4] -= REBIRTH; d.rebirth++; d.coins = 0; }); }
+  // 환생하면 가진 돈은 모두 없어진다. 많아야 most번 한다
+  reborn(most = 1) { return this.change((d) => { const n = Math.min(most, Math.floor(d.gems[4] / REBIRTH)); if (n < 1) return false; d.gems[4] -= n * REBIRTH; d.rebirth += n; d.coins = 0; }); }
   // 이미 가진 튜브면 갈아타고, 아니면 산다
   pickTube(id) {
     if (this.read().owned.includes(id)) return this.change((d) => { d.tube = id; });

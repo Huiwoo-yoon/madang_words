@@ -1,7 +1,7 @@
 // 상점 화면: 아이템, 알바
-import { ITEMS, ALBA, albaCost, albaRate, won, cut } from './economy.js?v=2728236a';
-import { GUNS } from './rivals/guns.js?v=2728236a';
-import { sfx } from './sound.js?v=2728236a';
+import { ITEMS, ALBA, albaCost, albaMax, albaRate, won, cut } from './economy.js?v=fa26c8d4';
+import { GUNS } from './rivals/guns.js?v=fa26c8d4';
+import { sfx } from './sound.js?v=fa26c8d4';
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,8 +29,10 @@ export function initShop(wallet, farm) {
     farm.set(d.alba); document.body.classList.toggle('hired', d.alba[0] > 0);
     for (const e of document.querySelectorAll('.coins')) e.textContent = `💰 ${won(d.coins)}`;
     $('rate').textContent = r ? `1초에 💰 ${r < 100 ? +r.toFixed(1) : won(r)}` : '먼저 알바생을 뽑으세요';
+    const most = albaMax(wallet.read(), albaCost); $('albaMax').textContent = `있는 돈으로 최대 업그레이드 (${won(most)}번)`; $('albaMax').classList.toggle('poor', !most);
     for (const b of document.querySelectorAll('#shop .item button')) b.classList.toggle('poor', +b.dataset.price > d.coins);
   }
+  $('albaMax').onclick = () => { if (wallet.buyAlbaMax()) { sfx.coin(); $('shopMsg').textContent = ''; } else { sfx.no(); $('shopMsg').textContent = '돈이 모자라요!'; } render(); };
   $('openShop').onclick = () => { $('menu').hidden = true; $('shop').hidden = false; $('shopMsg').textContent = ''; $('workShop').append($('farm')); render(); };
   // #shop은 라이벌에서 온 것. 닫으면 그리로 돌아간다
   $('closeShop').onclick = () => { if (location.hash === '#shop') return location.assign('rivals/'); $('shop').hidden = true; $('menu').hidden = false; $('work').append($('farm')); };

@@ -1,12 +1,12 @@
-import { Lake, FISH, DT } from './fishing.js?v=2728236a';
-import { View } from './view.js?v=2728236a';
-import { ITEMS, FOOD } from '../sea/sea.js?v=2728236a';
-import { CHARS } from '../view.js?v=2728236a';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=2728236a';
-import { Wallet, won } from '../economy.js?v=2728236a';
-import { savedLook } from '../look.js?v=2728236a';
-import { initDress } from '../dress.js?v=2728236a';
-import { initUps } from '../upgrades.js?v=2728236a';
+import { Lake, FISH, DT } from './fishing.js?v=fa26c8d4';
+import { View } from './view.js?v=fa26c8d4';
+import { ITEMS, FOOD } from '../sea/sea.js?v=fa26c8d4';
+import { CHARS } from '../view.js?v=fa26c8d4';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=fa26c8d4';
+import { Wallet, won } from '../economy.js?v=fa26c8d4';
+import { savedLook } from '../look.js?v=fa26c8d4';
+import { initDress } from '../dress.js?v=fa26c8d4';
+import { initUps } from '../upgrades.js?v=fa26c8d4';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), wallet = new Wallet(localStorage), touch = matchMedia('(pointer: coarse)').matches;
 let myChar = CHARS[localStorage.getItem('ppung.char')] ? localStorage.getItem('ppung.char') : 'bear', view, lake = new Lake(), playing = false, caught = 0, last = {};

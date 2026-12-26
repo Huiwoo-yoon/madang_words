@@ -7,7 +7,7 @@ i.nugget { width: .75em; height: .65em; border-radius: 60% 40% 55% 45%; border: 
 i.dia, i.diablock { background: linear-gradient(135deg, #eaffff 0 28%, #5fe0ee 28% 70%, #1fa9c4 70%) !important; }
 i.dia { width: 1.1em; height: .95em; clip-path: polygon(22% 0, 78% 0, 100% 36%, 50% 100%, 0 36%); } i.diablock { width: 1em; height: 1em; border: 2px solid #127e95; border-radius: 3px; }
 .gem .ic { width: 34px; text-align: center; } .item.gem button { min-width: 0; padding: 10px 12px; } .item, #bank .swap { word-break: keep-all; }
-#bank .swap { display: flex; gap: 6px; } #bank .swap button { flex: 1; padding: 10px 6px; } #bank .up { background: #ffd84a; }
+#bank .swap { display: flex; gap: 6px; } #bank .swap button { flex: 1; padding: 10px 6px; } #bank .up, #bank .max, #albaMax { background: #ffd84a; } #albaMax { width: 100%; margin: 6px 0; } #bank .max.poor, #albaMax.poor { background: #dfe6ec; color: #4a6076; }
 #bank { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: safe center; padding: 16px; overflow: auto; touch-action: auto; }
 #bank .card { width: min(480px, 100%); text-align: left; } #bank header { display: flex; justify-content: space-between; align-items: center; font-size: 24px; }
 #bank .msg { color: #b3202c; margin: 4px 0; min-height: 24px; font-size: 16px; } #bank h2 { font-size: 20px; font-weight: 400; margin: 16px 0 6px; } #bank h2 small { font-size: 16px; color: #1271bd; margin-left: 6px; }
