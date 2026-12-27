@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>꼬꼬 키우기 - 블록 마당</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐥</text></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
+<link rel="stylesheet" href="../style.css?v=add34db5">
+<link rel="stylesheet" href="style.css?v=add34db5">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" aria-label="닭장 안의 꼬꼬"></canvas>
+
+<div id="hud" hidden>
+  <header id="top">
+    <button id="quit">나가기</button>
+    <div id="who"><button id="name" aria-label="이름 바꾸기"></button><div id="grow" role="progressbar" aria-label="자란 정도" aria-valuemin="0" aria-valuemax="100"><i></i><span></span></div></div>
+    <button id="album">📖 앨범</button>
+  </header>
+  <div id="needs"></div>
+  <div id="help" hidden role="alert"><b>⏸ 잠깐 멈췄어요</b><span id="helpSay"></span><small>돌봐 주면 시간이 다시 흘러요</small></div>
+  <div id="care">
+    <div id="temp"><button data-do="cool">❄️<small>시원하게</small></button><div id="gauge"><b id="deg"></b><div id="bar"><i id="zone"></i><u id="pin"></u></div><small id="degSay"></small></div><button data-do="warm">🔥<small>따뜻하게</small></button></div>
+    <div id="acts"><button data-do="water">💧<small>물</small></button><button data-do="food">🌾<small>모이</small></button><button data-do="clean">🧹<small>치우기</small></button><button data-do="love">🤚<small>쓰다듬기</small></button><button data-do="sleep">💤<small>재우기</small></button></div>
+    <button id="open" class="go" hidden></button>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<main id="menu">
+  <section class="card">
+    <a id="back" href="../">← 뿡뿡 튜브</a>
+    <h1>꼬꼬 키우기</h1>
+    <p>달걀을 따뜻하게 품어 주면<br>병아리가 태어나고, 닭으로 자라요!</p>
+    <p id="now"></p>
+    <button class="go" id="start">돌보러 가기</button>
+    <p id="safe">힘들어지면 시간이 저절로 멈춰요.<br>언제 다시 와도 괜찮아요 💛</p>
+    <footer><span></span><button id="mute"></button></footer>
+  </section>
+</main>
+
+<div id="naming" class="over" hidden role="dialog" aria-label="이름 짓기">
+  <form class="card"><h1 id="nameTitle"></h1><p id="kindSay"></p><input id="nameIn" maxlength="8" autocomplete="off" aria-label="이름"><button class="go">이 이름으로!</button></form>
+</div>
+<div id="book" class="over" hidden role="dialog" aria-label="앨범">
+  <section class="card"><h1>앨범</h1><p id="bookSay"></p><div id="kinds"></div><ul id="list"></ul><button class="go" id="closeBook">닫기</button></section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../config.js?v=add34db5"></script>
+<script src="../../api.js?v=add34db5"></script>
+<script src="../../roblox/account.js?v=add34db5"></script>
+<script>Roblox.boot('main.js?v=add34db5', '../../');</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 // 낚시터 규칙. 화면과 무관해서 node로도 돌릴 수 있다 (test.mjs).
 // 찌를 던지고 → 물면 당기고 → 거대한 생선이 튀어 오르면 시간 안에 때려서 잡는다
-import { powers } from '../upgrades.js?v=94206bad';
-import { MORE } from './more.js?v=94206bad';
+import { powers } from '../upgrades.js?v=add34db5';
+import { MORE } from './more.js?v=add34db5';
 export const DT = 1 / 60, CAST = 9, WALK = 6, JUMP = 8, FALL = 20; // 점프: 1.6 높이까지, 0.8초
 // gifts: 나오는 무기 수, food: 나오는 어묵 수, price: 팔 때 받는 돈. 저장(ppung.fish)이 이 순서를 쓰니 새 생선은 맨 뒤에 넣는다
 // 모양: nose 뾰족한 코 길이, fin 큰 등지느러미, glow 스스로 빛남

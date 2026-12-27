@@ -1,7 +1,7 @@
 // 꾸미기 화면. 첫 화면의 #dressUp 단추로 열고, 빙글 도는 캐릭터를 보며 고른다
 import * as THREE from 'three';
-import { character } from './view.js?v=94206bad';
-import { PARTS, savedLook } from './look.js?v=94206bad';
+import { character } from './view.js?v=add34db5';
+import { PARTS, savedLook } from './look.js?v=add34db5';
 
 export function initDress(getChar, onDone) {
   const $ = (id) => document.getElementById(id), el = document.createElement('div'); el.id = 'dress'; el.hidden = true;

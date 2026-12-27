@@ -29,9 +29,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outl
 #maps button small { display: block; font-size: 14px; }
 #maps button[aria-pressed=true] { border-color: var(--pink); background: #ffe6f1; }
 #maps button:disabled { background: #e4eaef; color: #4a6076; cursor: default; }
-#seaLink, #fishLink, #hideLink { display: block; padding: 10px; margin-bottom: 10px; border-radius: 12px; background: #0b7d8f; color: #fff; text-decoration: none; font-size: 21px; } #seaLink small, #fishLink small, #hideLink small { font-size: 15px; margin-left: 6px; }
-#fishLink { background: #1f7a50 !important; } #hideLink { background: #7a3fc0; }
-#seaLink:focus-visible, #fishLink:focus-visible, #hideLink:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#seaLink, #fishLink, #hideLink, #petLink { display: block; padding: 10px; margin-bottom: 10px; border-radius: 12px; background: #0b7d8f; color: #fff; text-decoration: none; font-size: 21px; } #seaLink small, #fishLink small, #hideLink small, #petLink small { font-size: 15px; margin-left: 6px; }
+#fishLink { background: #1f7a50 !important; } #hideLink { background: #7a3fc0; } #petLink { background: #a85b00 !important; }
+#seaLink:focus-visible, #fishLink:focus-visible, #hideLink:focus-visible, #petLink:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 #joinForm { display: flex; gap: 8px; }
 #joinForm input { flex: 1; min-width: 0; border: 3px solid #dbe6ee; border-radius: 12px; padding: 8px 12px; font-size: 20px; text-transform: uppercase; background: #fff; }
 #roomCode { display: block; font-size: 52px; font-weight: 400; letter-spacing: .12em; margin: -6px 0 12px .12em; color: var(--blue); }

@@ -7,7 +7,7 @@ const GAMES = [
   // own: 친구가 직접 만든 놀이 → '✏️ 우리가 만든 놀이' 칸에 나온다 (순위에는 똑같이 들어간다)
   { id: 'story', emoji: '📖', name: '블록 이야기 대모험', desc: '29편의 이야기를 골라 적과 점수를 겨뤄요. 마지막엔 작가 한태서가 기다려요!', own: true },
   { id: 'winter', emoji: '⛷️', name: '윈터 챔피언', desc: '대한민국 대표로 스케이팅·스키점프·봅슬레이 등 6종목! 메달마다 에메랄드, 종합 우승하면 트로피.', own: true },
-  // 로블록스 게임 여섯 가지는 저장·트로피가 한 줄이다. 카드는 아래 ROBLOX_GAMES
+  // 로블록스 게임 일곱 가지는 저장·트로피가 한 줄이다. 카드는 아래 ROBLOX_GAMES
   { id: 'roblox', emoji: '🧱', name: '로블록스 게임', tab: true },
 ];
 // '🧱 로블록스 게임' 탭에 나오는 카드 (game/roblox/ppung에서 복사, roblox/account.js가 계정과 잇는다)
@@ -16,6 +16,7 @@ const ROBLOX_GAMES = [
   { href: 'sea/', emoji: '🌊', name: '바다 싸움터', desc: '얼음과 물고기 무기를 던져 먼저 5번 쓰러뜨려요. 함정이 20가지!', gem: '승리 +200' },
   { href: 'fishing/', emoji: '🎣', name: '낚시터', desc: '커다란 생선을 때려잡고 싸움터에서 쓸 무기를 얻어요.', gem: '황금 잉어 +50' },
   { href: 'hide/', emoji: '🙈', name: '숨바꼭질', desc: '맵 50개! 판마다 다른 곳에 숨는 사람들을 X-ray와 친구들의 도움으로 찾아요.', gem: '모두 찾으면 내가 잡은 사람×5' },
+  { href: 'pet/', emoji: '🐥', name: '꼬꼬 키우기', desc: '달걀을 품어 병아리를 태어나게 하고, 물과 모이를 주며 닭으로 키워요. 힘들면 시간이 저절로 멈춰요!', gem: '한 바퀴 +200' },
   { href: 'mirror/', emoji: '🪞', name: '거울 미로 탈출', desc: '거울에 속지 말고 출구를 찾아요. 모두 20단계!', gem: '단계×20' },
   { href: 'mirror/rivals/', emoji: '⚔️', name: '거울 라이벌', desc: '거울 미로 안에서 무기 20가지로 대결해요.', gem: '승리 +200' },
 ];

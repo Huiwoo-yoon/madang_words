@@ -1,6 +1,6 @@
 // 알바생들이 거울을 닦는 작은 장면. 게임 화면과 따로 그린다.
 import * as THREE from 'three';
-import { IDS, boxes } from './chars.js?v=94206bad';
+import { IDS, boxes } from './chars.js?v=add34db5';
 
 const SHOWN = 6; // 화면에 보이는 알바생 수 한계 (버는 돈은 전부 계산된다)
 const lam = (color, o) => new THREE.MeshLambertMaterial({ color, ...o });

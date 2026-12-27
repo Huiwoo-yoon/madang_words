@@ -1,4 +1,4 @@
-// account.js — 블록 마당 계정과 로블록스 게임들(뿡뿡 튜브·바다 싸움터·낚시터·숨바꼭질·거울 미로·거울 라이벌)을 잇는 다리
+// account.js — 블록 마당 계정과 로블록스 게임들(뿡뿡 튜브·바다 싸움터·낚시터·숨바꼭질·꼬꼬 키우기·거울 미로·거울 라이벌)을 잇는 다리
 // 이 폴더의 게임은 여기서 바로 고친다. 고친 뒤 `node roblox/stamp.mjs`로 ?v=를 새로 붙인다.
 //   1) 블록 마당에 로그인했는지 확인 (아니면 첫 화면으로)
 //   2) 게임이 쓰는 localStorage의 'ppung.…', 'mirror.…'를 아이디마다 다른 칸(roblox.<아이디>.…)으로 돌린다
@@ -7,10 +7,10 @@
 // 게임 안의 코인은 알바로 끝없이 불어나서 에메랄드로 바꾸지 않는다. 💎는 잘한 일에만 주고, 양은 다른 놀이와 비슷하게 맞췄다.
 const ROBLOX = {
   GEMS: { // 윈터 챔피언 금메달 100, 블록 이야기 단계×20과 견준 값
-    stage: () => 20, finish: () => 200, ko: () => 10, sea: () => 200, rivals: () => 200, hide: (n) => 5 * n /* 모두 찾은 판에 내가 잡은 사람 수 */, maze: (n) => 20 * n, fish: (k) => (k < 5 ? [5, 10, 15, 20, 50][k] : k < 21 ? [5, 10, 20, 50][(k - 5) % 4] : [5, 10, 20, 50][[8, 14, 18, 20].findIndex((n) => (k - 21) % 20 < n)]) || 0, // 번호는 fishing.js FISH의 순서
+    stage: () => 20, finish: () => 200, ko: () => 10, sea: () => 200, rivals: () => 200, hide: (n) => 5 * n /* 모두 찾은 판에 내가 잡은 사람 수 */, pet: (n) => (n ? 200 : 20) /* 새 달걀까지 한 바퀴, 병아리 태어남 */, maze: (n) => 20 * n, fish: (k) => (k < 5 ? [5, 10, 15, 20, 50][k] : k < 21 ? [5, 10, 20, 50][(k - 5) % 4] : [5, 10, 20, 50][[8, 14, 18, 20].findIndex((n) => (k - 21) % 20 < n)]) || 0, // 번호는 fishing.js FISH의 순서
   },
-  // 🏆는 놀이마다 하루에 하나: 코스 완주, 바다 싸움터·라이벌 승리, 거울 미로 10단계 이상, 숨바꼭질에서 모두 찾기, 낚시하는 곳마다 제일 귀한 생선(4, 8, 12, 16, 20번, 21번부터는 20마리마다 마지막 둘)
-  trophyOf(what, n) { return { finish: 'tube', sea: 'sea', rivals: 'rivals', hide: 'hide', maze: n >= 10 && 'maze', fish: (n < 21 ? n > 0 && n % 4 === 0 : (n - 21) % 20 > 17) && 'fish' }[what] || null; },
+  // 🏆는 놀이마다 하루에 하나: 코스 완주, 바다 싸움터·라이벌 승리, 거울 미로 10단계 이상, 숨바꼭질에서 모두 찾기, 꼬꼬를 닭으로 키워 새 달걀 낳기, 낚시하는 곳마다 제일 귀한 생선(4, 8, 12, 16, 20번, 21번부터는 20마리마다 마지막 둘)
+  trophyOf(what, n) { return { finish: 'tube', sea: 'sea', rivals: 'rivals', hide: 'hide', pet: n > 0 && 'pet', maze: n >= 10 && 'maze', fish: (n < 21 ? n > 0 && n % 4 === 0 : (n - 21) % 20 > 17) && 'fish' }[what] || null; },
   // marks: { days: {놀이: 날짜}, maze: 깬 가장 높은 단계, river, sled, sea, rivals, fish: true } → 이번에 받을 것
   award(marks, what, n, today) {
     const gems = this.GEMS[what](n), t = this.trophyOf(what, n), trophy = t && marks.days?.[t] !== today ? 1 : 0, next = { ...marks, days: { ...marks.days } };
