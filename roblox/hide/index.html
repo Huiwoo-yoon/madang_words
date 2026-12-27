@@ -6,10 +6,10 @@
 <title>숨바꼭질 - 뿡뿡 튜브</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🙈</text></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
-<link rel="stylesheet" href="../style.css?v=9bb88828">
-<link rel="stylesheet" href="../sea/style.css?v=9bb88828">
-<link rel="stylesheet" href="../bank.css?v=9bb88828">
-<link rel="stylesheet" href="style.css?v=9bb88828">
+<link rel="stylesheet" href="../style.css?v=abaa69e4">
+<link rel="stylesheet" href="../sea/style.css?v=abaa69e4">
+<link rel="stylesheet" href="../bank.css?v=abaa69e4">
+<link rel="stylesheet" href="style.css?v=abaa69e4">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
 </head>
 <body>
@@ -17,7 +17,7 @@
 
 <div id="veil50" hidden><p>꼭꼭 숨어라<br>머리카락 보일라</p><b id="num"></b></div>
 <div id="hud" hidden>
-  <div id="info"><span id="found"></span><span id="time"></span></div>
+  <div id="info"><span id="aiNow"></span><span id="found"></span><span id="time"></span></div>
   <button id="quit">나가기</button>
   <div id="aim"></div>
   <div id="fx"></div>
@@ -45,6 +45,7 @@
     <div id="mapHead"><h2>맵 고르기</h2><span id="cleared"></span><button id="dice">🎲 아무 맵</button></div>
     <div id="maps50" role="group" aria-label="맵 고르기"></div>
     <p id="mapInfo" role="status"></p>
+    <div id="aiBox"><div><button id="aiDown" aria-label="AI 한 단계 내리기">－</button><b id="aiName" role="status"></b><button id="aiUp" aria-label="AI 한 단계 올리기">＋</button></div><input type="range" id="aiBar" min="1" max="30" aria-label="숨는 사람 AI 단계"><p id="aiInfo"></p></div>
     <button class="go" id="start">찾으러 가기</button>
     <div class="two"><button id="openShop">🛒 상점 <span class="coins"></span></button><button class="bankBtn">🌟 환생·환전</button></div>
     <footer><span></span><button id="mute"></button></footer>
@@ -57,7 +58,7 @@
     <p id="shopMsg" role="status"></p>
     <button class="bankBtn">🌟 환생·환전</button>
     <h2>찾기 도구와 친구</h2><div id="tools5"></div>
-    <h2>가방 아이템 20가지 <small>놀이 중에 🎒를 눌러서 써요</small></h2><div id="bagShop"></div>
+    <h2>가방 아이템 20가지 <small>놀이 중에 🎒로 써요. 레벨을 올리면 더 세져요</small></h2><div id="bagShop"></div>
     <h2>변장 <small>한 번 사면 계속 내 거예요</small></h2><div id="disguises"></div>
     <h2>술래 알바 <small id="rate"></small></h2><div id="workShop"><canvas id="farm" aria-label="술래 알바생들이 덤불을 뒤지는 모습"></canvas></div><button id="albaMax"></button><div id="alba"></div>
     <h2>업그레이드 20가지 <small>끝없이 올릴 수 있어요</small></h2><div id="more"></div>
@@ -70,14 +71,15 @@
     <h1 id="endTitle"></h1>
     <ul id="result"></ul>
     <button class="go" id="next"></button>
+    <button class="go alt" id="harder"></button>
     <button class="go alt" id="again">이 맵 한 번 더</button>
     <button id="toMenu">처음으로</button>
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../../config.js?v=9bb88828"></script>
-<script src="../../api.js?v=9bb88828"></script>
-<script src="../../roblox/account.js?v=9bb88828"></script>
-<script>Roblox.boot('main.js?v=9bb88828', '../../');</script>
+<script src="../../config.js?v=abaa69e4"></script>
+<script src="../../api.js?v=abaa69e4"></script>
+<script src="../../roblox/account.js?v=abaa69e4"></script>
+<script>Roblox.boot('main.js?v=abaa69e4', '../../');</script>
 </body>
 </html>

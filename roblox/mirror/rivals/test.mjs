@@ -1,9 +1,9 @@
 // node rivals/test.mjs — 거울 라이벌 규칙을 화면 없이 확인
 import assert from 'node:assert';
-import { Rivals, arena, TRAPS, DT, N, HP, WIN, LONG, block, sees, mid, dist } from './rivals.js?v=9bb88828';
-import { GUNS } from './guns.js?v=9bb88828';
-import { Bot } from './bot.js?v=9bb88828';
-import { Wallet } from '../economy.js?v=9bb88828';
+import { Rivals, arena, TRAPS, DT, N, HP, WIN, LONG, block, sees, mid, dist } from './rivals.js?v=abaa69e4';
+import { GUNS } from './guns.js?v=abaa69e4';
+import { Bot } from './bot.js?v=abaa69e4';
+import { Wallet } from '../economy.js?v=abaa69e4';
 
 const uniq = (l, k) => assert.equal(new Set(l.map((o) => o[k])).size, l.length, k);
 assert.equal(TRAPS.length, 20); assert.equal(GUNS.length, 21); for (const k of ['id', 'icon', 'name']) { uniq(TRAPS, k); uniq(GUNS, k); }

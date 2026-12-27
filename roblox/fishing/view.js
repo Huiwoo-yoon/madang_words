@@ -1,9 +1,9 @@
 // 낚시터 화면 (three.js). 사람, 낚싯대, 생선. 풍경은 scenes.js
 import * as THREE from 'three';
-import { character, box, brick } from '../view.js?v=9bb88828';
-import { V, wave, label } from '../sea/view.js?v=9bb88828';
-import { FISH, RODS, rodLevel } from './fishing.js?v=9bb88828';
-import { ENV, GROUND, build, cyl, ball, boatMesh } from './scenes.js?v=9bb88828';
+import { character, box, brick } from '../view.js?v=abaa69e4';
+import { V, wave, label } from '../sea/view.js?v=abaa69e4';
+import { FISH, RODS, rodLevel } from './fishing.js?v=abaa69e4';
+import { ENV, GROUND, build, cyl, ball, boatMesh } from './scenes.js?v=abaa69e4';
 
 const FEET = 0.65, calm = matchMedia('(prefers-reduced-motion: reduce)').matches; // 선 캐릭터의 발까지, 번쩍임을 줄일지
 // 마인크래프트처럼 네모난 거대한 생선. 머리가 +x

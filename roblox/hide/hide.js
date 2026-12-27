@@ -1,6 +1,6 @@
 // 숨바꼭질 규칙: 맵 50개, 숨는 자리, 찾기, 같이 찾는 친구. 화면과 무관해서 node로도 돌릴 수 있다.
 // 맵의 물건 자리는 늘 같고(맵 번호로 만든다), 숨는 사람들의 자리만 판마다 새로 뽑는다.
-import { power, ITEMS } from './economy.js?v=9bb88828';
+import { power, ITEMS } from './economy.js?v=abaa69e4';
 export const DT = 1 / 60, COUNT = 4; // COUNT: 눈 감고 세는 시간(초)
 export const THEMES = ['play', 'forest', 'farm', 'beach', 'desert', 'snow', 'candy', 'castle', 'ghost', 'space'];
 const LAYOUTS = ['field', 'town', 'ring', 'rooms', 'maze']; // 흩어진 곳, 마을, 동그라미, 방, 미로
@@ -98,18 +98,21 @@ export function hidePlaces(m, rand) {
   return out;
 }
 
+// 숨는 사람 AI 1~30단계. see(m) 안에서 술래를 react(초) 동안 보면 speed(m/초)로 도망치고 rest(초) 쉰다. 1단계는 가만히 있고, 10단계부터는 sneak(초)마다 몰래 자리를 옮긴다
+export const AI_TOP = 30;
+export const aiOf = (n) => { const k = (n - 1) / (AI_TOP - 1); return { n, see: n < 2 ? 0 : 4 + 10 * k, react: 1.3 - 1.15 * k, speed: 2.5 + 4.1 * k, rest: 12 - 10 * k, quiet: 1 + 1.5 * k, sneak: n < 10 ? 0 : 30 - 0.75 * (n - 10), bonus: 0.1 * (n - 1) }; };
 export const REACH = 3, WALK = 7, SHOWN = 8; // SHOWN: 같이 걷는 친구 수. 그 뒤로 산 친구는 모두를 더 빠르게 한다
 export class Hide {
-  constructor(i, P = power(), rand = Math.random, trick = 0) { // trick: 입은 변장에 속는 거리(m)
-    this.trick = trick;
+  constructor(i, P = power(), rand = Math.random, trick = 0, ai = 1, lv = {}) { // trick: 입은 변장에 속는 거리(m), ai: AI 단계, lv: 아이템 레벨(0부터)
+    this.trick = trick; this.ai = aiOf(ai); this.lv = lv;
     const m = (this.map = buildMap(i)); this.P = P; this.rand = rand; this.t = 0; this.count = COUNT; this.left = this.full = 60 + 10 * m.hiders + P.time; this.events = []; this.over = null; this.xray = 0; this.hint = null; this.combo = 0; this.comboT = 0; this.cool = 0; this.play = 0; this.fx = {}; this.trail = []; // play: 실제로 찾은 시간, fx: 쓰고 있는 아이템의 남은 시간, trail: 발자국
     this.me = { x: 0, z: 0, y: 0, vy: 0, a: 0, p: -0.25, v: 0, air: false, ctl: { x: 0, z: 0 } };
-    this.hiders = hidePlaces(m, rand).map((s) => ({ ...s, found: 0, by: '', laugh: 0, next: 5 + rand() * 12 }));
+    this.hiders = hidePlaces(m, rand).map((s) => ({ ...s, found: 0, by: '', laugh: 0, next: 5 + rand() * 12, path: [], v: 0, tired: 0, alert: 0, move: this.ai.sneak * (0.5 + rand()) }));
     const n = Math.min(SHOWN, P.friend); this.run = 3 * P.ffast * (1 + (P.friend > SHOWN ? (P.friend - SHOWN) / (P.friend - SHOWN + 10) : 0));
     this.friends = Array.from({ length: n }, (_, k) => { const c = this.start(k), at = cellAt(m, c); return { ...at, a: 0, v: 0, path: [], wait: 0.5 + k * 0.3 }; }); this.seen = new Set();
     const far = m.cells.filter((c) => { const p = cellAt(m, c); return Math.hypot(p.x, p.z) > 4; }); // 코인은 출발하는 자리에서 떨어진 곳에
     this.coins = Array.from({ length: Math.round(8 + P.coins) }, () => cellAt(m, far[Math.floor(rand() * far.length)]));
-    this.sum = { mine: 0, friend: 0, prize: 0, combo: 0, help: 0, coin: 0, clear: 0 };
+    this.sum = { mine: 0, friend: 0, prize: 0, combo: 0, ai: 0, help: 0, coin: 0, clear: 0 };
   }
   start(k) { const a = (k / SHOWN) * 6.28; return cellOf(this.map, Math.cos(a) * 2.5, Math.sin(a) * 2.5); }
   get hidden() { return this.hiders.filter((h) => !h.found); }
@@ -124,34 +127,35 @@ export class Hide {
   }
   // 내가 잡았다: 연속 덤과 두 배 딱지를 더한다
   take(h) {
-    this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = this.P.chain; const extra = Math.round(this.P.prize * this.P.combo * (this.combo - 1)) + (this.fx.double ? this.P.prize : 0); this.sum.mine++; this.sum.combo += extra; this.left += this.P.extra;
-    this.find(h, 'me', this.P.prize, extra);
+    this.combo = this.comboT > 0 ? this.combo + 1 : 1; this.comboT = this.P.chain; const smart = Math.round(this.P.prize * this.ai.bonus), extra = Math.round(this.P.prize * this.P.combo * (this.combo - 1)) + (this.fx.double ? this.P.prize : 0); this.sum.mine++; this.sum.combo += extra; this.sum.ai += smart; this.left += this.P.extra;
+    this.find(h, 'me', this.P.prize, extra + smart);
   }
   find(h, by, pay, extra = 0) {
     h.found = 0.001; h.by = by; this.sum[by === 'me' ? 'prize' : 'help'] += pay; this.events.push({ type: 'found', by, pay, extra, combo: this.combo, x: h.x, z: h.z }); if (this.hint?.h === h) this.hint = null;
     if (!this.hidden.length) { this.sum.clear = this.P.clear; this.events.push({ type: 'clear', pay: this.P.clear }); this.over = 'win'; }
   }
-  useXray() { if (!this.on() || this.xray > 0) return false; this.xray = this.P.xlong; return true; }
+  useXray() { if (!this.on() || this.xray > 0) return false; this.xray = this.P.xlong * this.power('xray'); return true; }
   stand() { const far = (c) => this.away(cellAt(this.map, c)); return this.map.cells.reduce((a, b) => (far(b) < far(a) ? b : a)); } // 나와 가장 가까운 빈 칸 (지붕 위나 벽 속에 있어도)
+  power(id) { return ITEMS.find((t) => t.id === id).at(this.lv[id] || 0); } // 아이템 레벨에 따른 숫자
   away(h) { return Math.hypot(h.x - this.me.x, h.z - this.me.z); }
   get nearest() { return this.hidden.sort((a, b) => this.away(a) - this.away(b))[0]; }
   // 가방 아이템을 쓴다. 썼으면 true, 지금 쓸 수 없으면 까닭
   useItem(id) {
-    if (!this.on()) return '지금은 쓸 수 없어요'; const me = this.me, { time } = ITEMS.find((t) => t.id === id), pick = (list) => list[Math.floor(this.rand() * list.length)];
+    if (!this.on()) return '지금은 쓸 수 없어요'; const me = this.me, { time } = ITEMS.find((t) => t.id === id), v = this.power(id), pick = (list) => list[Math.floor(this.rand() * list.length)];
     if (this.fx[id]) return '벌써 쓰고 있어요!'; if (id === 'pizza' && !this.friends.length) return '같이 찾아주는 친구가 없어요';
-    if (id === 'sand') this.left += 20;
-    if (id === 'feather') { for (const h of this.hidden) h.laugh = 4; this.events.push({ type: 'giggle', d: 0 }); }
-    if (id === 'net') { const got = this.hidden.filter((h) => { const d = this.away(h); return d < 9 && (d < 1.7 || ((h.x - me.x) * Math.cos(me.a) + (h.z - me.z) * Math.sin(me.a)) / d > 0.35) && sees(this.map, me, h); }); if (!got.length) return '앞에 보이는 사람이 없어요'; got.forEach((h) => this.take(h)); }
-    if (id === 'boomerang') { const h = this.nearest; if (this.away(h) > 14) return '14m 안에 숨은 사람이 없어요'; this.take(h); }
-    if (id === 'warp') { const h = this.nearest; if (this.away(h) < 7) return '벌써 아주 가까이 있어요!'; const at = pick(this.map.cells.map((c) => cellAt(this.map, c)).filter((p) => { const d = Math.hypot(p.x - h.x, p.z - h.z); return d > 3.5 && d < 6.5; })); if (!at) return '갈 자리가 없어요'; Object.assign(me, at, { y: 0, vy: 0, air: false }); }
-    if (id === 'rain') { const at = this.map.cells.map((c) => cellAt(this.map, c)).filter((p) => { const d = this.away(p); return d > 2 && d < 10; }); for (let i = 0; i < 12; i++) this.coins.push({ ...pick(at) }); }
-    if (id === 'robot') { if (this.friends.filter((f) => f.robot).length > 3) return '로봇은 한 판에 4대까지예요'; this.friends.push({ ...cellAt(this.map, this.stand()), a: 0, v: 0, path: [], wait: 0.5, robot: true }); }
-    if (time) this.fx[id] = time; return true;
+    if (id === 'sand') this.left += v;
+    if (id === 'feather') { for (const h of this.hidden) h.laugh = v; this.events.push({ type: 'giggle', d: 0 }); }
+    if (id === 'net') { const got = this.hidden.filter((h) => { const d = this.away(h); return d < v && (d < 1.7 || ((h.x - me.x) * Math.cos(me.a) + (h.z - me.z) * Math.sin(me.a)) / d > 0.35) && sees(this.map, me, h); }); if (!got.length) return '앞에 보이는 사람이 없어요'; got.forEach((h) => this.take(h)); }
+    if (id === 'boomerang') { const h = this.nearest; if (this.away(h) > v) return '너무 멀어요! 조금 더 가까이 가요'; this.take(h); }
+    if (id === 'warp') { const h = this.nearest; if (this.away(h) < 7) return '벌써 아주 가까이 있어요!'; const at = pick(this.map.cells.map((c) => cellAt(this.map, c)).filter((p) => { const d = Math.hypot(p.x - h.x, p.z - h.z); return d > 3.5 && d < 6.5; })); if (!at) return '갈 자리가 없어요'; Object.assign(me, at, { y: 0, vy: 0, air: false }); this.xray = Math.max(this.xray, v); }
+    if (id === 'rain') { const at = this.map.cells.map((c) => cellAt(this.map, c)).filter((p) => { const d = this.away(p); return d > 2 && d < 10; }); for (let i = 0; i < 12; i++) this.coins.push({ ...pick(at), k: v }); }
+    if (id === 'robot') { if (this.friends.filter((f) => f.robot).length > 3) return '로봇은 한 판에 4대까지예요'; this.friends.push({ ...cellAt(this.map, this.stand()), a: 0, v: 0, path: [], wait: 0.5, robot: v }); }
+    if (time) this.fx[id] = v; return true;
   }
   // 가장 가까운 숨은 사람이 이 동그라미 안 어딘가에 있다
   useHint() {
-    if (!this.on() || this.hint) return false; const h = this.nearest, r = this.P.near, a = this.rand() * 6.28, q = this.rand() * r * 0.8;
-    this.hint = { h, r, x: h.x + Math.cos(a) * q, z: h.z + Math.sin(a) * q, t: this.P.hlong }; return true;
+    if (!this.on() || this.hint) return false; const h = this.nearest, r = this.P.near, a = this.rand() * 6.28, q = this.rand() * r * 0.8, dx = Math.cos(a) * q, dz = Math.sin(a) * q;
+    this.hint = { h, r, dx, dz, x: h.x + dx, z: h.z + dz, t: this.P.hlong * this.power('hint') }; return true;
   }
   step() {
     this.t += DT; for (const h of this.hiders) if (h.found) h.found += DT;
@@ -160,9 +164,10 @@ export class Hide {
     for (const k in this.fx) if ((this.fx[k] -= DT) <= 0) { delete this.fx[k]; if (k === 'ghost' && this.map.solids.some((s) => this.me.y < s.h - 0.25 && over(s, this.me.x, this.me.z, 0.45))) Object.assign(this.me, cellAt(this.map, this.stand())); } // 벽 속에서 끝나면 가까운 빈 곳으로
     for (const k of ['xray', 'comboT', 'cool']) this[k] = Math.max(0, this[k] - DT); if (!this.comboT) this.combo = 0; if (this.hint && (this.hint.t -= DT) <= 0) this.hint = null;
     this.walk();
-    for (const h of this.hidden) { h.laugh = Math.max(0, h.laugh - DT); const d = Math.hypot(h.x - this.me.x, h.z - this.me.z); if ((h.next -= DT * this.P.giggle * (d < this.trick ? 3 : 1)) <= 0) { h.next = 9 + this.rand() * 10; h.laugh = 1.4; this.events.push({ type: 'giggle', d }); } }
+    for (const h of this.hidden) this.think(h); if (this.hint) { const { h, dx, dz } = this.hint; this.hint.x = h.x + dx; this.hint.z = h.z + dz; } // 도망치면 빛기둥도 따라간다
+    for (const h of this.hidden) { h.laugh = Math.max(0, h.laugh - DT); const d = Math.hypot(h.x - this.me.x, h.z - this.me.z); if ((h.next -= DT * this.P.giggle * (d < this.trick ? 3 : 1) / this.ai.quiet) <= 0) { h.next = 9 + this.rand() * 10; h.laugh = 1.4; this.events.push({ type: 'giggle', d }); } }
     if (this.fx.magnet) for (const c of this.coins) { const d = this.away(c), v = Math.min(d, 16 * DT); if (d < 15 && d > 0) { c.x += ((this.me.x - c.x) / d) * v; c.z += ((this.me.z - c.z) / d) * v; } }
-    this.coins = this.coins.filter((c) => { if (this.me.y > 1.5 || Math.hypot(c.x - this.me.x, c.z - this.me.z) > 1.3) return true; this.sum.coin += this.P.coin; this.events.push({ type: 'coin', pay: this.P.coin, x: c.x, z: c.z }); return false; });
+    this.coins = this.coins.filter((c) => { if (this.me.y > 1.5 || Math.hypot(c.x - this.me.x, c.z - this.me.z) > 1.3) return true; const pay = Math.round(this.P.coin * (c.k || 1)); this.sum.coin += pay; this.events.push({ type: 'coin', pay, x: c.x, z: c.z }); return false; });
     this.friends.forEach((f) => this.help(f)); if (this.over) return;
     if (this.fx.steps) { if (!this.trail.length || Math.floor(this.t * 3) !== Math.floor((this.t - DT) * 3)) { const m = this.map, h = this.nearest; this.trail = pathTo(m, this.stand(), cellOf(m, h.x, h.z)); } } else this.trail = [];
     if (!this.fx.ice && (this.left -= DT) <= 0) { this.left = 0; this.over = 'lose'; this.events.push({ type: 'late' }); }
@@ -176,6 +181,21 @@ export class Hide {
     let floor = 0; for (const s of solids) if (s.h > floor && s.h <= me.y + 0.25 && over(s, me.x, me.z, 0.45)) floor = s.h;
     if (me.air || me.y > floor) { me.air = true; me.vy -= 22 * DT; me.y += me.vy * DT; if (me.y <= floor && me.vy <= 0) { me.y = floor; me.vy = 0; me.air = false; } }
   }
+  // 숨은 사람: 술래를 알아채면 도망친다. 변장에는 잘 속는다
+  think(h) {
+    const A = this.ai, m = this.map;
+    if (h.path.length) { h.laugh = 0; let v = h.v * DT; while (v > 0 && h.path.length) { const p = h.path[0], d = Math.hypot(p.x - h.x, p.z - h.z); if (d > 0.01) h.a = Math.atan2(p.z - h.z, p.x - h.x); if (d <= v) { h.x = p.x; h.z = p.z; v -= d; h.path.shift(); } else { h.x += ((p.x - h.x) / d) * v; h.z += ((p.z - h.z) / d) * v; v = 0; } } if (!h.path.length) { h.v = 0; h.a = h.goal.a; h.tired = A.rest; } return; }
+    if (!A.see) return; h.tired = Math.max(0, h.tired - DT); const d = this.away(h);
+    h.alert = !h.tired && d < A.see * Math.max(0.4, 1 - this.trick / 40) && sees(m, h, this.me) ? h.alert + DT : 0;
+    if (h.alert > A.react) { h.alert = 0; if (this.escape(h, true)) this.events.push({ type: 'flee', d }); else h.tired = 1; } else if (A.sneak && (h.move -= DT) <= 0) { h.move = A.sneak * (0.7 + this.rand() * 0.6); if (d > 8) this.escape(h, false); }
+  }
+  // 비어 있는 다른 자리로 간다. scared면 술래와 멀어지는 쪽으로 뛰고, 아니면 살금살금
+  escape(h, scared) {
+    const m = this.map, me = this.away(h), D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), from = cellOf(m, h.x, h.z); if (from < 0) return false;
+    const spots = m.spots.filter((s) => { const d = D(s, h); return d > 5 && d < 24 && (!scared || this.away(s) > me + 3) && this.hidden.every((o) => o === h || D(o.path.length ? o.goal : o, s) > 3); });
+    for (let i = 0; i < 6 && spots.length; i++) { const s = spots.splice(Math.floor(this.rand() * spots.length), 1)[0], path = pathTo(m, from, cellOf(m, s.x, s.z)); if (!path.length || path.length > 45 || (scared && path.slice(0, 6).some((p) => this.away(p) < me - 1))) continue; h.goal = s; h.path = [...path, { x: s.x, z: s.z }]; h.v = this.ai.speed * (scared ? 1 : 0.5); return true; }
+    return false;
+  }
   // 친구: 안 가 본 숨을 자리를 돌아다니다가, 가까이에서 숨은 사람이 보이면 잡는다
   help(f) {
     const m = this.map, h = this.hidden.find((h) => Math.hypot(h.x - f.x, h.z - f.z) < 2.2 * this.P.feye && sees(m, f, h)); f.v = 0;
@@ -186,7 +206,7 @@ export class Hide {
       const d = (i) => Math.hypot(m.spots[i].x - f.x, m.spots[i].z - f.z), go = Array.from({ length: 4 }, () => left[Math.floor(this.rand() * left.length)]).sort((a, b) => d(a) - d(b))[0]; this.seen.add(go); // 아무 데나 넷 중 가까운 곳
       f.path = pathTo(m, cellOf(m, f.x, f.z), cellOf(m, m.spots[go].x, m.spots[go].z)); f.wait = 0.4; return;
     }
-    let v = this.run * DT * (this.fx.pizza ? 3 : 1); f.v = this.run; while (v > 0 && f.path.length) { const p = f.path[0], d = Math.hypot(p.x - f.x, p.z - f.z); if (d > 0.01) f.a = Math.atan2(p.z - f.z, p.x - f.x); if (d <= v) { f.x = p.x; f.z = p.z; v -= d; f.path.shift(); } else { f.x += ((p.x - f.x) / d) * v; f.z += ((p.z - f.z) / d) * v; v = 0; } }
+    let v = this.run * DT * (this.fx.pizza ? 3 : 1) * (f.robot || 1); f.v = this.run; while (v > 0 && f.path.length) { const p = f.path[0], d = Math.hypot(p.x - f.x, p.z - f.z); if (d > 0.01) f.a = Math.atan2(p.z - f.z, p.x - f.x); if (d <= v) { f.x = p.x; f.z = p.z; v -= d; f.path.shift(); } else { f.x += ((p.x - f.x) / d) * v; f.z += ((p.z - f.z) / d) * v; v = 0; } }
     if (!f.path.length) f.wait = 0.7;
   }
 }

@@ -1,7 +1,7 @@
 // 알바생들이 네 군데 일터에서 물건을 가져다 가게로 나르는 작은 장면. 게임 화면과 따로 그린다.
 import * as THREE from 'three';
-import { CHARS, character, mesh, box, brick, lam } from './view.js?v=9bb88828';
-import { PLACES } from './economy.js?v=9bb88828';
+import { CHARS, character, mesh, box, brick, lam } from './view.js?v=abaa69e4';
+import { PLACES } from './economy.js?v=abaa69e4';
 
 const SHOWN = 8; // 화면에 보이는 알바생 수 한계, 한 곳에 둘씩 (버는 돈은 전부 계산된다)
 const H = 4.7;   // 칸 하나의 세로에 담는 높이
