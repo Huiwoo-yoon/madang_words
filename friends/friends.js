@@ -453,14 +453,17 @@ async function openLetter(l) {
 }
 
 // =================== 🏡 미니룸 ===================
-// room = { wall, floor, mood, me: {x, y}(내가 서 있는 칸), owned: {아이템: 개수}, placed: [isoroom.js의 자리] }
+// room = { wall, floor, mood, me: {x, y, n}(내가 서 있는 칸과 방 번호), owned: {아이템: 개수}, placed: [isoroom.js의 자리], rooms: [늘린 방 { wall, floor, placed }] }
 // 물건·벽지·바닥 목록(ITEMS, WALLS, FLOORS)과 fixRoom은 items.js에 있어요 (블록 마을의 3D 내 집도 같이 써요)
 const itemPic = (i) => (ITEMS[i] ? `<img class="pxi" alt="" src="${Iso.thumb(ITEMS, i)}">` : '');
-let editRoom = false, placing = null, selIdx = -1;
+let editRoom = false, placing = null, selIdx = -1, roomNo = 0, roomSeen = null;   // roomNo: 보고 있는 방 번호
 async function room() {
   const owner = roomOf || ME.id, m = byId[owner];
   if (!m) { roomOf = ME.id; return room(); }
   const mine = owner === ME.id, R = fixRoom(Object.assign({ wall: 'plain', floor: 'wood', owned: {}, placed: [] }, m.room || {}));
+  if (roomSeen !== owner) { roomSeen = owner; roomNo = 0; }
+  const all = Iso.roomsOf(R); if (roomNo >= all.length) roomNo = 0;
+  const N = all[roomNo], V = { ...N, gaps: Iso.gapsOf(roomNo) }, used = (i) => all.reduce((n, q) => n + q.placed.filter((p) => p.i === i).length, 0);   // N: 보고 있는 방, V: 문 자리까지 넣은 그림용 (placed는 같은 것)
   if (!mine) FAPI.visit(G.id, owner).catch(() => {});
   const [book, visits, troph] = await Promise.all([FAPI.guestbook(G.id, owner), FAPI.visits(G.id, owner), FAPI.trophies().catch(() => ({ rows: [], world: [] }))]);
   const today = visits.filter((v) => v.day === FAPI.today()), total = visits.length;
@@ -469,6 +472,7 @@ async function room() {
     <div class="card"><div class="row wrap">${MEM.map((x) => `<button class="who ${x.user_id === owner ? 'on' : ''}" data-room="${x.user_id}">${ava(x.user_id, 1)} ${esc(x.nickname)}</button>`).join('')}</div></div>
     <div class="card"><div class="row wrap roomhead"><h2>🏡 ${esc(m.nickname)}의 방</h2><span>👣 오늘 ${today.length} · 전체 ${total}</span>
       ${mine ? `<button class="btn ${editRoom ? 'primary' : ''}" data-edit="1">${editRoom ? '✅ 다 꾸몄어요' : '🎨 꾸미기'}</button><button class="btn" data-shop="1">🛍 가게</button><button class="btn" data-mood="1">😊 오늘의 기분</button><button class="btn" data-dress="1">😎 나 꾸미기</button>` : ''}</div>
+      ${all.length > 1 || mine ? `<div class="row wrap">${all.map((_, n) => `<button class="who ${n === roomNo ? 'on' : ''}" data-rno="${n}">🚪 ${ROOM_NAMES[n]}</button>`).join('')}${mine && ROOM_COST[all.length - 1] ? `<button class="btn" data-grow="1">➕ 방 늘리기 · 💎 ${ROOM_COST[all.length - 1]}</button>` : ''}</div>` : ''}
       <div class="isoroom"><canvas id="isoCv"></canvas></div>
       ${mine ? `<div class="row wrap poses">${POSES.map(([k, t]) => `<button class="who ${(R.pose || 'stand') === k ? 'on' : ''}" data-pose="${k}">${t}</button>`).join('')}</div>` : ''}
       <div id="roomEdit"></div>
@@ -481,19 +485,19 @@ async function room() {
       <div class="guestbook">${book.map((g) => `<div class="gb">${ava(g.author, 1)} <b>${esc(nm(g.author))}</b> <span class="gbsticker">${g.sticker || ''}</span> ${esc(g.body)} <small>${when(g.created_at)}</small>
         ${g.author === ME.id || mine || isParent() ? `<button class="x" data-gbdel="${g.id}">✕</button>` : ''}${g.author !== ME.id ? `<button class="x" data-gbrep="${g.id}" title="속상해요">😢</button>` : ''}</div>`).join('') || '<p class="hint">아직 방명록이 비어 있어요.</p>'}</div></div>`;
   // ----- 3D 도트 방 그리기 -----
-  const cv = $('isoCv'), sel = () => R.placed[selIdx];
+  const cv = $('isoCv'), sel = () => N.placed[selIdx];
   let hits = [], ghost = null;
-  const left = () => Object.entries(R.owned).filter(([i, n]) => ITEMS[i] && n - R.placed.filter((p) => p.i === i).length > 0);
+  const left = () => Object.entries(R.owned).filter(([i, n]) => ITEMS[i] && n - used(i) > 0);
   let mini = await minimiOf(m, R.pose, R.mood);
   const paint = () => {
     const me = R.me || { x: 4, y: 5 };
-    hits = Iso.draw(cv, R, ITEMS, { edit: editRoom, sel: sel(), ghost, me: { x: me.x, y: me.y, img: mini, lift: Iso.seatAt(R, ITEMS, me.x, me.y) } });
+    hits = Iso.draw(cv, V, ITEMS, { edit: editRoom, sel: sel(), ghost, me: (me.n || 0) === roomNo && { x: me.x, y: me.y, img: mini, lift: Iso.seatAt(N, ITEMS, me.x, me.y) } });
     if (!editRoom) { $('roomEdit').innerHTML = ''; return; }
     const sp = sel();
     $('roomEdit').innerHTML = `<p class="hint">${placing === '@me' ? '🧍 내가 서 있을 바닥 칸을 눌러요' : placing ? `<b>${itemPic(placing)} ${ITEMS[placing][1]}</b>을(를) 놓을 ${Iso.zoneOf(ITEMS, placing) === 'wall' ? '벽' : '바닥'}을 눌러요` : sp ? `<b>${itemPic(sp.i)} ${ITEMS[sp.i][1]}</b>` : '가방에서 물건을 고르고 방을 눌러요. 놓인 물건을 누르면 돌리거나 옮길 수 있어요.'}</p>
       ${sp && !placing ? `<div class="row wrap">${sp.z === 'floor' ? '<button class="btn" data-rot="1">🔄 돌리기</button>' : ''}<button class="btn" data-move="1">✋ 옮기기</button><button class="btn" data-put="1">📦 가방에 넣기</button><button class="btn" data-unsel="1">그대로 두기</button></div>` : ''}
       ${placing ? '<div class="row"><button class="btn" data-cancel="1">그만 놓기</button></div>' : ''}
-      <div class="row wrap"><button class="who ${placing === '@me' ? 'on' : ''}" data-mespot="1">🧍 내 자리</button>${left().map(([i, n]) => `<button class="who ${placing === i ? 'on' : ''}" data-place="${i}">${itemPic(i)} ${ITEMS[i][1]} ×${n - R.placed.filter((p) => p.i === i).length}</button>`).join('') || '<span class="hint">가게에서 물건을 사 오세요!</span>'}</div>`;
+      <div class="row wrap"><button class="who ${placing === '@me' ? 'on' : ''}" data-mespot="1">🧍 내 자리</button>${left().map(([i, n]) => `<button class="who ${placing === i ? 'on' : ''}" data-place="${i}">${itemPic(i)} ${ITEMS[i][1]} ×${n - used(i)}</button>`).join('') || '<span class="hint">가게에서 물건을 사 오세요!</span>'}</div>`;
   };
   const spotFor = (cell, i) => (Iso.zoneOf(ITEMS, i) === 'wall' ? { i, z: 'wall', s: cell.s, x: cell.x, y: cell.y } : { i, z: 'floor', x: cell.x, y: cell.y, r: 0 });
   cv.onpointermove = (e) => {
@@ -501,7 +505,7 @@ async function room() {
     const cell = Iso.cellAt(...Iso.toCanvas(cv, e));
     const q = !cell ? null : placing === '@me' ? (cell.z === 'floor' ? { i: '@me', z: 'floor', x: cell.x, y: cell.y, ok: true } : null)
       : cell.z === Iso.zoneOf(ITEMS, placing) ? spotFor(cell, placing) : null;
-    if (q && q.i !== '@me') q.ok = Iso.fits(R, ITEMS, q);
+    if (q && q.i !== '@me') q.ok = Iso.fits(V, ITEMS, q);
     if (JSON.stringify(q) !== JSON.stringify(ghost)) { ghost = q; paint(); }
   };
   cv.onpointerleave = () => { if (ghost) { ghost = null; paint(); } };
@@ -511,18 +515,18 @@ async function room() {
     try {
       if (placing) {
         const cell = Iso.cellAt(sx, sy); if (!cell) return;
-        if (placing === '@me') { if (cell.z !== 'floor') return toast('바닥을 눌러요'); R.me = { x: cell.x, y: cell.y }; placing = null; ghost = null; await saveRoom(R); return paint(); }
+        if (placing === '@me') { if (cell.z !== 'floor') return toast('바닥을 눌러요'); R.me = { x: cell.x, y: cell.y, n: roomNo }; placing = null; ghost = null; await saveRoom(R); return paint(); }
         const zone = Iso.zoneOf(ITEMS, placing);
         if (cell.z !== zone) return toast(`${ITEMS[placing][1]}은(는) ${zone === 'wall' ? '벽' : '바닥'}에 놓아요`);
         let q = spotFor(cell, placing);
-        if (!Iso.fits(R, ITEMS, q) && zone === 'floor') q = { ...q, r: 1 };   // 돌리면 들어가면 돌려서 놓기
-        if (!Iso.fits(R, ITEMS, q)) return toast('여기는 자리가 모자라요. 다른 곳을 눌러요');
-        R.placed.push(q); selIdx = -1; ghost = null;
-        if (R.placed.filter((x) => x.i === placing).length >= (R.owned[placing] || 0)) placing = null;
+        if (!Iso.fits(V, ITEMS, q) && zone === 'floor') q = { ...q, r: 1 };   // 돌리면 들어가면 돌려서 놓기
+        if (!Iso.fits(V, ITEMS, q)) return toast('여기는 자리가 모자라요. 다른 곳을 눌러요');
+        N.placed.push(q); selIdx = -1; ghost = null;
+        if (used(placing) >= (R.owned[placing] || 0)) placing = null;
         await saveRoom(R); return paint();
       }
       const h = hits.slice().reverse().find(({ bb }) => sx >= bb[0] - 1 && sx <= bb[2] + 1 && sy >= bb[1] - 1 && sy <= bb[3] + 1);
-      selIdx = h ? R.placed.indexOf(h.p) : -1; paint();
+      selIdx = h ? N.placed.indexOf(h.p) : -1; paint();
     } catch (err) { showErr(err); }
   };
   paint();
@@ -535,6 +539,13 @@ async function room() {
     try {
       if (d.room) { roomOf = d.room; editRoom = false; placing = null; selIdx = -1; return room(); }
       if (d.edit) { editRoom = !editRoom; placing = null; selIdx = -1; return room(); }
+      if (d.rno) { roomNo = +d.rno; selIdx = -1; return room(); }   // 옮기던 물건은 들고 가요
+      if (d.grow) {
+        const price = ROOM_COST[all.length - 1], name = ROOM_NAMES[all.length]; if (!(await spend(price, `💎 ${price}로 ${name}을 새로 만들까요?`))) return;
+        R.rooms = [...(R.rooms || []), { wall: 'plain', floor: 'wood', placed: [] }];
+        try { await saveRoom(R); } catch (err) { R.rooms.pop(); await spend(-price); throw err; }
+        roomNo = all.length; toast(`🎉 ${name}이 생겼어요! 🎨 꾸미기로 채워 봐요`); return room();
+      }
       if (d.shop) return shop(R);
       if (d.mood) return pickMood(R);
       if (d.dress) return dressUp();
@@ -543,8 +554,8 @@ async function room() {
       if (d.mespot) { placing = '@me'; selIdx = -1; return paint(); }
       if (d.cancel) { placing = null; ghost = null; return paint(); }
       if (d.unsel) { selIdx = -1; return paint(); }
-      if (d.rot) { const p = sel(), q = { ...p, r: p.r ? 0 : 1 }; if (!Iso.fits(R, ITEMS, q, p)) return toast('돌릴 자리가 모자라요'); p.r = q.r; await saveRoom(R); return paint(); }
-      if (d.put || d.move) { const p = sel(); R.placed.splice(selIdx, 1); selIdx = -1; if (d.move) placing = p.i; await saveRoom(R); return paint(); }
+      if (d.rot) { const p = sel(), q = { ...p, r: p.r ? 0 : 1 }; if (!Iso.fits(V, ITEMS, q, p)) return toast('돌릴 자리가 모자라요'); p.r = q.r; await saveRoom(R); return paint(); }
+      if (d.put || d.move) { const p = sel(); N.placed.splice(selIdx, 1); selIdx = -1; if (d.move) placing = p.i; await saveRoom(R); return paint(); }
       if (d.gbs) return pickSticker((s) => { gbSticker = s; b.textContent = s; });
       if (d.gb) { const t = $('gbText').value.trim(); if (!t && !gbSticker) return toast('한마디나 스티커를 넣어요'); await FAPI.addGuest(G.id, owner, t, gbSticker || null); return room(); }
       if (d.gbdel) { await FAPI.delGuest(+d.gbdel); return room(); }
@@ -556,17 +567,26 @@ async function saveRoom(R) {
   await FAPI.updateMember(G.id, ME.id, { room: R });
   byId[ME.id].room = R;
 }
+// 💎 쓰기 (블록 마당 지갑). 모자라거나 그만두면 false, 음수면 묻지 않고 돌려줘요
+async function spend(price, ask) {
+  const p = await API.restore();
+  if (p.points < price) { toast('💎 에메랄드가 모자라요. 블록 마당 놀이로 모아 와요!'); return false; }
+  if (ask && !confirm(ask)) return false;
+  p.points -= price; await API.saveProfile(p); ME.points = p.points; $('gems').textContent = p.points.toLocaleString('ko-KR');
+  return true;
+}
 function pickMood(R) {
   openModal(`<h2>😊 오늘의 기분</h2><div class="stickers">${MOODS.map((s) => `<button data-s="${s}">${s}</button>`).join('')}</div><div class="row"><button class="btn" data-s="">기분 지우기</button></div>`);
   $('mbox').onclick = async (e) => { const b = e.target.closest('button'); if (!b) return; R.mood = b.dataset.s; closeModal(); try { await saveRoom(R); room(); } catch (err) { showErr(err); } };
 }
 // 🛍 가게: 💎 에메랄드(블록 마당 지갑)로 사요
 function shop(R) {
+  const N = Iso.roomsOf(R)[roomNo];   // 벽지와 바닥은 보고 있는 방에 발라요
   const row = (key, [ic, name, price, z]) => `<button class="shopit" data-buy="${key}">${itemPic(key)}<b>${name}</b><small>${z === 'wall' ? '벽' : '바닥'} · 💎 ${price}</small>${R.owned[key] ? `<small>가진 것 ${R.owned[key]}</small>` : ''}</button>`;
   const deco = (kind, list, cur) => Object.entries(list).map(([k, [name, price]]) => `<button class="shopit ${cur === k ? 'on' : ''}" data-${kind}="${k}"><span class="swatch ${kind}-${k}"></span><b>${name}</b><small>${(R.owned[kind + ':' + k] || !price) ? (cur === k ? '쓰는 중' : '바꾸기') : `💎 ${price}`}</small></button>`).join('');
   openModal(`<h2>🛍 미니룸 가게</h2><p class="hint">💎 에메랄드는 블록 마당 놀이에서 모아요. 지금 💎 ${ME.points.toLocaleString('ko-KR')}</p>
-    <h3>벽지</h3><div class="shopgrid">${deco('wall', WALLS, R.wall)}</div>
-    <h3>바닥</h3><div class="shopgrid">${deco('floor', FLOORS, R.floor)}</div>
+    <h3>${ROOM_NAMES[roomNo]} 벽지</h3><div class="shopgrid">${deco('wall', WALLS, N.wall)}</div>
+    <h3>${ROOM_NAMES[roomNo]} 바닥</h3><div class="shopgrid">${deco('floor', FLOORS, N.floor)}</div>
     ${[['furn', '🛏 가구'], ['game', '🎮 게임 블록'], ['doll', '🧸 캐릭터 인형'], [undefined, '✨ 소품']].map(([cat, t]) => `<h3>${t}</h3><div class="shopgrid">${Object.entries(ITEMS).filter(([, v]) => v[5] === cat).map(([k, v]) => row(k, v)).join('')}</div>`).join('')}
     <div class="row"><button class="btn" data-x="1">닫기</button></div>`);
   $('mbox').onclick = async (e) => {
@@ -577,16 +597,11 @@ function shop(R) {
     for (const kind of ['wall', 'floor']) if (b.dataset[kind]) {
       const k = b.dataset[kind], key = kind + ':' + k, list = kind === 'wall' ? WALLS : FLOORS;
       price = R.owned[key] || !list[k][1] ? 0 : list[k][1];
-      apply = () => { R.owned[key] = 1; R[kind] = k; };
+      apply = () => { R.owned[key] = 1; N[kind] = k; };
     }
     if (!apply) return;
     try {
-      if (price) {
-        const p = await API.restore();
-        if (p.points < price) return toast('💎 에메랄드가 모자라요. 블록 마당 놀이로 모아 와요!');
-        if (!confirm(`💎 ${price}로 살까요?`)) return;
-        p.points -= price; await API.saveProfile(p); ME.points = p.points; $('gems').textContent = p.points.toLocaleString('ko-KR');
-      }
+      if (price && !(await spend(price, `💎 ${price}로 살까요?`))) return;
       apply(); await saveRoom(R); toast(price ? '🛍 샀어요! 🎨 꾸미기에서 놓아 보세요' : '바꿨어요!'); shop(R);
     } catch (err) { showErr(err); }
   };

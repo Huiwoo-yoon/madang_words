@@ -1,5 +1,5 @@
 // AI 상대: 얼음을 줍고, 가까운 사람에게 던진다. 함정은 피해 다닌다.
-import { TRAPS, ITEMS, ICE, FOOD, dist } from './sea.js?v=0431399d';
+import { TRAPS, ITEMS, ICE, FOOD, dist } from './sea.js?v=2ed70b07';
 
 export class Bot {
   constructor(id) { this.id = id; this.plan = 0; this.shoot = 1; this.turn = Math.random() < 0.5 ? 1 : -1; }

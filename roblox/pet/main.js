@@ -1,6 +1,6 @@
-import { KINDS, STAGES, NEEDS, load, save, catchUp, care, paused, troubles, needsOf, stageOf, grown } from './pet.js?v=0431399d';
-import { View } from './view.js?v=0431399d';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=0431399d';
+import { KINDS, STAGES, NEEDS, load, save, catchUp, care, paused, troubles, needsOf, stageOf, grown } from './pet.js?v=2ed70b07';
+import { View } from './view.js?v=2ed70b07';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=2ed70b07';
 
 const $ = (id) => document.getElementById(id), hex = (n) => '#' + n.toString(16).padStart(6, '0'), NAMES = ['삐약이', '콩이', '몽실이', '꼬꼬', '별이', '보들이'];
 const s = load(localStorage, Date.now()), away = catchUp(s, Date.now()), view = new View($('c')); let playing = false, last = {}, said = '';

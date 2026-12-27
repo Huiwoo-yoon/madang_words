@@ -2,12 +2,12 @@
 import assert from 'node:assert';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { buildHome, CELL } from './home.js?v=0431399d';
-import { Pals, GREETS, tagOf } from './pals.js?v=0431399d';
-import { dayAt, seasonAt, DAY } from './sky.js?v=0431399d';
-import { houseOf, ROOFS, OUTS } from './paint.js?v=0431399d';
-import { PARTS, cleanLook, mine, keep, savedLook } from '../look.js?v=0431399d';
-import { build, Walker, DT, REACH } from './town.js?v=0431399d';
+import { buildHome, CELL } from './home.js?v=2ed70b07';
+import { Pals, GREETS, tagOf } from './pals.js?v=2ed70b07';
+import { dayAt, seasonAt, DAY } from './sky.js?v=2ed70b07';
+import { houseOf, ROOFS, OUTS } from './paint.js?v=2ed70b07';
+import { PARTS, cleanLook, mine, keep, savedLook } from '../look.js?v=2ed70b07';
+import { build, Walker, DT, REACH } from './town.js?v=2ed70b07';
 const read = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8'), list = vm.createContext({}); vm.runInContext(read('games.js') + ';globalThis.R = GAME_ROOMS; globalThis.L = [ROBLOX_GAMES, BLOCK_GAMES, MINIGAMES, GAMES.filter((g) => !g.tab)];', list);
 const rooms = list.R, count = (r) => r.reduce((n, q) => n + q.games.length, 0), area = ({ land: l }) => (l.x1 - l.x0) * (l.z1 - l.z0);
 
@@ -74,4 +74,13 @@ let tried = 0; for (const i of Object.keys(ITEMS)) for (const r of [0, 1]) for (
 const full = { placed: [] }; for (let n = 0; n < 100; n++) for (const i of ['tnt', 'wardrobe', 'chair']) { const q = Iso.autoPlace(full, ITEMS, i); if (q) full.placed.push(q); } assert.equal(full.placed.length, Iso.N ** 2); { const h = buildHome(full, ITEMS, Iso), m = new Walker(h); m.me.ctl = { x: 0, z: 1 }; for (let i = 0; i < 60; i++) m.step(); assert.equal(m.near.id, 'out'); } // 방을 꽉 채워도 나갈 수 있다
 { const h = buildHome({ placed: [{ i: 'bed2', z: 'floor', x: Iso.N / 2 - 1, y: Iso.N / 2, r: 0 }] }, ITEMS, Iso), m = new Walker(h), go = (s, x, z) => { m.me.ctl = { x, z }; for (let i = 0; i < s / DT; i++) m.step(); }; // 침대에 막히고, 뛰면 올라간다. 트인 쪽으로 떨어지지 않는다
   go(1, 0, -1); assert(m.me.z > 0 && m.me.y === 0); m.jump(); go(0.45, 0, -1); go(0.6, 0, 0); assert(m.me.y > 0.8, `침대 높이 ${m.me.y}`); go(5, 1, 0); assert(m.me.x < h.half); go(5, 0, 1); assert(m.me.z < h.half && m.me.y === 0); }
+// 늘린 방: 방 수마다 모든 방까지 걸어갈 수 있고, 땅끝이나 아직 없는 방으로는 나가지 않는다. 문 앞에 물건이 있어도 지나간다
+for (let n = 0; n < Iso.SPOTS.length; n++) {
+  const R = fixRoom({ wall: 'sky', floor: 'wood', placed: [], rooms: Array.from({ length: n }, () => ({ placed: [] })), g: 3 }); for (const i of n > 1 ? ['tnt', 'chair'] : ['tnt']) for (let y = 0; y < Iso.N; y++) R.placed.push({ i, z: 'floor', x: i === 'tnt' ? Iso.N - 1 : y, y: i === 'tnt' ? y : Iso.N - 1, r: 0 });
+  const h = buildHome(R, ITEMS, Iso), m = new Walker(h), key = (x, z) => `${Math.round(x)},${Math.round(z)}`; assert.equal(h.rooms.length, n + 1); assert.equal(m.near.id, 'out');
+  const seen = new Set([key(m.me.x, m.me.z)]), todo = [[m.me.x, m.me.z]]; while (todo.length) { const [x, z] = todo.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { Object.assign(m.me, { x, z, y: 0, ctl: { x: a, z: b } }); for (let i = 0; i < 7; i++) m.step(); const k = key(m.me.x, m.me.z); if (!seen.has(k)) { seen.add(k); todo.push([m.me.x, m.me.z]); } } }
+  const spots = [...seen].map((k) => k.split(',').map(Number)); if (n) for (const o of h.rooms) if (o.x || o.z) assert(spots.filter(([x, z]) => Math.abs(x - o.x) < h.half && Math.abs(z - o.z) < h.half).length > 200, `방 ${n + 1}개일 때 못 가는 방`);
+  for (const [x, z] of spots) assert(z > h.front || h.rooms.some((o) => Math.abs(x - o.x) < h.half + 1 && Math.abs(z - o.z) < h.half + 1), '집 밖으로 나감');
+}
+{ const V = { placed: [], gaps: ['L'] }; assert(!Iso.fits(V, ITEMS, { i: 'clock', z: 'wall', s: 'L', x: 7, y: 1 }) && Iso.fits(V, ITEMS, { i: 'clock', z: 'wall', s: 'R', x: 7, y: 1 }) && !Iso.fits(V, ITEMS, { i: 'tnt', z: 'floor', x: 0, y: 7, r: 0 }) && Iso.fits(V, ITEMS, { i: 'tnt', z: 'floor', x: 1, y: 7, r: 0 })); assert.equal(fixRoom({ placed: [], rooms: Array(9).fill({}), g: 3 }).rooms.length, 5); }
 console.log(`내 집 ${tried}가지 자리 통과`); console.log('블록 마을 모두 통과');

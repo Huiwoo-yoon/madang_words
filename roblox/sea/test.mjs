@@ -1,11 +1,11 @@
 // node sea/test.mjs — 바다 싸움터 규칙을 화면 없이 확인
 import assert from 'node:assert';
-import { Sea, DT, TRAPS, ITEMS, ICE, FOOD, LUNCH, STARTS, GOAL, TIME, SEA, dist, parts } from './sea.js?v=0431399d';
-import { ARMS } from './arms.js?v=0431399d';
-import { cleanLook, PARTS } from '../look.js?v=0431399d';
+import { Sea, DT, TRAPS, ITEMS, ICE, FOOD, LUNCH, STARTS, GOAL, TIME, SEA, dist, parts } from './sea.js?v=2ed70b07';
+import { ARMS } from './arms.js?v=2ed70b07';
+import { cleanLook, PARTS } from '../look.js?v=2ed70b07';
 for (const v of [undefined, null, 'x', {}, [99, -1, 1.5, '1'], ['__proto__', 'length']]) assert.deepEqual(cleanLook(v), [0, 0, 0, 0, 0]); assert.deepEqual(cleanLook([7, 3, 7, 7, 99, 9]), [7, 3, 7, 7, 0]); assert.equal(PARTS.length, 5); // 친구가 이상한 차림을 보내도 괜찮다
-import { Wallet } from '../economy.js?v=0431399d';
-import { Bot } from './bot.js?v=0431399d';
+import { Wallet } from '../economy.js?v=2ed70b07';
+import { Bot } from './bot.js?v=2ed70b07';
 
 const duo = (more = {}) => { const s = new Sea([{ id: 'a', char: 'bear', local: true, ...more }, { id: 'b', char: 'cat', local: true }], 5); s.mode = 'run'; s.t = 0; for (const p of s.players) p.guard = 0; return s; };
 const run = (s, sec, f) => { for (let i = 0; i < sec * 60; i++) { f?.(s, i); s.step(); } };

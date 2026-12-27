@@ -1,14 +1,14 @@
 // 블록 마을 화면 (three.js). 땅과 문의 자리는 town.js, 나무와 집 모양은 숨바꼭질의 것을 같이 쓴다
 import * as THREE from 'three';
-import { character } from '../view.js?v=0431399d';
-import { V, wave } from '../sea/view.js?v=0431399d';
-import { LOOK, Batch, house } from '../hide/scenes.js?v=0431399d';
-import { studs, wash, stride } from '../hide/view.js?v=0431399d';
-import { Crowd } from './crowd.js?v=0431399d';
-import { Pen, bubble } from './pen.js?v=0431399d';
-import { houseOf } from './paint.js?v=0431399d';
-import { dayAt } from './sky.js?v=0431399d';
-import { hit } from '../hide/hide.js?v=0431399d';
+import { character } from '../view.js?v=2ed70b07';
+import { V, wave } from '../sea/view.js?v=2ed70b07';
+import { LOOK, Batch, house } from '../hide/scenes.js?v=2ed70b07';
+import { studs, wash, stride } from '../hide/view.js?v=2ed70b07';
+import { Crowd } from './crowd.js?v=2ed70b07';
+import { Pen, bubble } from './pen.js?v=2ed70b07';
+import { houseOf } from './paint.js?v=2ed70b07';
+import { dayAt } from './sky.js?v=2ed70b07';
+import { hit } from '../hide/hide.js?v=2ed70b07';
 
 const SIZE = 0.72, FEET = 0.47, WOOD = 0x9a6a3c, W = 0xffffff, K = 0x2b2d33, TOY = [0xe5484d, 0x3f8fd6, 0xffb21a, 0x3fae5a, 0xa35be0, 0xff7fb6];
 // 간판: 그림과 이름을 그린 판. 긴 이름은 두 줄로 나눈다

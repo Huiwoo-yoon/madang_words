@@ -28,6 +28,8 @@ const ITEMS = {
 };
 const WALLS = { plain: ['하얀 벽', 0], sky: ['하늘', 30], pink: ['분홍', 30], stars: ['별밤', 60], forest: ['숲', 60], sea: ['바다', 60], rainbow: ['무지개', 80], candy: ['사탕', 80] };
 const FLOORS = { wood: ['나무 바닥', 0], grass: ['잔디', 40], carpet: ['빨간 카펫', 40], check: ['체크 무늬', 50], cloud: ['구름', 60], tile: ['하늘색 타일', 50] };
+// 방 늘리기: 늘릴 때마다 드는 💎와 방 이름 (자리는 isoroom.js의 SPOTS)
+const ROOM_NAMES = ['거실', '침실', '부엌', '놀이방', '공부방', '취미방'], ROOM_COST = [200, 400, 600, 800, 1000];
 // 예전 방(칸 번호로 놓던 방)은 물건을 빈자리에 다시 놓아요 (한 번만)
 function fixRoom(R) {
   if (R.g !== 3) {
@@ -37,5 +39,6 @@ function fixRoom(R) {
     R.g = 3;
   }
   R.placed = R.placed.filter((p) => ITEMS[p.i]);
+  if (R.rooms) R.rooms = R.rooms.slice(0, ROOM_COST.length).map((q) => ({ wall: 'plain', floor: 'wood', ...q, placed: (q.placed || []).filter((p) => ITEMS[p.i]) }));
   return R;
 }

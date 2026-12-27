@@ -1,10 +1,10 @@
 // 한 화면(마을이나 집 안)에 같이 있는 친구들의 몸, 이름표, 인사 말풍선
 import * as THREE from 'three';
-import { character } from '../view.js?v=0431399d';
-import { label } from '../sea/view.js?v=0431399d';
-import { wash, stride } from '../hide/view.js?v=0431399d';
-import { bubble } from './pen.js?v=0431399d';
-import { GREETS, SAY } from './pals.js?v=0431399d';
+import { character } from '../view.js?v=2ed70b07';
+import { label } from '../sea/view.js?v=2ed70b07';
+import { wash, stride } from '../hide/view.js?v=2ed70b07';
+import { bubble } from './pen.js?v=2ed70b07';
+import { GREETS, SAY } from './pals.js?v=2ed70b07';
 
 const SIZE = 0.72, FEET = 0.47, HEAD = 2.55;
 export class Crowd {

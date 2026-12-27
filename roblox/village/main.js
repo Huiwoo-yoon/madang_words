@@ -1,19 +1,19 @@
 // 블록 마을: 걸어 다니다가 문 앞에서 들어간다. 놀이를 마치고 첫 화면으로 돌아오면 hub.js가 다시 이리로 보내 준다
-import { joystick } from '../pad.js?v=0431399d';
-import { build, Walker, DT } from './town.js?v=0431399d';
-import { HomeView } from './homeview.js?v=0431399d';
-import { buildHome } from './home.js?v=0431399d';
-import { initStore } from './store.js?v=0431399d';
-import { houseOf } from './paint.js?v=0431399d';
-import { dayAt, seasonAt, SEASON, DAY } from './sky.js?v=0431399d';
-import { palPet, myPet } from './pen.js?v=0431399d';
-import { Pals, GREETS, REST, tagOf } from './pals.js?v=0431399d';
-import { openRoom } from '../net.js?v=0431399d';
-import { View } from './view.js?v=0431399d';
-import { CHARS } from '../view.js?v=0431399d';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=0431399d';
-import { savedLook } from '../look.js?v=0431399d';
-import { initDress } from '../dress.js?v=0431399d';
+import { joystick } from '../pad.js?v=2ed70b07';
+import { build, Walker, DT } from './town.js?v=2ed70b07';
+import { HomeView } from './homeview.js?v=2ed70b07';
+import { buildHome } from './home.js?v=2ed70b07';
+import { initStore } from './store.js?v=2ed70b07';
+import { houseOf } from './paint.js?v=2ed70b07';
+import { dayAt, seasonAt, SEASON, DAY } from './sky.js?v=2ed70b07';
+import { palPet, myPet } from './pen.js?v=2ed70b07';
+import { Pals, GREETS, REST, tagOf } from './pals.js?v=2ed70b07';
+import { openRoom } from '../net.js?v=2ed70b07';
+import { View } from './view.js?v=2ed70b07';
+import { CHARS } from '../view.js?v=2ed70b07';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=2ed70b07';
+import { savedLook } from '../look.js?v=2ed70b07';
+import { initDress } from '../dress.js?v=2ed70b07';
 
 const $ = (id) => document.getElementById(id), C = $('c'), IDS = Object.keys(CHARS), AT = 'village.at', from = sessionStorage.getItem(AT) || '', [inside, host] = from.split(':'); // 'inside'는 내 집 안, 'inside:<아이디>'는 친구 집 안
 // 우리 마당 모임: { me, g: 모임 또는 null, members }. 못 읽으면 친구 없이 연다

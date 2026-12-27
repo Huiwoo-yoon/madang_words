@@ -1,8 +1,8 @@
 // node hide/sneak-test.mjs — 내가 숨기 놀이의 규칙을 화면 없이 확인
 import assert from 'node:assert';
-import { cellOf, pathTo, DT, AI_TOP } from './hide.js?v=0431399d';
-import { Sneak, seekerOf, HEAD } from './sneak.js?v=0431399d';
-import { Wallet, BAG, SNEAK, about, power } from './economy.js?v=0431399d';
+import { cellOf, pathTo, DT, AI_TOP } from './hide.js?v=2ed70b07';
+import { Sneak, seekerOf, HEAD } from './sneak.js?v=2ed70b07';
+import { Wallet, BAG, SNEAK, about, power } from './economy.js?v=2ed70b07';
 const run = (g, s) => { for (let i = 0; i < s / DT && !g.over; i++) g.step(); }, mk = (n = 1, { i = 0, trick = 0, ups = {}, lv = {}, head = true } = {}) => { const g = new Sneak(i, power(ups), Math.random, trick, n, lv); if (head) { run(g, HEAD + 0.1); g.events = []; } return g; };
 // 둘만 있는 빈터: 술래는 (0,0)에서 오른쪽을 본다
 const field = (n, x, o) => { const g = mk(n, o); g.map = { ...g.map, solids: [], props: [] }; g.hiders = [g.hiders[0]]; Object.assign(g.hiders[0], { x: 0, z: 0, a: 0, path: [], wait: 1e9, alert: 0, chase: 0 }); Object.assign(g.me, { x, z: 0, y: 0 }); g.still = 0; return g; };

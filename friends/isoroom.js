@@ -7,6 +7,12 @@ const Iso = (() => {
   const OX = N * T + 8, OY = WH * T + 10, W = OX * 2, H = OY + N * T + 10;      // 안쪽 모서리(바닥) 위치, 캔버스 크기
   const P = (x, y, z = 0) => [OX + (x - y) * T, OY + (x + y) * T / 2 - z * T];
 
+  // ---------- 여러 방 ----------
+  // 첫 방은 room 그대로, 늘린 방은 room.rooms = [{ wall, floor, placed }]. SPOTS: 방이 놓이는 [가로, 세로] 자리. 뒤의 방은 앞 방과 맞닿은 벽에만 문(DOOR: 벽 칸)이 나서, 전에 놓은 물건은 옮기지 않아도 돼요
+  const SPOTS = [[0, 0], [1, 0], [0, 1], [1, 1], [2, 0], [2, 1]], DOOR = { x: 6, w: 4, h: 4 };
+  const roomsOf = (R) => [R, ...(R.rooms || [])], gapsOf = (n) => [SPOTS[n][0] ? 'L' : '', SPOTS[n][1] ? 'R' : ''].filter(Boolean);
+  const inDoor = (a, w) => a < DOOR.x + DOOR.w && a + w > DOOR.x;
+
   // ---------- 색 ----------
   const hex = (c) => { const h = c.replace('#', ''); const f = h.length <= 4 ? h.split('').map((x) => x + x).join('') : h; return [0, 2, 4, 6].map((i) => (i < f.length ? parseInt(f.slice(i, i + 2), 16) : 255)); };
   const shade = (c, k) => { const [r, g, b, a] = hex(c); const m = (v) => Math.max(0, Math.min(255, Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)))); return `rgba(${m(r)},${m(g)},${m(b)},${(a / 255).toFixed(2)})`; };
@@ -165,10 +171,12 @@ const Iso = (() => {
     if (q.z === 'wall') {
       const [w, h] = wsize(q.i);
       if (q.x < 0 || q.y < 0 || q.x + w > N || q.y + h > LV) return false;
+      if (R.gaps?.includes(q.s) && q.y < DOOR.h && inDoor(q.x, w)) return false;   // 문 자리
       return !R.placed.some((p) => p !== ignore && p.z === 'wall' && p.s === q.s && (() => { const [pw, ph] = wsize(p.i); return q.x < p.x + pw && p.x < q.x + w && q.y < p.y + ph && p.y < q.y + h; })());
     }
     const [x, y, w, d] = foot(ITEMS, q);
     if (x < 0 || y < 0 || x + w > N || y + d > N) return false;
+    if (!flat(q.i) && R.gaps?.some((s) => (s === 'L' ? x < 1 && inDoor(y, d) : y < 1 && inDoor(x, w)))) return false;   // 문 앞은 비워 둬요
     return !R.placed.some((p) => { if (p === ignore || p.z !== 'floor' || flat(p.i) !== flat(q.i)) return false; const [a, b, c, e] = foot(ITEMS, p); return x < a + c && a < x + w && y < b + e && b < y + d; });
   }
   // 빈 자리 찾기 (예전 방을 옮기거나 처음 놓을 때)
@@ -256,6 +264,9 @@ const Iso = (() => {
     paste(g, wt, 1, -0.5, 0, 1, ...P(0, N, WH));
     poly(g, [P(0, 0, 0), P(0, N, 0), P(0, N, WH), P(0, 0, WH)], 'rgba(0,0,0,0.07)');
     paste(g, ft, 1, 0.5, -1, 0.5, OX, OY);
+    for (const s of R.gaps || []) for (const [k, col] of [[0.25, '#8a6240'], [0, '#ffe9d2']]) {   // 옆방으로 가는 문
+      const at = (a, z) => (s === 'R' ? P(a, 0, z) : P(0, a, z)), a = DOOR.x - k, b = DOOR.x + DOOR.w + k, h = 0.5 + DOOR.h + k; poly(g, [at(a, 0), at(b, 0), at(b, h), at(a, h)], col);
+    }
     line(g, P(0, 0, 0), P(0, 0, WH), 'rgba(0,0,0,0.12)');
     // 꾸미기 중: 칸 줄
     if (opt.edit) {
@@ -323,5 +334,5 @@ const Iso = (() => {
     R.placed.forEach((p) => { if (p.z !== 'floor' || !SEAT[p.i]) return; const [a, b, w, d] = foot(ITEMS, p); if (x >= a && x < a + w && y >= b && y < b + d) h = Math.max(h, SEAT[p.i]); });
     return h;
   }
-  return { N, LV, W, H, P, draw, seatAt, cellAt, toCanvas, fits, autoPlace, foot, thumb, prepare, zoneOf, MODELS, WH, wsize, tex, wallTex, floorTex, sprite: (ITEMS, i) => spriteOf((ITEMS[i] || ['❓'])[0]) /* 뒤의 것들은 블록 마을의 3D 내 집이 써요 */ };
+  return { SPOTS, DOOR, roomsOf, gapsOf, N, LV, W, H, P, draw, seatAt, cellAt, toCanvas, fits, autoPlace, foot, thumb, prepare, zoneOf, MODELS, WH, wsize, tex, wallTex, floorTex, sprite: (ITEMS, i) => spriteOf((ITEMS[i] || ['❓'])[0]) /* 뒤의 것들은 블록 마을의 3D 내 집이 써요 */ };
 })();
