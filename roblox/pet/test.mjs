@@ -1,6 +1,6 @@
 // node pet/test.mjs — 꼬꼬 키우기 규칙을 화면 없이 확인
 import assert from 'node:assert';
-import { STAGES, KINDS, LOW, newEgg, advance, care, paused, troubles, level, needsOf, load, save, catchUp, grown } from './pet.js?v=ffd4df70';
+import { STAGES, KINDS, LOW, newEgg, advance, care, paused, troubles, level, needsOf, load, save, catchUp, grown } from './pet.js?v=f726860a';
 const H = 3600, warm = (s) => { const [a, b] = STAGES[s.stage].zone; while (s.temp < a) care(s, 'warm'); while (s.temp > b) care(s, 'cool'); }, tidy = (s) => { warm(s); while (s.poops.length) care(s, 'clean'); for (const [k, id] of [['water', 'water'], ['food', 'food'], ['love', 'love']]) while (s.stage && !s.asleep && s[k] <= 88) care(s, id); if (s.stage && !s.asleep && s.energy < 50) care(s, 'sleep'); };
 const chick = () => { const s = newEgg(0); warm(s); s.grow = 1e9; advance(s, 1); assert(s.ready); care(s, 'open'); return s; };
 { // 달걀: 처음엔 추워서 멈춰 있고, 따뜻하게 하면 5분 뒤에 나온다. 다른 돌보기는 필요 없다. 톡톡 두드리면 조금 빨라진다

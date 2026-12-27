@@ -524,6 +524,7 @@ async function room() {
     } catch (err) { showErr(err); }
   };
   paint();
+  cv.parentNode.scrollLeft = (cv.offsetWidth - cv.parentNode.clientWidth) / 2;
 
   let gbSticker = '';
   $('view').onclick = async (e) => {

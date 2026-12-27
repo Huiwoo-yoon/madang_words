@@ -1,8 +1,8 @@
 // 내 집 화면: 두 벽이 있는 방을 비스듬히 내려다본다. 가구 자리는 home.js, 벽지와 물건 그림은 friends/isoroom.js
 import * as THREE from 'three';
-import { character } from '../view.js?v=ffd4df70';
-import { wash, stride } from '../hide/view.js?v=ffd4df70';
-import { CELL } from './home.js?v=ffd4df70';
+import { character } from '../view.js?v=f726860a';
+import { wash, stride } from '../hide/view.js?v=f726860a';
+import { CELL } from './home.js?v=f726860a';
 
 const SIZE = 0.72, FEET = 0.47, lam = (o) => new THREE.MeshLambertMaterial(o);
 const pix = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
@@ -17,7 +17,7 @@ function voxels(im, size) {
 export class HomeView {
   constructor(renderer, home) {
     this.r = renderer; this.home = home; const S = (this.scene = new THREE.Scene()), { half: H, mat: M } = home, T = Iso.WH * CELL; S.background = new THREE.Color(0xffe9d2); this.cam = new THREE.PerspectiveCamera(40, 1, 0.1, 90);
-    const sun = new THREE.DirectionalLight(0xfff1dc, 2.1); sun.position.set(5, 14, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 34 }); sun.shadow.normalBias = 0.03; S.add(new THREE.HemisphereLight(0xffffff, 0xe6cbb0, 1.9), sun);
+    const sun = new THREE.DirectionalLight(0xfff1dc, 2.1); sun.position.set(8, 24, 15); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -H * 1.6, right: H * 1.6, top: H * 1.6, bottom: -H * 1.6, near: 1, far: 60 }); sun.shadow.normalBias = 0.03; S.add(new THREE.HemisphereLight(0xffffff, 0xe6cbb0, 1.9), sun);
     const add = (geo, mat, x, y, z, ry = 0, cast = false) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; m.castShadow = cast; S.add(m); return m; }, box = (w, h, d, c, x, y, z) => add(new THREE.BoxGeometry(w, h, d), lam({ color: c }), x, y, z);
     // 바닥과 벽지, 벽 두께, 현관
     add(new THREE.PlaneGeometry(H * 2, H * 2).rotateX(-Math.PI / 2), lam({ map: pix(Iso.floorTex(home.floor)) }), 0, 0, 0); box(H * 2 + 0.3, 0.4, H * 2 + 0.3, 0xa77a4f, -0.15, -0.21, -0.15); const paper = lam({ map: pix(Iso.wallTex(home.wall)) });
@@ -35,7 +35,7 @@ export class HomeView {
   draw(walker, dt) {
     const p = walker.me, t = walker.t, k = Math.min(1, dt * 12); if (p.v > 0.5) { const to = Math.atan2(p.ctl.z, p.ctl.x); this.face += Math.atan2(Math.sin(to - this.face), Math.cos(to - this.face)) * k; } // 걷는 쪽을 본다
     this.man.position.set(p.x, p.y + FEET, p.z); this.man.rotation.y = -this.face; this.man.scale.setScalar(SIZE); stride(this.body, t, p.v > 0.5, p.air);
-    this.look.lerp(new THREE.Vector3(p.x * 0.55, 1.3 + p.y * 0.4, p.z * 0.55), Math.min(1, dt * 4)); const far = Math.min(34, Math.max(17, 15 / this.cam.aspect + 5));
+    this.look.lerp(new THREE.Vector3(p.x * 0.8, 1.3 + p.y * 0.4, p.z * 0.8), Math.min(1, dt * 4)); const far = Math.min(34, Math.max(20, 15 / this.cam.aspect + 8));
     this.cam.position.set(this.look.x - Math.cos(p.a) * Math.cos(p.p) * far, this.look.y - Math.sin(p.p) * far, this.look.z - Math.sin(p.a) * Math.cos(p.p) * far); this.cam.lookAt(this.look); this.r.render(this.scene, this.cam);
   }
 }

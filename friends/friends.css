@@ -174,7 +174,7 @@ table.mem { width: 100%; border-collapse: collapse; } table.mem td { padding: 6p
 .ava.fr-sakura, .swatch-ava.fr-sakura { box-shadow: 0 0 0 3px #ffc2da, 0 0 0 5px #ff8fb8; }
 .ava.fr-kuromi, .swatch-ava.fr-kuromi { box-shadow: 0 0 0 3px #222, 0 0 0 5px #ff8fc7; }
 .ava.fr-diamond, .swatch-ava.fr-diamond { box-shadow: 0 0 0 3px #5fe0d8, 0 0 10px 3px #c8fffb; }
-.isoroom { position: relative; margin-top: 10px; border-radius: 16px; overflow: hidden; background: radial-gradient(#fff8ee, #f7e3c8); }
-.isoroom canvas { display: block; width: 100%; aspect-ratio: 272 / 228; image-rendering: pixelated; cursor: pointer; touch-action: manipulation; }
+.isoroom { position: relative; margin-top: 10px; border-radius: 16px; overflow: auto hidden; background: radial-gradient(#fff8ee, #f7e3c8); }
+.isoroom canvas { display: block; width: 100%; min-width: 528px; /* 좁은 화면에서는 옆으로 밀어서 봐요 */ aspect-ratio: 528 / 388; image-rendering: pixelated; cursor: pointer; touch-action: manipulation; }
 .minimi-prev { height: 120px; image-rendering: pixelated; margin-left: 24px; align-self: flex-end; }
 .poses { margin-top: 6px; } .hint.center { text-align: center; }

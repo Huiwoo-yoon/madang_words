@@ -2,8 +2,8 @@
 import assert from 'node:assert';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { buildHome, CELL } from './home.js?v=ffd4df70';
-import { build, Walker, DT, REACH } from './town.js?v=ffd4df70';
+import { buildHome, CELL } from './home.js?v=f726860a';
+import { build, Walker, DT, REACH } from './town.js?v=f726860a';
 const read = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8'), list = vm.createContext({}); vm.runInContext(read('games.js') + ';globalThis.R = GAME_ROOMS; globalThis.L = [ROBLOX_GAMES, BLOCK_GAMES, MINIGAMES, GAMES.filter((g) => !g.tab)];', list);
 const rooms = list.R, count = (r) => r.reduce((n, q) => n + q.games.length, 0), area = ({ land: l }) => (l.x1 - l.x0) * (l.z1 - l.z0);
 
@@ -44,7 +44,7 @@ let tried = 0; for (const i of Object.keys(ITEMS)) for (const r of [0, 1]) for (
   for (const b of h.boxes) assert(Math.abs(b.x) + b.w / 2 <= out && Math.abs(b.z) + b.d / 2 <= out && b.y - b.h / 2 >= -0.01, `${i}가 방을 벗어남`); for (const b of h.walls) assert(Math.abs(b.at) + b.w / 2 <= out && b.y + b.h / 2 <= Iso.WH * CELL);
   const m = new Walker(h); assert.equal(m.near.id, 'out'); for (const s of h.solids) assert(Math.abs(m.me.x - s.x) > s.hx + 0.45 || Math.abs(m.me.z - s.z) > s.hz + 0.45, i);
 }
-const full = { placed: [] }; for (let n = 0; n < 40; n++) for (const i of ['tnt', 'wardrobe', 'chair']) { const q = Iso.autoPlace(full, ITEMS, i); if (q) full.placed.push(q); } assert.equal(full.placed.length, 64); { const h = buildHome(full, ITEMS, Iso), m = new Walker(h); m.me.ctl = { x: 0, z: 1 }; for (let i = 0; i < 60; i++) m.step(); assert.equal(m.near.id, 'out'); } // 방을 꽉 채워도 나갈 수 있다
-{ const h = buildHome({ placed: [{ i: 'bed2', z: 'floor', x: 3, y: 4, r: 0 }] }, ITEMS, Iso), m = new Walker(h), go = (s, x, z) => { m.me.ctl = { x, z }; for (let i = 0; i < s / DT; i++) m.step(); }; // 침대에 막히고, 뛰면 올라간다. 트인 쪽으로 떨어지지 않는다
+const full = { placed: [] }; for (let n = 0; n < 100; n++) for (const i of ['tnt', 'wardrobe', 'chair']) { const q = Iso.autoPlace(full, ITEMS, i); if (q) full.placed.push(q); } assert.equal(full.placed.length, Iso.N ** 2); { const h = buildHome(full, ITEMS, Iso), m = new Walker(h); m.me.ctl = { x: 0, z: 1 }; for (let i = 0; i < 60; i++) m.step(); assert.equal(m.near.id, 'out'); } // 방을 꽉 채워도 나갈 수 있다
+{ const h = buildHome({ placed: [{ i: 'bed2', z: 'floor', x: Iso.N / 2 - 1, y: Iso.N / 2, r: 0 }] }, ITEMS, Iso), m = new Walker(h), go = (s, x, z) => { m.me.ctl = { x, z }; for (let i = 0; i < s / DT; i++) m.step(); }; // 침대에 막히고, 뛰면 올라간다. 트인 쪽으로 떨어지지 않는다
   go(1, 0, -1); assert(m.me.z > 0 && m.me.y === 0); m.jump(); go(0.45, 0, -1); go(0.6, 0, 0); assert(m.me.y > 0.8, `침대 높이 ${m.me.y}`); go(5, 1, 0); assert(m.me.x < h.half); go(5, 0, 1); assert(m.me.z < h.half && m.me.y === 0); }
 console.log(`내 집 ${tried}가지 자리 통과`); console.log('블록 마을 모두 통과');

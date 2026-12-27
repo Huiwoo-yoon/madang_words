@@ -1,13 +1,13 @@
 // 블록 마을: 걸어 다니다가 문 앞에서 들어간다. 놀이를 마치고 첫 화면으로 돌아오면 hub.js가 다시 이리로 보내 준다
-import { joystick } from '../pad.js?v=ffd4df70';
-import { build, Walker, DT } from './town.js?v=ffd4df70';
-import { HomeView } from './homeview.js?v=ffd4df70';
-import { buildHome } from './home.js?v=ffd4df70';
-import { View } from './view.js?v=ffd4df70';
-import { CHARS } from '../view.js?v=ffd4df70';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=ffd4df70';
-import { savedLook } from '../look.js?v=ffd4df70';
-import { initDress } from '../dress.js?v=ffd4df70';
+import { joystick } from '../pad.js?v=f726860a';
+import { build, Walker, DT } from './town.js?v=f726860a';
+import { HomeView } from './homeview.js?v=f726860a';
+import { buildHome } from './home.js?v=f726860a';
+import { View } from './view.js?v=f726860a';
+import { CHARS } from '../view.js?v=f726860a';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=f726860a';
+import { savedLook } from '../look.js?v=f726860a';
+import { initDress } from '../dress.js?v=f726860a';
 
 const $ = (id) => document.getElementById(id), C = $('c'), IDS = Object.keys(CHARS), AT = 'village.at', town = build(GAME_ROOMS), from = sessionStorage.getItem(AT), out = new Walker(town, from === 'inside' ? 'home' : from); let walker = out, me = walker.me, house = null, indoor = null; // house: 내 집 (home.js), indoor: 그 화면
 

@@ -1,10 +1,10 @@
 // isoroom.js — 🏡 미니룸을 비스듬히 내려다보는 3D 도트 방으로 그려요 (싸이월드 미니룸처럼)
-// 작은 캔버스(272×228)에 점 하나하나 그린 다음, CSS로 크게 키워요 (image-rendering: pixelated).
+// 작은 캔버스(528×388)에 점 하나하나 그린 다음, CSS로 크게 키워요 (image-rendering: pixelated).
 // 좌표: 바닥 칸 x(오른쪽 아래로) · y(왼쪽 아래로) 0..N, 높이 z. 벽 두 개: 오른쪽 벽(y=0) 'R', 왼쪽 벽(x=0) 'L'
 // 놓인 물건: 바닥 {i, z:'floor', x, y, r(돌리기 0·1)} · 벽 {i, z:'wall', s:'L'|'R', x(벽을 따라), y(높이 칸)}
 const Iso = (() => {
-  const T = 16, N = 8, WH = 5, LV = 4;            // 칸 크기(점), 바닥 칸 수, 벽 높이, 벽 걸이 줄 수
-  const W = 272, H = 228, OX = 136, OY = 90;      // 캔버스 크기, 안쪽 모서리(바닥) 위치
+  const T = 16, N = 16, WH = 7, LV = 6;           // 칸 크기(점), 바닥 칸 수, 벽 높이, 벽 걸이 줄 수 (방을 넓히면 예전 물건은 안쪽 모서리 자리에 그대로 있어요)
+  const OX = N * T + 8, OY = WH * T + 10, W = OX * 2, H = OY + N * T + 10;      // 안쪽 모서리(바닥) 위치, 캔버스 크기
   const P = (x, y, z = 0) => [OX + (x - y) * T, OY + (x + y) * T / 2 - z * T];
 
   // ---------- 색 ----------
@@ -71,11 +71,11 @@ const Iso = (() => {
     const w = N * T, h = WH * T;
     return (WALLTEX[kind] = mk(w, h, (g, r) => {
       const bands = (cols) => cols.forEach((c, i) => r(0, Math.floor(i * h / cols.length), w, Math.ceil(h / cols.length) + 1, c));
-      if (kind === 'sky') { bands(['#8fd0f5', '#a3d9f7', '#b7e2f9', '#cbebfb', '#dff4fd']); [[10, 14], [60, 8], [96, 22]].forEach(([x, y]) => { r(x, y, 14, 3, '#fff'); r(x + 3, y - 2, 7, 2, '#fff'); }); }
+      if (kind === 'sky') { bands(['#8fd0f5', '#a3d9f7', '#b7e2f9', '#cbebfb', '#dff4fd']); [[10, 14], [60, 8], [96, 22], [142, 12], [190, 28], [226, 10]].forEach(([x, y]) => { r(x, y, 14, 3, '#fff'); r(x + 3, y - 2, 7, 2, '#fff'); }); }
       else if (kind === 'pink') { for (let x = 0; x < w; x += 8) r(x, 0, 4, h, '#ffd6e7'), r(x + 4, 0, 4, h, '#ffe6f0'); }
-      else if (kind === 'stars') { r(0, 0, w, h, '#1d2b5a'); for (let i = 0; i < 60; i++) r(Math.floor(rnd() * w), Math.floor(rnd() * (h - 8)), 1, 1, rnd() < .3 ? '#ffe066' : '#fff'); r(100, 10, 8, 8, '#ffe9a0'); r(103, 10, 5, 5, '#1d2b5a'); }
+      else if (kind === 'stars') { r(0, 0, w, h, '#1d2b5a'); for (let i = 0; i < 170; i++) r(Math.floor(rnd() * w), Math.floor(rnd() * (h - 8)), 1, 1, rnd() < .3 ? '#ffe066' : '#fff'); r(100, 10, 8, 8, '#ffe9a0'); r(103, 10, 5, 5, '#1d2b5a'); }
       else if (kind === 'forest') { bands(['#d4f0c0', '#bfe6a8', '#a8db90', '#8fd078', '#7cc46a']); for (let x = 2; x < w; x += 18) { r(x + 3, h - 22, 3, 14, '#6b4423'); r(x, h - 34, 9, 6, '#3e8f2f'); r(x - 2, h - 28, 13, 7, '#2f7a25'); } }
-      else if (kind === 'sea') { bands(['#5ec4ff', '#46b2f0', '#3aa0e0', '#2d8ed0', '#1e7cc0']); for (let i = 0; i < 18; i++) r(Math.floor(rnd() * w), Math.floor(rnd() * h), 2, 2, '#bfe8ff'); for (let x = 0; x < w; x += 12) r(x, 6, 6, 1, '#d6f0ff'); }
+      else if (kind === 'sea') { bands(['#5ec4ff', '#46b2f0', '#3aa0e0', '#2d8ed0', '#1e7cc0']); for (let i = 0; i < 50; i++) r(Math.floor(rnd() * w), Math.floor(rnd() * h), 2, 2, '#bfe8ff'); for (let x = 0; x < w; x += 12) r(x, 6, 6, 1, '#d6f0ff'); }
       else if (kind === 'rainbow') bands(['#ff9aa2', '#ffc8a2', '#fff5ba', '#c8f2c0', '#b5e0ff', '#c7ceea', '#e2c2f0']);
       else if (kind === 'candy') { r(0, 0, w, h, '#fff'); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x + y) % 12 < 6) r(x, y, 1, 1, '#ffb3c7'); }
       else { r(0, 0, w, h, '#fbf6ec'); for (let x = 0; x < w; x += 8) r(x, 0, 1, h, '#f0e6d4'); r(0, 6, w, 7, '#ffe0ec'); for (let x = 4; x < w; x += 16) { r(x, 8, 3, 3, '#f49ac1'); r(x + 1, 7, 1, 5, '#f49ac1'); r(x - 1, 9, 5, 1, '#f49ac1'); } }
@@ -87,10 +87,10 @@ const Iso = (() => {
     seed = 3;
     const s = N * T;
     return (FLOORTEX[kind] = mk(s, s, (g, r) => {
-      if (kind === 'grass') { r(0, 0, s, s, '#7cc46a'); for (let i = 0; i < 400; i++) r(Math.floor(rnd() * s), Math.floor(rnd() * s), 1, 1, rnd() < .5 ? '#6ab558' : '#94d482'); }
+      if (kind === 'grass') { r(0, 0, s, s, '#7cc46a'); for (let i = 0; i < 1600; i++) r(Math.floor(rnd() * s), Math.floor(rnd() * s), 1, 1, rnd() < .5 ? '#6ab558' : '#94d482'); }
       else if (kind === 'carpet') { r(0, 0, s, s, '#c0392b'); r(4, 4, s - 8, s - 8, '#d24a3c'); r(6, 6, s - 12, 1, '#ffd43b'); r(6, s - 7, s - 12, 1, '#ffd43b'); r(6, 6, 1, s - 12, '#ffd43b'); r(s - 7, 6, 1, s - 12, '#ffd43b'); }
       else if (kind === 'check') { for (let y = 0; y < s; y += 16) for (let x = 0; x < s; x += 16) r(x, y, 16, 16, ((x + y) / 16) % 2 ? '#e9c9a0' : '#fff7ea'); }
-      else if (kind === 'cloud') { r(0, 0, s, s, '#cfe9ff'); for (let i = 0; i < 14; i++) { const x = Math.floor(rnd() * s), y = Math.floor(rnd() * s); r(x, y, 12, 4, '#fff'); r(x + 3, y - 2, 6, 2, '#fff'); } }
+      else if (kind === 'cloud') { r(0, 0, s, s, '#cfe9ff'); for (let i = 0; i < 56; i++) { const x = Math.floor(rnd() * s), y = Math.floor(rnd() * s); r(x, y, 12, 4, '#fff'); r(x + 3, y - 2, 6, 2, '#fff'); } }
       else if (kind === 'tile') { for (let y = 0; y < s; y += 16) for (let x = 0; x < s; x += 16) { r(x, y, 16, 16, ((x + y) / 16) % 2 ? '#a9dcf5' : '#d6f0ff'); r(x, y, 16, 1, '#8cc8e8'); r(x, y, 1, 16, '#8cc8e8'); } }
       else { for (let y = 0; y < s; y += 8) { r(0, y, s, 8, (y / 8) % 2 ? '#dcab6c' : '#e3b679'); r(0, y + 7, s, 1, '#b8834a'); for (let x = ((y / 8) % 3) * 21; x < s; x += 64) r(x, y, 1, 7, '#b8834a'); } }
     }));

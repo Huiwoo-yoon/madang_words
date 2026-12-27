@@ -1,7 +1,7 @@
 // 바다 싸움터 규칙. 화면과 무관해서 node로도 돌릴 수 있다 (test.mjs).
 // 온라인에서는 각자 자기 캐릭터만 계산한다(local). 던진 것은 모두가 똑같이 그리고, 맞았는지는 맞은 쪽이 정한다.
-import { ARMS } from './arms.js?v=ffd4df70';
-import { powers } from '../upgrades.js?v=ffd4df70';
+import { ARMS } from './arms.js?v=f726860a';
+import { powers } from '../upgrades.js?v=f726860a';
 export const DT = 1 / 60, SEA = 150, GOAL = 5, TIME = 300, RIDE = 1.7;
 const ACC = 14, DRAG = 1.5, BOOST = 1.9, GRAV = 20;
 export const FULL = 20; // 하트 10칸, 허기 10칸 (반 칸이 1)

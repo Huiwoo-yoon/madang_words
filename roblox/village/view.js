@@ -1,11 +1,11 @@
 // 블록 마을 화면 (three.js). 땅과 문의 자리는 town.js, 나무와 집 모양은 숨바꼭질의 것을 같이 쓴다
 import * as THREE from 'three';
-import { character } from '../view.js?v=ffd4df70';
-import { V, wave } from '../sea/view.js?v=ffd4df70';
-import { LOOK, Batch, house } from '../hide/scenes.js?v=ffd4df70';
-import { studs, wash, stride } from '../hide/view.js?v=ffd4df70';
-import { Pen } from './pen.js?v=ffd4df70';
-import { hit } from '../hide/hide.js?v=ffd4df70';
+import { character } from '../view.js?v=f726860a';
+import { V, wave } from '../sea/view.js?v=f726860a';
+import { LOOK, Batch, house } from '../hide/scenes.js?v=f726860a';
+import { studs, wash, stride } from '../hide/view.js?v=f726860a';
+import { Pen } from './pen.js?v=f726860a';
+import { hit } from '../hide/hide.js?v=f726860a';
 
 const SIZE = 0.72, FEET = 0.47, WOOD = 0x9a6a3c, W = 0xffffff, K = 0x2b2d33, TOY = [0xe5484d, 0x3f8fd6, 0xffb21a, 0x3fae5a, 0xa35be0, 0xff7fb6];
 // 간판: 그림과 이름을 그린 판. 긴 이름은 두 줄로 나눈다

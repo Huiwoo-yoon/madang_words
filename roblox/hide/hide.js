@@ -1,6 +1,6 @@
 // 숨바꼭질 규칙: 맵 50개, 숨는 자리, 찾기, 같이 찾는 친구. 화면과 무관해서 node로도 돌릴 수 있다.
 // 맵의 물건 자리는 늘 같고(맵 번호로 만든다), 숨는 사람들의 자리만 판마다 새로 뽑는다.
-import { power, ITEMS } from './economy.js?v=ffd4df70';
+import { power, ITEMS } from './economy.js?v=f726860a';
 export const DT = 1 / 60, COUNT = 4; // COUNT: 눈 감고 세는 시간(초)
 export const THEMES = ['play', 'forest', 'farm', 'beach', 'desert', 'snow', 'candy', 'castle', 'ghost', 'space'];
 const LAYOUTS = ['field', 'town', 'ring', 'rooms', 'maze']; // 흩어진 곳, 마을, 동그라미, 방, 미로
