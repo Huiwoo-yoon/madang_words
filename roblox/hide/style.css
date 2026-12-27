@@ -1,0 +1,18 @@
+/* 숨바꼭질. 기본 모양은 ../style.css와 ../sea/style.css */
+#mapHead { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; } #mapHead h2 { margin: 0; font-size: 19px; font-weight: 400; } #cleared { flex: 1; text-align: left; font-size: 17px; } #dice { padding: 7px 12px; font-size: 16px; }
+#maps50 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-height: 218px; overflow-y: auto; touch-action: pan-y; padding: 4px; border-radius: 12px; background: #e4eef5; }
+#maps50 button { position: relative; padding: 5px 0 3px; font-size: 24px; line-height: 1.1; background: #fff; border: 3px solid #dbe6ee; } #maps50 small { display: block; font-size: 15px; } #maps50 button[aria-pressed=true] { border-color: var(--pink); background: #ffe6f1; } #maps50 .done::after { content: '⭐'; position: absolute; right: 2px; top: 1px; font-size: 14px; }
+#mapInfo { margin: 8px 0 12px; } #mapInfo b { font-weight: 400; font-size: 20px; color: #b3247a; }
+/* 눈 감고 세는 화면 */
+#veil50 { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; background: #17203a; color: #fff; pointer-events: none; } #veil50 p { margin: 0; font-size: min(40px, 9vw); line-height: 1.5; } #num { font-weight: 400; font-size: min(150px, 34vw); line-height: 1.1; color: #ffd84a; }
+#time.low { color: #ffd84a; }
+#tools { position: absolute; left: 50%; translate: -50% 0; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 10px; } #tools button { position: relative; min-width: 104px; padding: 8px 12px; font-size: 24px; background: rgba(255, 255, 255, .92); border: 3px solid var(--ink); touch-action: none; } #tools b { font-weight: 400; } #tools small { display: block; font-size: 15px; } #tools .none { background: #c9d4dd; } #tools .on { background: #ffe88a; } #tools em { position: absolute; left: 0; right: 0; top: -26px; font-style: normal; font-size: 20px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
+#keys { top: auto; right: auto; left: 50%; translate: -50% 0; bottom: calc(124px + env(safe-area-inset-bottom)); text-align: center; }
+#grabBtn { right: 18px; bottom: calc(112px + env(safe-area-inset-bottom)); width: 104px; height: 104px; background: #d6307f !important; color: #fff; font-size: 24px; } #jumpBtn { right: 132px; bottom: calc(104px + env(safe-area-inset-bottom)); width: 84px; height: 84px; background: #ffd84a !important; color: var(--ink); font-size: 19px; }
+@media (pointer: coarse) { #tools kbd { display: none; } }
+@media (max-width: 700px) { #info { left: auto; right: 12px; } #keys { bottom: 124px; } }
+@media (max-height: 600px) { #tools button { padding: 4px 10px; font-size: 19px; } #keys { top: auto; bottom: 90px; } #maps50 { max-height: 130px; } #grabBtn { bottom: 20px; } #jumpBtn { bottom: 14px; } }
+/* 상점과 결과 */
+.buys { flex: none; display: grid; gap: 6px; width: 38%; } #shop .buys button { width: 100%; min-width: 0; max-width: none; padding: 6px 8px; line-height: 1.2; } .buys button small { display: block; color: inherit; font-size: 14px; } #shop .item small { display: block; } #shop .now { color: #1f7a50; } #shop #shopMsg { position: sticky; top: 0; z-index: 1; } #shopMsg:not(:empty) { padding: 6px 10px; border-radius: 8px; background: #ffe3e6; }
+#shop, #menu { place-items: safe center; grid-template-columns: minmax(0, 1fr); }
+#result { list-style: none; margin: 14px 0; padding: 0; font-size: 18px; } #result li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 4px; border-bottom: 2px solid #e4eef5; } #result b { font-weight: 400; } #result .all { border: 0; font-size: 21px; color: #b3247a; }

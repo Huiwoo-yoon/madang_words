@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>숨바꼭질 - 뿡뿡 튜브</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🙈</text></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
+<link rel="stylesheet" href="../style.css?v=e97a4d0e">
+<link rel="stylesheet" href="../sea/style.css?v=e97a4d0e">
+<link rel="stylesheet" href="../bank.css?v=e97a4d0e">
+<link rel="stylesheet" href="style.css?v=e97a4d0e">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="veil50" hidden><p>꼭꼭 숨어라<br>머리카락 보일라</p><b id="num"></b></div>
+<div id="hud" hidden>
+  <div id="info"><span id="found"></span><span id="time"></span></div>
+  <button id="quit">나가기</button>
+  <div id="aim"></div>
+  <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>스페이스</kbd> 점프 · <kbd>왼쪽 클릭</kbd><kbd>E</kbd> 잡기<br><kbd>1</kbd> X-ray · <kbd>2</kbd> 힌트 · <kbd>Esc</kbd> 마우스 보이기</div>
+  <div id="tools">
+    <button id="xBtn">🩻 <b id="nx"></b><small>X-ray <kbd>1</kbd></small><em id="xt"></em></button>
+    <button id="hBtn">💡 <b id="nh"></b><small>힌트 <kbd>2</kbd></small><em id="ht"></em></button>
+  </div>
+  <div id="stick" hidden><i></i></div>
+  <div id="touch"><button id="jumpBtn">⬆️ 점프</button><button id="grabBtn">👋 잡기</button></div>
+</div>
+<div id="toast" role="status"></div>
+
+<main id="menu">
+  <section class="card">
+    <a id="back" href="../">← 뿡뿡 튜브</a>
+    <h1>숨바꼭질</h1>
+    <p>덤불 속, 벽 뒤, 물건 뒤를 살펴봐요.<br>숨는 자리는 판마다 바뀌어요!</p>
+    <div id="chars"></div>
+    <button id="dressUp">👕 꾸미기 <small>모자, 안경, 옷 색</small></button>
+    <div id="mapHead"><h2>맵 고르기</h2><span id="cleared"></span><button id="dice">🎲 아무 맵</button></div>
+    <div id="maps50" role="group" aria-label="맵 고르기"></div>
+    <p id="mapInfo" role="status"></p>
+    <button class="go" id="start">찾으러 가기</button>
+    <div class="two"><button id="openShop">🛒 상점 <span class="coins"></span></button><button class="bankBtn">🌟 환생·환전</button></div>
+    <footer><span></span><button id="mute"></button></footer>
+  </section>
+</main>
+
+<div id="shop" hidden>
+  <section class="card">
+    <header><h1>상점</h1><span class="coins"></span></header>
+    <p id="shopMsg" role="status"></p>
+    <button class="bankBtn">🌟 환생·환전</button>
+    <h2>찾기 도구와 친구</h2><div id="tools5"></div>
+    <h2>변장 <small>한 번 사면 계속 내 거예요</small></h2><div id="disguises"></div>
+    <h2>술래 알바 <small id="rate"></small></h2><div id="workShop"><canvas id="farm" aria-label="술래 알바생들이 덤불을 뒤지는 모습"></canvas></div><button id="albaMax"></button><div id="alba"></div>
+    <h2>업그레이드 20가지 <small>끝없이 올릴 수 있어요</small></h2><div id="more"></div>
+    <button class="go" id="closeShop">돌아가기</button>
+  </section>
+</div>
+
+<div id="end" hidden>
+  <section class="card">
+    <h1 id="endTitle"></h1>
+    <ul id="result"></ul>
+    <button class="go" id="next"></button>
+    <button class="go alt" id="again">이 맵 한 번 더</button>
+    <button id="toMenu">처음으로</button>
+  </section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../../config.js?v=e97a4d0e"></script>
+<script src="../../api.js?v=e97a4d0e"></script>
+<script src="../../roblox/account.js?v=e97a4d0e"></script>
+<script>Roblox.boot('main.js?v=e97a4d0e', '../../');</script>
+</body>
+</html>
