@@ -8,10 +8,8 @@
 #time.low { color: #ffd84a; }
 #tools { position: absolute; left: 50%; translate: -50% 0; bottom: calc(14px + env(safe-area-inset-bottom)); display: flex; gap: 10px; } #tools button { position: relative; min-width: 104px; padding: 8px 12px; font-size: 24px; background: rgba(255, 255, 255, .92); border: 3px solid var(--ink); touch-action: none; } #tools b { font-weight: 400; } #tools small { display: block; font-size: 15px; } #tools .none { background: #c9d4dd; } #tools .on { background: #ffe88a; } #tools em { position: absolute; left: 0; right: 0; top: -26px; font-style: normal; font-size: 20px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
 #keys { top: auto; right: auto; left: 50%; translate: -50% 0; bottom: calc(124px + env(safe-area-inset-bottom)); text-align: center; }
-#grabBtn { right: 18px; bottom: calc(112px + env(safe-area-inset-bottom)); width: 104px; height: 104px; background: #d6307f !important; color: #fff; font-size: 24px; } #jumpBtn { right: 132px; bottom: calc(104px + env(safe-area-inset-bottom)); width: 84px; height: 84px; background: #ffd84a !important; color: var(--ink); font-size: 19px; }
-@media (pointer: coarse) { #tools kbd { display: none; } }
 @media (max-width: 700px) { #info { left: auto; right: 12px; } #keys { bottom: 124px; } }
-@media (max-height: 600px) { #tools button { padding: 4px 10px; font-size: 19px; } #keys { top: auto; bottom: 90px; } #maps50 { max-height: 130px; } #grabBtn { bottom: 20px; } #jumpBtn { bottom: 14px; } }
+@media (max-height: 600px) { #tools button { padding: 4px 10px; font-size: 19px; } #keys { top: auto; bottom: 90px; } #maps50 { max-height: 130px; } }
 /* 상점과 결과 */
 .buys { flex: none; display: grid; gap: 6px; width: 38%; } #shop .buys button { width: 100%; min-width: 0; max-width: none; padding: 6px 8px; line-height: 1.2; } .buys button small { display: block; color: inherit; font-size: 14px; } #shop .item small { display: block; } #shop .now { color: #1f7a50; } #shop #shopMsg { position: sticky; top: 0; z-index: 1; } #shopMsg:not(:empty) { padding: 6px 10px; border-radius: 8px; background: #ffe3e6; }
 #shop, #menu { place-items: safe center; grid-template-columns: minmax(0, 1fr); }
@@ -27,3 +25,6 @@
 #shop .goods { flex-wrap: wrap; } #shop .goods > div { flex: 1 1 60%; } #shop .goods .buys { width: 100%; grid-template-columns: 1fr 1fr; } #shop .goods .buys button:nth-child(n+3) { box-shadow: inset 0 0 0 3px #8fc7a8; }
 /* 내가 숨기 */
 #modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 8px; } #modes button { padding: 10px 4px; font-size: 19px; background: #fff; border: 3px solid #dbe6ee; } #modes button[aria-pressed=true] { border-color: var(--pink); background: #ffe6f1; } .sneak .seekOnly { display: none; } #fx .bad { background: #ffd9dc; color: #a3141f; } #fx .good { background: #d8f5e2; color: #14603a; }
+/* 조종기: X-ray와 힌트는 엄지 쪽으로, 가방은 나가기 아래로 */
+.pad #tools { position: static; translate: none; } .pad #tools #bBtn { position: absolute; left: 12px; top: calc(60px + env(safe-area-inset-top)); min-width: 88px; } .pad #tools [data-p] em { top: -24px; } .pad #tools .none { background: #c9d4dd; } .pad #tools .on { background: #ffe88a; }
+.pad.sneak #hud #jumpBtn { --x: 0px; --s: calc(var(--u) * 1.3); }

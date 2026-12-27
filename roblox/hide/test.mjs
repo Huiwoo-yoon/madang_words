@@ -1,8 +1,8 @@
 // node hide/test.mjs — 숨바꼭질 규칙과 상점을 화면 없이 확인
 import assert from 'node:assert';
-import { MAPS, Hide, AI_TOP, aiOf, buildMap, hidePlaces, cellOf, pathTo, DT, SHOWN } from './hide.js?v=add34db5';
-import { Wallet, BAG, about, UPS, LEVELS, TOOLS, ITEMS, ALBA, DISGUISES, trickOf, albaRate, power } from './economy.js?v=add34db5';
-import { Wallet as Purse } from '../economy.js?v=add34db5';
+import { MAPS, Hide, AI_TOP, aiOf, buildMap, hidePlaces, cellOf, pathTo, DT, SHOWN } from './hide.js?v=2bb8e5c0';
+import { Wallet, BAG, about, UPS, LEVELS, TOOLS, ITEMS, ALBA, DISGUISES, trickOf, albaRate, power } from './economy.js?v=2bb8e5c0';
+import { Wallet as Purse } from '../economy.js?v=2bb8e5c0';
 
 const shelf = () => { const m = {}; return { m, getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; };
 const lvl = (o) => power(o), run = (g, s) => { for (let i = 0; i < s / DT; i++) g.step(); }, near = (g, h) => { Object.assign(g.me, { x: h.x + 0.3, z: h.z, y: 0 }); g.cool = 0; };

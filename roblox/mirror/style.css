@@ -59,9 +59,9 @@ footer { display: flex; justify-content: space-between; align-items: center; mar
 #keys, #keysTouch { position: absolute; left: 50%; translate: -50% 0; bottom: calc(92px + env(safe-area-inset-bottom)); background: rgba(37, 26, 74, .85); color: #fff; padding: 7px 14px; border-radius: 12px; font-size: 16px; white-space: nowrap; }
 #keysTouch { display: none; }
 kbd { font: inherit; background: #fff; color: var(--ink); border-radius: 6px; padding: 1px 7px; margin: 0 2px; }
-#stick { position: absolute; width: 120px; height: 120px; margin: -60px; border-radius: 50%; background: rgba(255, 255, 255, .3); border: 3px solid rgba(255, 255, 255, .8); }
-#stick i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: #fff; }
-@media (pointer: coarse) { #keys, #bag kbd { display: none; } #keysTouch { display: block; } }
+.pad #keysTouch { display: block; bottom: auto; top: calc(64px + env(safe-area-inset-top)); }
+.pad #hud #touch [data-k] { --s: calc(var(--u) * 1.12); background: rgba(255, 255, 255, .93); color: var(--ink); }
+@media (max-width: 699px) { body { --pb: 92px; } }
 
 #big, #toast { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none; color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
 #big { top: 26%; font-size: min(84px, 17vw); }

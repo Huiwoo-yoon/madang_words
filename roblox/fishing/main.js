@@ -1,14 +1,15 @@
-import { Lake, FISH, RODS, PLACES, placeOf, rodLevel, DT } from './fishing.js?v=add34db5';
-import { View } from './view.js?v=add34db5';
-import { ITEMS, FOOD } from '../sea/sea.js?v=add34db5';
-import { CHARS } from '../view.js?v=add34db5';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=add34db5';
-import { Wallet, won, cut } from '../economy.js?v=add34db5';
-import { openRoom } from '../net.js?v=add34db5';
-import { Friends, startAt } from './friends.js?v=add34db5';
-import { savedLook } from '../look.js?v=add34db5';
-import { initDress } from '../dress.js?v=add34db5';
-import { initUps } from '../upgrades.js?v=add34db5';
+import { joystick } from '../pad.js?v=2bb8e5c0';
+import { Lake, FISH, RODS, PLACES, placeOf, rodLevel, DT } from './fishing.js?v=2bb8e5c0';
+import { View } from './view.js?v=2bb8e5c0';
+import { ITEMS, FOOD } from '../sea/sea.js?v=2bb8e5c0';
+import { CHARS } from '../view.js?v=2bb8e5c0';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=2bb8e5c0';
+import { Wallet, won, cut } from '../economy.js?v=2bb8e5c0';
+import { openRoom } from '../net.js?v=2bb8e5c0';
+import { Friends, startAt } from './friends.js?v=2bb8e5c0';
+import { savedLook } from '../look.js?v=2bb8e5c0';
+import { initDress } from '../dress.js?v=2bb8e5c0';
+import { initUps } from '../upgrades.js?v=2bb8e5c0';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), wallet = new Wallet(localStorage), touch = matchMedia('(pointer: coarse)').matches;
 let myChar = CHARS[localStorage.getItem('ppung.char')] ? localStorage.getItem('ppung.char') : 'bear', place = placeOf(localStorage.getItem('ppung.place')).id, view, lake = new Lake({}, place), playing = false, caught = 0, last = {};
@@ -58,7 +59,7 @@ function network(now, dt) { pals.step(dt, now); if (!room) return; const m = pal
 addEventListener('pagehide', () => room?.send({ k: 'bye', id: ID }));
 
 // ---------- 조작 ----------
-const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, held = new Set(), stick = { id: -1, dx: 0, dy: 0 }, C = $('c'); let drag = -1, dx0 = 0, dy0 = 0;
+const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, held = new Set(), stick = joystick($('hud'), () => { const f = lake.me.fish?.st === 'fight'; if (f) rod(); return f; }), C = $('c'); let drag = -1, dx0 = 0, dy0 = 0;
 const look = (x, y, k) => { lake.me.a += x * k; lake.me.p = Math.max(-0.7, Math.min(0.5, lake.me.p - y * k)); };
 function rod() { if (playing && lake.rod() === 'far') { sfx.bounce(); toast('🌊 물을 보고 던져요!'); } }
 addEventListener('keydown', (e) => { if (!playing) return; if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) lake.jump(); } if (e.code === 'KeyE' && !e.repeat) rod(); });
@@ -67,14 +68,13 @@ C.onpointerdown = (e) => {
   if (!playing) return;
   if (e.pointerType === 'mouse') { if (document.pointerLockElement !== C) C.requestPointerLock?.()?.catch?.(() => {}); if (e.button === 0) rod(); }
   else if (lake.me.fish?.st === 'fight') { rod(); return; } // 때릴 때는 화면 아무 데나
-  else if (e.clientX < innerWidth * 0.45 && stick.id < 0) { Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); C.setPointerCapture(e.pointerId); $('stick').hidden = false; $('stick').style.left = e.clientX + 'px'; $('stick').style.top = e.clientY + 'px'; $('stick').firstElementChild.style.transform = ''; return; }
   if (drag < 0) { drag = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; try { C.setPointerCapture(e.pointerId); } catch { /* 마우스가 이미 잡힌 때 */ } }
 };
 C.onpointermove = (e) => {
   if (!playing) return; if (document.pointerLockElement === C) return look(e.movementX, e.movementY, 0.0024);
-  if (e.pointerId === stick.id) { const x = e.clientX - stick.x, y = e.clientY - stick.y, k = Math.min(1, 50 / (Math.hypot(x, y) || 1)); stick.dx = (x * k) / 50; stick.dy = (y * k) / 50; $('stick').firstElementChild.style.transform = `translate(${x * k}px, ${y * k}px)`; } else if (e.pointerId === drag) { look(e.clientX - dx0, e.clientY - dy0, 0.0055); dx0 = e.clientX; dy0 = e.clientY; }
+  if (e.pointerId === drag) { look(e.clientX - dx0, e.clientY - dy0, 0.0055); dx0 = e.clientX; dy0 = e.clientY; }
 };
-C.onpointerup = C.onpointercancel = (e) => { if (e.pointerId === stick.id) { stick.id = -1; stick.dx = stick.dy = 0; $('stick').hidden = true; } if (e.pointerId === drag) drag = -1; };
+C.onpointerup = C.onpointercancel = (e) => { if (e.pointerId === drag) drag = -1; };
 $('rodBtn').onpointerdown = (e) => { e.preventDefault(); rod(); };
 $('jumpBtn').onpointerdown = (e) => { e.preventDefault(); lake.jump(); };
 function steer() { const me = lake.me, on = (k) => [...held].some((c) => KEYS[c] === k), f = on('f') - on('b') - stick.dy, r = on('r') - on('l') + stick.dx; me.ctl = { x: f * Math.cos(me.a) - r * Math.sin(me.a), z: f * Math.sin(me.a) + r * Math.cos(me.a) }; }

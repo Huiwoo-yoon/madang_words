@@ -1,6 +1,6 @@
 // 낚시터에서 같은 장소에 있는 사람들. 저마다 자기 모습만 보내고, 게임 계산은 서로 섞지 않는다. 별명 같은 개인 정보는 보내지 않는다
-import { FISH, PLACES, rodLevel } from './fishing.js?v=add34db5';
-import { cleanLook } from '../look.js?v=add34db5';
+import { FISH, PLACES, rodLevel } from './fishing.js?v=2bb8e5c0';
+import { cleanLook } from '../look.js?v=2bb8e5c0';
 
 export const MOST = 11, GONE = 7000; // 보이는 친구 수, 소식이 끊기면 사라지는 시간(ms)
 const ST = ['wait', 'bite', 'fight'], cut = (v) => Math.round(v * 100) / 100, num = (v, most) => (Number.isFinite(v) ? Math.max(-most, Math.min(most, v)) : 0);

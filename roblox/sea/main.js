@@ -1,14 +1,15 @@
-import { Sea, DT, ITEMS, TRAPS, ICE, FOOD, FULL, GOAL, TIME, SEA } from './sea.js?v=add34db5';
-import { Bot } from './bot.js?v=add34db5';
-import { View } from './view.js?v=add34db5';
-import { CHARS } from '../view.js?v=add34db5';
-import { sfx, fart, unlock, setMuted, muted } from '../sound.js?v=add34db5';
-import { openRoom, newCode } from '../net.js?v=add34db5';
-import { Wallet, won, cut } from '../economy.js?v=add34db5';
-import { cleanLook, savedLook } from '../look.js?v=add34db5';
-import { initDress } from '../dress.js?v=add34db5';
-import { initBank } from '../bank.js?v=add34db5';
-import { initUps } from '../upgrades.js?v=add34db5';
+import { joystick } from '../pad.js?v=2bb8e5c0';
+import { Sea, DT, ITEMS, TRAPS, ICE, FOOD, FULL, GOAL, TIME, SEA } from './sea.js?v=2bb8e5c0';
+import { Bot } from './bot.js?v=2bb8e5c0';
+import { View } from './view.js?v=2bb8e5c0';
+import { CHARS } from '../view.js?v=2bb8e5c0';
+import { sfx, fart, unlock, setMuted, muted } from '../sound.js?v=2bb8e5c0';
+import { openRoom, newCode } from '../net.js?v=2bb8e5c0';
+import { Wallet, won, cut } from '../economy.js?v=2bb8e5c0';
+import { cleanLook, savedLook } from '../look.js?v=2bb8e5c0';
+import { initDress } from '../dress.js?v=2bb8e5c0';
+import { initBank } from '../bank.js?v=2bb8e5c0';
+import { initUps } from '../upgrades.js?v=2bb8e5c0';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), KO_MONEY = 100, WIN_MONEY = 500;
 const store = { get: (k) => localStorage.getItem('ppung.' + k), set: (k, v) => localStorage.setItem('ppung.' + k, v) };
@@ -76,7 +77,7 @@ function gone(p) { if (!p || p.left) return; p.left = true; p.dead = 1; toast(`$
 function network(now) { for (const m of sea.out) room.send({ ...m, round }); sea.out.length = 0; if (now > sendAt) { sendAt = now + 90; room.send({ ...sea.state(me), round }); } for (const p of sea.players) if (!p.local && now - p.seen > 9000) gone(p); }
 
 // ---------- 조작 ----------
-const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', Space: 'fart' }, held = new Set(), stick = { id: -1, dx: 0, dy: 0 }, C = $('c');
+const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r', Space: 'fart' }, held = new Set(), stick = joystick($('hud')), C = $('c');
 let drag = -1, dx0 = 0, dy0 = 0; const playing = () => mode === 'play' && sea.mode !== 'over', free = () => { if (document.pointerLockElement) document.exitPointerLock(); };
 const look = (x, y, k) => { me.a += x * k; me.p = Math.max(-0.9, Math.min(0.6, me.p - y * k)); };
 const usable = (i) => i <= FOOD || me.arms?.[ITEMS[i].id];
@@ -87,19 +88,20 @@ function hurl() {
   if (sea.throw(me, i, view.aimPoint(sea, me, i, touch ? 0.22 : 0.05)) && !me.inv[i]) { const k = me.inv.findIndex((n, j) => n && j !== FOOD); if (k >= 0) me.sel = k; }
   drawBag();
 }
+function swap() { let i = me.sel; do i = (i + 1) % ITEMS.length; while (i !== me.sel && !(usable(i) && me.inv[i])); if (playing()) pick(i); } // 가진 무기만 차례로
 function eat() { if (!playing() || sea.eat(me)) return; sfx.no(); toast(me.lunch || me.inv[FOOD] ? '배가 불러요!' : '🍢 어묵이 없어요. 낚시터에서 얻어요!'); }
 addEventListener('keydown', (e) => { if (mode !== 'play') return; if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); } if (e.repeat) return; if (e.code === 'KeyE') eat(); const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0', 'Minus', 'Equal'].indexOf(e.code); if (n >= 0) pick(n); });
 addEventListener('keyup', (e) => held.delete(e.code)); addEventListener('blur', () => held.clear()); addEventListener('contextmenu', (e) => { if (mode === 'play') e.preventDefault(); });
 addEventListener('wheel', (e) => { if (playing() && e.deltaY && performance.now() - wheelAt > 70) { wheelAt = performance.now(); pick(me.sel + Math.sign(e.deltaY), Math.sign(e.deltaY)); } }); let wheelAt = 0;
 let tapAt = -1e4; // 화면을 톡 치면 뒤따라오는 가짜 마우스 클릭은 무시
 C.addEventListener('mousedown', (e) => { if (!playing() || performance.now() - tapAt < 1000) return; if (document.pointerLockElement !== C) C.requestPointerLock?.()?.catch?.(() => {}); if (e.button === 2) hurl(); });
-C.onpointerdown = (e) => { if (e.pointerType !== 'mouse') tapAt = performance.now(); if (!playing()) return; if (e.pointerType !== 'mouse' && e.clientX < innerWidth * 0.45 && stick.id < 0) { Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); C.setPointerCapture(e.pointerId); $('stick').hidden = false; $('stick').style.left = e.clientX + 'px'; $('stick').style.top = e.clientY + 'px'; $('stick').firstElementChild.style.transform = ''; return; } if (drag < 0) { drag = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; if (e.pointerType !== 'mouse') { C.setPointerCapture(e.pointerId); } } };
+C.onpointerdown = (e) => { if (e.pointerType !== 'mouse') tapAt = performance.now(); if (!playing()) return; if (drag < 0) { drag = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; if (e.pointerType !== 'mouse') { C.setPointerCapture(e.pointerId); } } };
 C.onpointermove = (e) => {
   if (!playing()) return; if (document.pointerLockElement === C) return look(e.movementX, e.movementY, 0.0024);
-  if (e.pointerId === stick.id) { const x = e.clientX - stick.x, y = e.clientY - stick.y, k = Math.min(1, 50 / (Math.hypot(x, y) || 1)); stick.dx = (x * k) / 50; stick.dy = (y * k) / 50; $('stick').firstElementChild.style.transform = `translate(${x * k}px, ${y * k}px)`; } else if (e.pointerId === drag) { look(e.clientX - dx0, e.clientY - dy0, 0.0055); dx0 = e.clientX; dy0 = e.clientY; }
+  if (e.pointerId === drag) { look(e.clientX - dx0, e.clientY - dy0, 0.0055); dx0 = e.clientX; dy0 = e.clientY; }
 };
-C.onpointerup = C.onpointercancel = (e) => { if (e.pointerType !== 'mouse') tapAt = performance.now(); if (e.pointerId === stick.id) { stick.id = -1; stick.dx = stick.dy = 0; $('stick').hidden = true; } if (e.pointerId === drag) drag = -1; };
-for (const b of document.querySelectorAll('#touch button')) { b.oncontextmenu = (e) => e.preventDefault(); b.onpointerdown = (e) => { e.preventDefault(); const k = b.dataset.k; if (k === 'fart') { held.add('Space'); b.setPointerCapture(e.pointerId); } else ({ throw: hurl, eat })[k](); }; b.onpointerup = b.onpointercancel = () => { if (b.dataset.k === 'fart') held.delete('Space'); }; }
+C.onpointerup = C.onpointercancel = (e) => { if (e.pointerType !== 'mouse') tapAt = performance.now(); if (e.pointerId === drag) drag = -1; };
+for (const b of document.querySelectorAll('#touch button')) { b.oncontextmenu = (e) => e.preventDefault(); b.onpointerdown = (e) => { e.preventDefault(); const k = b.dataset.k; if (k === 'fart') { held.add('Space'); b.setPointerCapture(e.pointerId); } else ({ throw: hurl, eat, swap })[k](); }; b.onpointerup = b.onpointercancel = () => { if (b.dataset.k === 'fart') held.delete('Space'); }; }
 function steer() {
   const on = (k) => [...held].some((c) => KEYS[c] === k), f = on('f') - on('b') - stick.dy, r = on('r') - on('l') + stick.dx, fartOnly = on('fart') && !f && !r ? 1 : 0, F = f + fartOnly; // 스페이스만 눌러도 앞으로
   me.ctl = { x: F * Math.cos(me.a) - r * Math.sin(me.a), z: F * Math.sin(me.a) + r * Math.cos(me.a), boost: on('fart') };

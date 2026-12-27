@@ -6,9 +6,10 @@
 <title>거울 라이벌 - 거울 미로 탈출</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚔️</text></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
-<link rel="stylesheet" href="../style.css?v=add34db5">
-<link rel="stylesheet" href="../../bank.css?v=add34db5">
-<link rel="stylesheet" href="style.css?v=add34db5">
+<link rel="stylesheet" href="../style.css?v=2bb8e5c0">
+<link rel="stylesheet" href="../../bank.css?v=2bb8e5c0">
+<link rel="stylesheet" href="style.css?v=2bb8e5c0">
+<link rel="stylesheet" href="../../pad.css?v=2bb8e5c0">
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -27,8 +28,7 @@
     <div id="state"><div id="hp" role="img"><i></i><b></b></div><div id="ammo"><i></i><b></b></div></div>
     <div id="guns" role="group" aria-label="무기"></div>
   </div>
-  <div id="stick" hidden><i></i></div>
-  <div id="touch"><button id="fire">쏘기</button><button id="load">장전</button></div>
+  <div id="touch"><button id="fire" data-p="1">🎯<small>쏘기</small></button><button id="load" data-p="2">🔋<small>장전</small></button><button id="swap" data-p="4">🔄<small>무기</small></button></div>
 </div>
 <div id="big"></div>
 <div id="toast" role="status"></div>
@@ -71,9 +71,9 @@
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../../../config.js?v=add34db5"></script>
-<script src="../../../api.js?v=add34db5"></script>
-<script src="../../../roblox/account.js?v=add34db5"></script>
-<script>Roblox.boot('main.js?v=add34db5', '../../../');</script>
+<script src="../../../config.js?v=2bb8e5c0"></script>
+<script src="../../../api.js?v=2bb8e5c0"></script>
+<script src="../../../roblox/account.js?v=2bb8e5c0"></script>
+<script>Roblox.boot('main.js?v=2bb8e5c0', '../../../');</script>
 </body>
 </html>

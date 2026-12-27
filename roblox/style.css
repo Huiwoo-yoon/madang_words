@@ -59,14 +59,8 @@ footer { display: flex; justify-content: space-between; align-items: center; mar
 .bar span { position: relative; display: block; text-align: center; font-size: 18px; line-height: 26px; color: #fff; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
 #keys { position: absolute; right: 16px; bottom: 22px; background: rgba(23, 50, 77, .82); color: #fff; padding: 8px 12px; border-radius: 12px; font-size: 16px; }
 kbd { font: inherit; background: #fff; color: var(--ink); border-radius: 6px; padding: 1px 8px; margin: 0 2px; }
-#pad { display: none; }
-#pad button { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); width: 76px; height: 76px; border-radius: 50%; font-size: 28px; background: rgba(255, 255, 255, .85); padding: 0; touch-action: none; }
-#pad [data-k=l] { left: 16px; } #pad [data-k=r] { left: 102px; }
-#pad #fartBtn { right: 18px; width: 108px; height: 108px; font-size: 34px; background: #d6307f; color: #fff; }
-#pad .on { filter: brightness(.82); scale: .95; }
-@media (pointer: coarse) { #pad { display: block; } #keys { display: none; } }
 @media (max-width: 900px) and (pointer: fine) { #keys { bottom: 112px; right: 50%; translate: 50% 0; white-space: nowrap; } }
-@media (pointer: coarse) and (max-width: 700px) { #gas { bottom: calc(142px + env(safe-area-inset-bottom)); width: 70vw; } }
+@media (max-width: 760px) and (min-height: 601px) { .pad #gas { bottom: calc(var(--py) + var(--u) * 2.75); width: 70vw; } }
 
 #big, #toast { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none; color: #fff; -webkit-text-stroke: 7px var(--ink); paint-order: stroke fill; }
 #big { top: 26%; font-size: min(84px, 17vw); }
@@ -108,7 +102,6 @@ kbd { font: inherit; background: #fff; color: var(--ink); border-radius: 6px; pa
 #openShop { width: 100%; margin-top: 10px; background: #ffd84a; font-size: 19px; }
 #drink { position: absolute; right: 14px; top: calc(100px + env(safe-area-inset-top)); background: rgba(255, 255, 255, .9); font-size: 22px; padding: 8px 14px; }
 #drink b { font-weight: 400; } #drink small { display: block; font-size: 14px; }
-@media (pointer: coarse) { #drink kbd { display: none; } }
 @media (max-width: 480px) { #info { font-size: 16px; gap: 0 9px; padding: 4px 10px; translate: -30% 0; } #info:has(#hearts) { left: auto; right: 8px; translate: none; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 100px); } }
 
 /* 알바생 창: 게임 화면 넓이의 32분의 6. 가로 화면은 왼쪽 위(43.3% × 43.3%), 세로 화면은 위쪽 띠(100% × 18.75%) */

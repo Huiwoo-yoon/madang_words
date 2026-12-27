@@ -1,16 +1,17 @@
-import { Sim, DT } from './sim.js?v=add34db5';
-import { courses } from './course.js?v=add34db5';
-import { Buddy } from './ai.js?v=add34db5';
-import { View, CHARS } from './view.js?v=add34db5';
-import { sfx, fart, unlock, setMuted, muted } from './sound.js?v=add34db5';
-import { openRoom, newCode } from './net.js?v=add34db5';
-import { Wallet, tubeOf, betterTube, stageReward, FINISH_REWARD, COIN, won, PLACES } from './economy.js?v=add34db5';
-import { initShop } from './shop.js?v=add34db5';
-import { Farm } from './farm.js?v=add34db5';
-import { cleanLook, savedLook } from './look.js?v=add34db5';
-import { initDress } from './dress.js?v=add34db5';
-import { initBank } from './bank.js?v=add34db5';
-import { betterUps, initUps } from './upgrades.js?v=add34db5';
+import { joystick } from './pad.js?v=2bb8e5c0';
+import { Sim, DT } from './sim.js?v=2bb8e5c0';
+import { courses } from './course.js?v=2bb8e5c0';
+import { Buddy } from './ai.js?v=2bb8e5c0';
+import { View, CHARS } from './view.js?v=2bb8e5c0';
+import { sfx, fart, unlock, setMuted, muted } from './sound.js?v=2bb8e5c0';
+import { openRoom, newCode } from './net.js?v=2bb8e5c0';
+import { Wallet, tubeOf, betterTube, stageReward, FINISH_REWARD, COIN, won, PLACES } from './economy.js?v=2bb8e5c0';
+import { initShop } from './shop.js?v=2bb8e5c0';
+import { Farm } from './farm.js?v=2bb8e5c0';
+import { cleanLook, savedLook } from './look.js?v=2bb8e5c0';
+import { initDress } from './dress.js?v=2bb8e5c0';
+import { initBank } from './bank.js?v=2bb8e5c0';
+import { betterUps, initUps } from './upgrades.js?v=2bb8e5c0';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
@@ -160,15 +161,13 @@ function drink() {
   if (role === 'menu' || !sim.canDrink || !wallet.usePotion()) return;
   if (role === 'guest') room.send({ k: 'potion', id: ID }); else sim.drink();
 }
-$('drink').onclick = () => { drink(); $('drink').blur(); };
+$('drink').onpointerdown = (e) => { e.preventDefault(); drink(); };
 addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) drink(); });
 addEventListener('keydown', (e) => { if (role === 'menu' || !MAP[e.code]) return; e.preventDefault(); keys[MAP[e.code]] = true; });
 addEventListener('keyup', (e) => { if (MAP[e.code]) keys[MAP[e.code]] = false; });
 addEventListener('blur', () => { keys.l = keys.r = keys.f = false; });
-for (const b of document.querySelectorAll('#pad button')) {
-  const set = (v) => (e) => { e.preventDefault(); keys[b.dataset.k] = v; b.classList.toggle('on', v); if (v) b.setPointerCapture(e.pointerId); };
-  b.onpointerdown = set(true); b.onpointerup = b.onpointercancel = set(false); b.oncontextmenu = (e) => e.preventDefault();
-}
+const stick = joystick($('hud')), fartBtn = $('fartBtn'), press = (v) => (e) => { e.preventDefault(); keys.f = v; if (v) fartBtn.setPointerCapture(e.pointerId); };
+fartBtn.onpointerdown = press(true); fartBtn.onpointerup = fartBtn.onpointercancel = press(false);
 
 // ---------- 화면 표시 ----------
 let toastT = 0, lastCount = 9;
@@ -228,7 +227,7 @@ function frame(now) {
   const dt = Math.min(0.1, (now - prev) / 1000); prev = now; acc += dt;
   while (acc >= DT) {
     acc -= DT;
-    if (role !== 'menu') sim.input(me, (keys.r ? 1 : 0) - (keys.l ? 1 : 0), keys.f);
+    if (role !== 'menu') sim.input(me, (keys.r || stick.dx > 0.35 ? 1 : 0) - (keys.l || stick.dx < -0.35 ? 1 : 0), keys.f);
     for (const b of buddy) b.think(sim, DT);
     sim.step();
     const ev = sim.events; sim.events = [];

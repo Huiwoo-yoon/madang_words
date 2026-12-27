@@ -6,8 +6,9 @@
 <title>거울 미로 탈출</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪞</text></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
-<link rel="stylesheet" href="style.css?v=add34db5">
-<link rel="stylesheet" href="../bank.css?v=add34db5">
+<link rel="stylesheet" href="style.css?v=2bb8e5c0">
+<link rel="stylesheet" href="../bank.css?v=2bb8e5c0">
+<link rel="stylesheet" href="../pad.css?v=2bb8e5c0">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
 </head>
 <body>
@@ -21,9 +22,9 @@
   <div id="ranks"></div>
   <div id="aim"></div>
   <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · 마우스나 <kbd>←</kbd><kbd>→</kbd> 둘러보기 · <kbd>1</kbd>~<kbd>5</kbd> 아이템</div>
-  <div id="keysTouch">왼쪽 화면을 밀어 걷고, 오른쪽 화면을 밀어 둘러봐요</div>
+  <div id="keysTouch">조이스틱으로 걷고, 화면을 밀거나 버튼으로 둘러봐요</div>
   <div id="bag"></div>
-  <div id="stick" hidden><i></i></div>
+  <div id="touch"><button data-k="ArrowLeft" data-p="2">↩️<small>왼쪽</small></button><button data-k="ArrowRight" data-p="1">↪️<small>오른쪽</small></button></div>
 </div>
 <div id="big"></div>
 <div id="toast" role="status"></div>
@@ -78,9 +79,9 @@
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../../config.js?v=add34db5"></script>
-<script src="../../api.js?v=add34db5"></script>
-<script src="../../roblox/account.js?v=add34db5"></script>
-<script>Roblox.boot('main.js?v=add34db5', '../../');</script>
+<script src="../../config.js?v=2bb8e5c0"></script>
+<script src="../../api.js?v=2bb8e5c0"></script>
+<script src="../../roblox/account.js?v=2bb8e5c0"></script>
+<script>Roblox.boot('main.js?v=2bb8e5c0', '../../');</script>
 </body>
 </html>

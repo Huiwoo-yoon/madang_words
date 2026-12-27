@@ -1,14 +1,15 @@
-import { Rivals, DT, N, HP, WIN, LONG, TRAPS, mid } from './rivals.js?v=add34db5';
-import { GUNS } from './guns.js?v=add34db5';
-import { Bot } from './bot.js?v=add34db5';
-import { DX, DZ } from '../maze.js?v=add34db5';
-import { CHARS, IDS } from '../chars.js?v=add34db5';
-import { View } from '../view.js?v=add34db5';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=add34db5';
-import { openRoom, newCode } from '../net.js?v=add34db5';
-import { Wallet, won } from '../economy.js?v=add34db5';
-import { initBank } from '../../bank.js?v=add34db5';
-import { initUps } from '../../upgrades.js?v=add34db5';
+import { joystick } from '../../pad.js?v=2bb8e5c0';
+import { Rivals, DT, N, HP, WIN, LONG, TRAPS, mid } from './rivals.js?v=2bb8e5c0';
+import { GUNS } from './guns.js?v=2bb8e5c0';
+import { Bot } from './bot.js?v=2bb8e5c0';
+import { DX, DZ } from '../maze.js?v=2bb8e5c0';
+import { CHARS, IDS } from '../chars.js?v=2bb8e5c0';
+import { View } from '../view.js?v=2bb8e5c0';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=2bb8e5c0';
+import { openRoom, newCode } from '../net.js?v=2bb8e5c0';
+import { Wallet, won } from '../economy.js?v=2bb8e5c0';
+import { initBank } from '../../bank.js?v=2bb8e5c0';
+import { initUps } from '../../upgrades.js?v=2bb8e5c0';
 
 const $ = (id) => document.getElementById(id), KO_MONEY = 100, WIN_MONEY = 1000;
 const store = { get: (k) => localStorage.getItem('mirror.' + k), set: (k, v) => localStorage.setItem('mirror.' + k, v) };
@@ -87,27 +88,27 @@ function network(now) {
 }
 
 // ---------- 조작 ----------
-const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr' }, held = new Set(), stick = { id: -1, dx: 0, dy: 0 }, C = $('c');
+const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr' }, held = new Set(), stick = joystick($('hud')), C = $('c');
 let drag = -1, dx0 = 0, dy0 = 0, firing = false, wheelAt = 0; const playing = () => mode === 'play', free = () => { if (document.pointerLockElement) document.exitPointerLock(); };
 const look = (x, y, k) => { me.a += x * k; me.p = Math.max(-0.6, Math.min(0.6, me.p - y * k)); }, mine = () => GUNS.map((_, i) => i).filter((i) => game.owns(me, i));
 function pick(i) { if (!playing() || me.dead || !game.pick(me, i)) return; toast(`${GUNS[i].icon} ${GUNS[i].name}: ${GUNS[i].desc}`, 1300); sfx.tick(); }
+const next = (d) => { const l = mine(); pick(l[(l.indexOf(me.gun) + d + l.length) % l.length]); };
 const fire = (on) => { firing = on; if (on && playing() && me.safe && !game.sudden && game.mode === 'run') { sfx.no(); toast('🛡️ 안전지대에서는 쏠 수 없어요', 1200); } };
 addEventListener('keydown', (e) => { if (!playing()) return; if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) fire(true); } if (e.repeat) return; if (e.code === 'KeyR') game.reload(me); const n = /^Digit(\d)$/.exec(e.code); if (n) pick(mine()[(+n[1] + 9) % 10]); });
 addEventListener('keyup', (e) => { held.delete(e.code); if (e.code === 'Space') fire(false); }); addEventListener('blur', () => { held.clear(); firing = false; }); addEventListener('contextmenu', (e) => { if (playing()) e.preventDefault(); });
-addEventListener('wheel', (e) => { if (!playing() || !e.deltaY || performance.now() - wheelAt < 70) return; wheelAt = performance.now(); const l = mine(); pick(l[(l.indexOf(me.gun) + Math.sign(e.deltaY) + l.length) % l.length]); });
+addEventListener('wheel', (e) => { if (!playing() || !e.deltaY || performance.now() - wheelAt < 70) return; wheelAt = performance.now(); next(Math.sign(e.deltaY)); });
 C.onpointerdown = (e) => {
   if (!playing()) return;
   if (e.pointerType === 'mouse') { if (document.pointerLockElement !== C) C.requestPointerLock?.()?.catch?.(() => {}); fire(true); }
-  else if (e.clientX < innerWidth * 0.45 && stick.id < 0) { Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); C.setPointerCapture(e.pointerId); $('stick').hidden = false; $('stick').style.left = e.clientX + 'px'; $('stick').style.top = e.clientY + 'px'; $('stick').firstElementChild.style.transform = ''; return; }
   if (drag < 0) { drag = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; try { C.setPointerCapture(e.pointerId); } catch { /* 마우스가 이미 잡힌 때 */ } }
 };
 C.onpointermove = (e) => {
   if (!playing()) return; if (document.pointerLockElement === C) return look(e.movementX, e.movementY, 0.0024);
-  if (e.pointerId === stick.id) { const x = e.clientX - stick.x, y = e.clientY - stick.y, k = Math.min(1, 50 / (Math.hypot(x, y) || 1)); stick.dx = (x * k) / 50; stick.dy = (y * k) / 50; $('stick').firstElementChild.style.transform = `translate(${x * k}px, ${y * k}px)`; } else if (e.pointerId === drag) { look(e.clientX - dx0, e.clientY - dy0, 0.0055); dx0 = e.clientX; dy0 = e.clientY; }
+  if (e.pointerId === drag) { look(e.clientX - dx0, e.clientY - dy0, 0.0055); dx0 = e.clientX; dy0 = e.clientY; }
 };
-C.onpointerup = C.onpointercancel = (e) => { if (e.pointerType === 'mouse') fire(false); if (e.pointerId === stick.id) { stick.id = -1; stick.dx = stick.dy = 0; $('stick').hidden = true; } if (e.pointerId === drag) drag = -1; };
+C.onpointerup = C.onpointercancel = (e) => { if (e.pointerType === 'mouse') fire(false); if (e.pointerId === drag) drag = -1; };
 // 쏘기 단추를 누른 채 밀면 조준도 된다
-let fx = 0, fy = 0; $('fire').onpointerdown = (e) => { e.preventDefault(); $('fire').setPointerCapture(e.pointerId); fx = e.clientX; fy = e.clientY; fire(true); }; $('fire').onpointermove = (e) => { if (firing && playing()) { look(e.clientX - fx, e.clientY - fy, 0.0055); fx = e.clientX; fy = e.clientY; } }; $('fire').onpointerup = $('fire').onpointercancel = () => fire(false); $('load').onclick = () => game.reload(me);
+let fx = 0, fy = 0; $('fire').onpointerdown = (e) => { e.preventDefault(); $('fire').setPointerCapture(e.pointerId); fx = e.clientX; fy = e.clientY; fire(true); }; $('fire').onpointermove = (e) => { if (firing && playing()) { look(e.clientX - fx, e.clientY - fy, 0.0055); fx = e.clientX; fy = e.clientY; } }; $('fire').onpointerup = $('fire').onpointercancel = () => fire(false); $('load').onpointerdown = (e) => { e.preventDefault(); if (playing()) game.reload(me); }; $('swap').onpointerdown = (e) => { e.preventDefault(); if (mine().length > 1) next(1); else toast('무기가 하나뿐이에요. 상점에서 살 수 있어요'); };
 function steer(dt) {
   const on = (k) => [...held].some((c) => KEYS[c] === k); me.a += (on('tr') - on('tl')) * 2.6 * dt;
   me.ctl = { f: on('f') - on('b') - stick.dy, r: on('r') - on('l') + stick.dx, fire: firing };

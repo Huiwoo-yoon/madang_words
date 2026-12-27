@@ -1,8 +1,8 @@
 // 바다 싸움터 화면 (three.js). 튜브와 캐릭터는 뿡뿡 튜브 것을 그대로 쓴다.
 import * as THREE from 'three';
-import { character, makeRaft, mesh, box, brick, brickGeo, lam, CHARS } from '../view.js?v=add34db5';
-import { TUBES } from '../economy.js?v=add34db5';
-import { TRAPS, ITEMS, SEA, parts, logAngle, dist } from './sea.js?v=add34db5';
+import { character, makeRaft, mesh, box, brick, brickGeo, lam, CHARS } from '../view.js?v=2bb8e5c0';
+import { TUBES } from '../economy.js?v=2bb8e5c0';
+import { TRAPS, ITEMS, SEA, parts, logAngle, dist } from './sea.js?v=2bb8e5c0';
 
 export const V = (x, y, z) => new THREE.Vector3(x, y, z), cyl = (a, b, h, c, x, y, z, n = 14) => mesh(new THREE.CylinderGeometry(a, b, h, n), lam(c), x, y, z), ball = (r, c, x, y, z) => mesh(new THREE.SphereGeometry(r, 16, 12), lam(c), x, y, z);
 export function tex(size, draw, rep = 1) {

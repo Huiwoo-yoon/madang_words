@@ -1,7 +1,7 @@
 // 꼬꼬 키우기 화면: 둥지가 있는 닭장, 그릇, 등불, 똥. 새의 몸은 bird.js
 import * as THREE from 'three';
-import { bird, egg, wash } from './bird.js?v=add34db5';
-import { grown, level, paused, stageOf } from './pet.js?v=add34db5';
+import { bird, egg, wash } from './bird.js?v=2bb8e5c0';
+import { grown, level, paused, stageOf } from './pet.js?v=2bb8e5c0';
 
 const lam = (color, o) => new THREE.MeshLambertMaterial({ color, ...o }), R = Math.random, mix = (a, b, k) => a + (b - a) * Math.min(1, k);
 const put = (p, geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; p.add(m); return m; };

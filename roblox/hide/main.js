@@ -1,14 +1,15 @@
-import { Hide, AI_TOP, aiOf, MAPS, THEMES, DT, COUNT } from './hide.js?v=add34db5';
-import { Sneak, seekerOf, HEAD } from './sneak.js?v=add34db5';
-import { View } from './view.js?v=add34db5';
-import { Farm } from './farm.js?v=add34db5';
-import { Wallet, BAG, about, SNEAK, power, trickOf, won } from './economy.js?v=add34db5';
-import { initShop } from './shop.js?v=add34db5';
-import { CHARS } from '../view.js?v=add34db5';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=add34db5';
-import { savedLook } from '../look.js?v=add34db5';
-import { initDress } from '../dress.js?v=add34db5';
-import { initBank } from '../bank.js?v=add34db5';
+import { joystick } from '../pad.js?v=2bb8e5c0';
+import { Hide, AI_TOP, aiOf, MAPS, THEMES, DT, COUNT } from './hide.js?v=2bb8e5c0';
+import { Sneak, seekerOf, HEAD } from './sneak.js?v=2bb8e5c0';
+import { View } from './view.js?v=2bb8e5c0';
+import { Farm } from './farm.js?v=2bb8e5c0';
+import { Wallet, BAG, about, SNEAK, power, trickOf, won } from './economy.js?v=2bb8e5c0';
+import { initShop } from './shop.js?v=2bb8e5c0';
+import { CHARS } from '../view.js?v=2bb8e5c0';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=2bb8e5c0';
+import { savedLook } from '../look.js?v=2bb8e5c0';
+import { initDress } from '../dress.js?v=2bb8e5c0';
+import { initBank } from '../bank.js?v=2bb8e5c0';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), wallet = new Wallet(localStorage), C = $('c'), ICONS = ['🎠', '🌲', '🚜', '🏖️', '🌵', '⛄', '🍬', '🏰', '👻', '🚀'];
 const clock = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
@@ -37,20 +38,20 @@ function start() {
   for (const [id, v] of [['xray', P.xfree], ['hint', P.hfree]]) wallet.give(id, Math.floor(v) + (Math.random() < v % 1)); // 공짜 X-ray와 힌트
   held.clear(); last = {}; playing = true; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('veil50').hidden = sneak; document.body.classList.toggle('sneak', sneak); if (sneak) toast(`술래가 ${HEAD}초를 세요. 얼른 숨어요!`, 3000); $('aiNow').textContent = `🧠 ${aiNo}`; $('aiNow').setAttribute('aria-label', `AI ${aiNo}단계`); $('keys').style.opacity = 1; items();
 }
-function stop() { playing = false; held.clear(); game.me.ctl = { x: 0, z: 0 }; stick.id = drag = -1; stick.dx = stick.dy = 0; $('stick').hidden = $('bag').hidden = $('hud').hidden = $('veil50').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); }
+function stop() { playing = false; held.clear(); game.me.ctl = { x: 0, z: 0 }; stick.reset(); drag = -1; $('bag').hidden = $('hud').hidden = $('veil50').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); }
 function menu() { stop(); $('end').hidden = true; $('menu').hidden = false; setMap(mapNo); setAi(aiNo); }
 $('start').onclick = $('again').onclick = start; $('next').onclick = () => { mapNo = (mapNo + 1) % 50; localStorage.setItem('ppung.hidemap', mapNo); start(); }; $('harder').onclick = () => { setAi(aiNo + 1); start(); }; $('quit').onclick = $('toMenu').onclick = menu;
 $('dice').onclick = () => setMap((mapNo + 1 + Math.floor(Math.random() * 49)) % 50);
 
 // ---------- 조작 ----------
-const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, held = new Set(), stick = { id: -1, dx: 0, dy: 0 }; let drag = -1, dx0 = 0, dy0 = 0;
+const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, held = new Set(), stick = joystick($('hud')); let drag = -1, dx0 = 0, dy0 = 0;
 const look = (x, y, k) => { game.me.a += x * k; game.me.p = Math.max(-1.1, Math.min(0.5, game.me.p - y * k)); };
 const items = () => { const { items: n, ilv } = wallet.read(); $('nx').textContent = won(n.xray); $('nh').textContent = won(n.hint); $('xBtn').classList.toggle('none', !n.xray); $('hBtn').classList.toggle('none', !n.hint);
   const all = BAG.reduce((s, t) => s + (sneak && !(t.id in SNEAK) ? 0 : n[t.id]), 0); $('nb').textContent = won(all); $('bBtn').classList.toggle('none', !all); [...$('bagList').children].forEach((b, i) => { const k = n[BAG[i].id]; b.classList.toggle('none', !k); b.querySelector('em').textContent = `Lv.${won(ilv[BAG[i].id] + 1)} · ${won(k)}개`; b.querySelector('small').textContent = about(BAG[i], ilv[BAG[i].id], sneak); b.hidden = sneak && !(BAG[i].id in SNEAK); });
 };
 // 가방: 열려 있는 동안 놀이가 멈춘다
 for (const t of BAG) { const b = document.createElement('button'); b.innerHTML = `<i>${t.icon}</i><b>${t.name} <em></em></b><small>${t.desc}</small>`; b.onclick = () => unpack(t); $('bagList').append(b); }
-function bag(open) { if (open && (!playing || !game.on())) return; $('bag').hidden = !open; held.clear(); stick.id = drag = -1; stick.dx = stick.dy = 0; $('stick').hidden = true; if (open) { items(); if (document.pointerLockElement) document.exitPointerLock(); } }
+function bag(open) { if (open && (!playing || !game.on())) return; $('bag').hidden = !open; held.clear(); stick.reset(); drag = -1; if (open) { items(); if (document.pointerLockElement) document.exitPointerLock(); } }
 function unpack(t) {
   if (!wallet.read().items[t.id]) { sfx.no(); toast('없어요! 상점에서 살 수 있어요'); return; }
   const ok = game.useItem(t.id); if (ok !== true) { sfx.no(); toast(ok); return; }
@@ -66,14 +67,13 @@ addEventListener('keyup', (e) => held.delete(e.code)); addEventListener('blur', 
 C.onpointerdown = (e) => {
   if (!playing) return;
   if (e.pointerType === 'mouse') { if (document.pointerLockElement !== C) C.requestPointerLock?.()?.catch?.(() => {}); if (e.button === 0) game.grab(); }
-  else if (e.clientX < innerWidth * 0.45 && stick.id < 0) { Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); C.setPointerCapture(e.pointerId); $('stick').hidden = false; $('stick').style.left = e.clientX + 'px'; $('stick').style.top = e.clientY + 'px'; $('stick').firstElementChild.style.transform = ''; return; }
   if (drag < 0) { drag = e.pointerId; dx0 = e.clientX; dy0 = e.clientY; try { C.setPointerCapture(e.pointerId); } catch { /* 마우스가 이미 잡힌 때 */ } }
 };
 C.onpointermove = (e) => {
   if (!playing) return; if (document.pointerLockElement === C) return look(e.movementX, e.movementY, 0.0024);
-  if (e.pointerId === stick.id) { const x = e.clientX - stick.x, y = e.clientY - stick.y, k = Math.min(1, 50 / (Math.hypot(x, y) || 1)); stick.dx = (x * k) / 50; stick.dy = (y * k) / 50; $('stick').firstElementChild.style.transform = `translate(${x * k}px, ${y * k}px)`; } else if (e.pointerId === drag) { look(e.clientX - dx0, e.clientY - dy0, 0.0055); dx0 = e.clientX; dy0 = e.clientY; }
+  if (e.pointerId === drag) { look(e.clientX - dx0, e.clientY - dy0, 0.0055); dx0 = e.clientX; dy0 = e.clientY; }
 };
-C.onpointerup = C.onpointercancel = (e) => { if (e.pointerId === stick.id) { stick.id = -1; stick.dx = stick.dy = 0; $('stick').hidden = true; } if (e.pointerId === drag) drag = -1; };
+C.onpointerup = C.onpointercancel = (e) => { if (e.pointerId === drag) drag = -1; };
 for (const [id, fn] of [['grabBtn', () => game.grab()], ['jumpBtn', () => game.jump()], ['xBtn', () => tool('xray')], ['hBtn', () => tool('hint')]]) $(id).onpointerdown = (e) => { e.preventDefault(); fn(); };
 $('bBtn').onclick = () => bag(true); // 누를 때 열면 손을 떼는 자리의 아이템이 눌린다
 function steer() { const me = game.me, on = (k) => [...held].some((c) => KEYS[c] === k), f = on('f') - on('b') - stick.dy, r = on('r') - on('l') + stick.dx; me.ctl = { x: f * Math.cos(me.a) - r * Math.sin(me.a), z: f * Math.sin(me.a) + r * Math.cos(me.a) }; }

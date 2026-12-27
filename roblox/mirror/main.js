@@ -1,13 +1,14 @@
-import { Maze, LEVELS, DX, DZ, COIN, GIFT, newSeed, turnTo, autopilot } from './maze.js?v=add34db5';
-import { CHARS, IDS } from './chars.js?v=add34db5';
-import { View } from './view.js?v=add34db5';
-import { sfx, unlock, setMuted, muted } from './sound.js?v=add34db5';
-import { openRoom, newCode } from './net.js?v=add34db5';
-import { Wallet, ITEMS, COIN_MONEY, WIN_BONUS, won } from './economy.js?v=add34db5';
-import { initShop } from './shop.js?v=add34db5';
-import { Farm } from './farm.js?v=add34db5';
-import { initBank } from '../bank.js?v=add34db5';
-import { initUps } from '../upgrades.js?v=add34db5';
+import { joystick } from '../pad.js?v=2bb8e5c0';
+import { Maze, LEVELS, DX, DZ, COIN, GIFT, newSeed, turnTo, autopilot } from './maze.js?v=2bb8e5c0';
+import { CHARS, IDS } from './chars.js?v=2bb8e5c0';
+import { View } from './view.js?v=2bb8e5c0';
+import { sfx, unlock, setMuted, muted } from './sound.js?v=2bb8e5c0';
+import { openRoom, newCode } from './net.js?v=2bb8e5c0';
+import { Wallet, ITEMS, COIN_MONEY, WIN_BONUS, won } from './economy.js?v=2bb8e5c0';
+import { initShop } from './shop.js?v=2bb8e5c0';
+import { Farm } from './farm.js?v=2bb8e5c0';
+import { initBank } from '../bank.js?v=2bb8e5c0';
+import { initUps } from '../upgrades.js?v=2bb8e5c0';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => `${Math.floor(s / 60)}:${(Math.floor(s * 10) / 10 % 60).toFixed(1).padStart(4, '0')}`;
@@ -199,7 +200,7 @@ function drawMap() {
 
 // ---------- 조작 ----------
 const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr' };
-const held = new Set(), stick = { id: -1, x: 0, y: 0, dx: 0, dy: 0 }; let drag = -1, dragX = 0, dragY = 0;
+const held = new Set(), stick = joystick($('hud')); let drag = -1, dragX = 0, dragY = 0;
 const playing = () => mode === 'run' || mode === 'count';
 const unlockMouse = () => { if (document.pointerLockElement) document.exitPointerLock(); };
 addEventListener('keydown', (e) => {
@@ -214,24 +215,17 @@ const C = $('c');
 C.onpointerdown = (e) => {
   if (!playing()) return;
   if (e.pointerType === 'mouse') C.requestPointerLock?.()?.catch?.(() => {}); // 안 되면 끌어서 둘러본다
-  else if (e.clientX < innerWidth * 0.45 && stick.id < 0) {
-    Object.assign(stick, { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); C.setPointerCapture(e.pointerId);
-    $('stick').hidden = false; $('stick').style.left = e.clientX + 'px'; $('stick').style.top = e.clientY + 'px'; $('stick').firstElementChild.style.transform = ''; return;
-  }
   if (drag < 0) { drag = e.pointerId; dragX = e.clientX; dragY = e.clientY; try { C.setPointerCapture(e.pointerId); } catch { /* 마우스가 이미 잡힌 때 */ } }
 };
 C.onpointermove = (e) => {
   if (!playing()) return;
   if (document.pointerLockElement === C) return look(e.movementX, e.movementY, 0.0024);
-  if (e.pointerId === stick.id) {
-    const x = e.clientX - stick.x, y = e.clientY - stick.y, k = Math.min(1, 50 / (Math.hypot(x, y) || 1));
-    stick.dx = (x * k) / 50; stick.dy = (y * k) / 50; $('stick').firstElementChild.style.transform = `translate(${x * k}px, ${y * k}px)`;
-  } else if (e.pointerId === drag) { look(e.clientX - dragX, e.clientY - dragY, 0.0055); dragX = e.clientX; dragY = e.clientY; }
+  if (e.pointerId === drag) { look(e.clientX - dragX, e.clientY - dragY, 0.0055); dragX = e.clientX; dragY = e.clientY; }
 };
 C.onpointerup = C.onpointercancel = (e) => {
-  if (e.pointerId === stick.id) { stick.id = -1; stick.dx = stick.dy = 0; $('stick').hidden = true; }
   if (e.pointerId === drag) drag = -1;
 };
+for (const b of document.querySelectorAll('#touch button')) { b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); if (playing()) held.add(b.dataset.k); }; b.onpointerup = b.onpointercancel = () => held.delete(b.dataset.k); }
 C.oncontextmenu = (e) => e.preventDefault();
 
 // ---------- 한 판 ----------
