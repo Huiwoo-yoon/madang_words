@@ -1,9 +1,9 @@
 // 숨바꼭질 화면 (three.js). 사람, 카메라, X-ray, 힌트 빛기둥. 맵의 모양은 scenes.js
 import * as THREE from 'three';
-import { character, CHARS } from '../view.js?v=abaa69e4';
-import { V, tex, label } from '../sea/view.js?v=abaa69e4';
-import { LOOK, DRESS, Batch, buildWorld } from './scenes.js?v=abaa69e4';
-import { hit } from './hide.js?v=abaa69e4';
+import { character, CHARS } from '../view.js?v=94206bad';
+import { V, tex, label } from '../sea/view.js?v=94206bad';
+import { LOOK, DRESS, Batch, buildWorld } from './scenes.js?v=94206bad';
+import { hit } from './hide.js?v=94206bad';
 
 const SIZE = 0.72, FEET = 0.47, IDS = Object.keys(CHARS), pick = (n) => Math.floor(Math.random() * n), basic = (color, o) => new THREE.MeshBasicMaterial({ color, transparent: true, fog: false, ...o });
 const studs = tex(128, (g) => { g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 128, 128); for (const x of [32, 96]) for (const y of [32, 96]) { g.fillStyle = '#d2d2d2'; g.beginPath(); g.arc(x + 2, y + 3, 17, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, 16, 0, 7); g.fill(); } }); // 로블록스 바닥
@@ -38,8 +38,8 @@ export class View {
     }
     wash(this.people); this.people.clear();
     const person = (this.person = (look) => { const g = new THREE.Group(), body = character(IDS[pick(4)], look); g.add(body); g.scale.setScalar(SIZE); this.people.add(g); return { g, body }; }), say = (o, s, c) => { const l = label(s, c, 256); l.scale.set(2.6, 1, 1); l.position.y = 2.9; l.visible = false; o.g.add(l); return l; };
-    this.cast = game.hiders.map(() => { // 숨는 사람: 저마다 다른 차림. ghost는 X-ray로 보이는 모습
-      const o = person([pick(8), pick(4), pick(8), pick(8)]), mat = basic(0x39ff9c, { opacity: 0.8, depthTest: false }); o.laugh = say(o, '킥킥!', '#a3245f'); o.found = say(o, '찾았다!', '#1f7a50'); o.flee = say(o, '으악!', '#1271bd'); o.ghost = new THREE.Group();
+    const sneak = game.mode === 'sneak'; this.cast = game.hiders.map(() => { // 숨는 사람: 저마다 다른 차림. ghost는 X-ray로 보이는 모습
+      const o = person([pick(8), pick(4), pick(8), pick(8)]), mat = basic(0x39ff9c, { opacity: 0.8, depthTest: false }); o.laugh = say(o, '킥킥!', '#a3245f'); o.found = say(o, '찾았다!', '#1f7a50'); o.flee = sneak ? say(o, '거기 서!', '#c0262d') : say(o, '으악!', '#1271bd'); o.ghost = new THREE.Group();
       for (const [geo, y] of [[new THREE.SphereGeometry(0.52, 16, 12), 1.76], [new THREE.BoxGeometry(0.6, 1.1, 1.7), 0.75], [new THREE.BoxGeometry(0.4, 0.9, 1), -0.1]]) { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.renderOrder = 10; o.ghost.add(m); } o.g.add(o.ghost); return o;
     });
     this.pals = []; this.coins = []; this.sync(game);
@@ -61,9 +61,9 @@ export class View {
     this.camY += (p.y - this.camY) * Math.min(1, dt * 10); const d = V(Math.cos(a) * Math.cos(pitch), Math.sin(pitch), Math.sin(a) * Math.cos(pitch)), eye = V(p.x, this.camY + 2.3, p.z), back = eye.clone().addScaledVector(d, idle ? -20 : innerWidth < innerHeight ? -7.5 : -6), k = idle ? 1 : Math.min(1, ...this.map.solids.map((s) => hit({ ...s, hx: s.hx + 0.25, hz: s.hz + 0.25, h: s.h + 0.3 }, eye, back)));
     this.cam.position.lerpVectors(eye, back, Math.max(0.12, k)); this.cam.position.y = Math.max(0.35, this.cam.position.y); this.cam.lookAt(this.cam.position.clone().add(d)); this.man.visible = k > 0.24;
     this.cast.forEach((o, i) => {
-      const h = game.hiders[i], f = h.found, near = Math.hypot(h.x - p.x, h.z - p.z), wig = h.laugh > 0 && !f; o.g.visible = !game.count && f < 1.9 && (!idle || !!f); if (!o.g.visible) return;
+      const h = game.hiders[i], f = h.found, near = Math.hypot(h.x - p.x, h.z - p.z), wig = h.laugh > 0 && !f; o.g.visible = (!game.count || game.mode === 'sneak') && f < 1.9 && (!idle || !!f); if (!o.g.visible) return;
       o.g.position.set(h.x, FEET * (f ? 1 : 0.9) + (f ? Math.abs(Math.sin(f * 7)) * 1.3 : 0) + (wig ? Math.abs(Math.sin(t * 18)) * 0.12 : 0) + (game.fx.music && !f ? Math.abs(Math.sin(t * 5 + i)) * 2.2 : 0), h.z); o.g.rotation.y = f ? -Math.atan2(p.z - h.z, p.x - h.x) : -h.a + (h.v ? 0 : Math.sin(t * 1.3 + i) * 0.25) + (wig ? Math.sin(t * 30) * 0.12 : 0); o.g.scale.setScalar(SIZE * (f > 1.5 ? Math.max(0.01, 1 - (f - 1.5) / 0.4) : f ? 1.1 : 0.92)); stride(o.body, t, h.v > 0, f > 0);
-      o.laugh.visible = wig; o.flee.visible = !f && h.v > 0 && h.v === game.ai.speed; o.found.visible = f > 0; o.ghost.visible = !f && ((game.xray > 0 && near < game.P.xfar) || game.fx.megax > 0); o.body.visible = near < 60;
+      o.laugh.visible = wig; o.flee.visible = !f && (game.mode === 'sneak' ? h.chase > 0 && !wig : h.v > 0 && h.v === game.ai.speed); o.found.visible = f > 0; o.ghost.visible = !f && ((game.xray > 0 && near < game.P.xfar) || game.fx.megax > 0); o.body.visible = near < 60;
     });
     this.pals.forEach((o, i) => { const f = game.friends[i]; o.g.position.set(f.x, FEET, f.z); o.g.rotation.y = -f.a + (f.v ? 0 : Math.sin(t * 5 + i) * 0.6); stride(o.body, t, f.v > 0); });
     for (const m of this.coins) { m.visible = game.coins.includes(m.userData.c); m.position.x = m.userData.c.x; m.position.z = m.userData.c.z; m.rotation.z = t * 3; }

@@ -1,7 +1,7 @@
 // AI 라이벌: 가까운 상대를 찾아가 보이면 쏜다. 함정은 돌아가고, 아프면 안전지대로 간다.
-import { turnTo } from '../maze.js?v=abaa69e4';
-import { GUNS } from './guns.js?v=abaa69e4';
-import { TRAPS, dist, sees, mid, HP } from './rivals.js?v=abaa69e4';
+import { turnTo } from '../maze.js?v=94206bad';
+import { GUNS } from './guns.js?v=94206bad';
+import { TRAPS, dist, sees, mid, HP } from './rivals.js?v=94206bad';
 
 export class Bot {
   constructor(id) { this.id = id; this.plan = 0; this.way = null; this.see = 0; this.gap = 0; this.side = 1; this.miss = 0; this.swap = 0; this.heal = false; }

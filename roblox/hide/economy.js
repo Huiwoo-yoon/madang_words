@@ -1,7 +1,7 @@
 // 숨바꼭질 상점: 도구, 알바 5가지, 업그레이드 20가지. 화면과 무관해서 node로도 돌릴 수 있다.
 // 돈과 환생은 뿡뿡 튜브와 한 지갑(purse)을 쓰고, 나머지는 'ppung.hide'에 저장한다.
-import { Wallet as Purse, albaMax, cut, levelsCost, num } from '../economy.js?v=abaa69e4';
-export { won, albaMax, cut } from '../economy.js?v=abaa69e4';
+import { Wallet as Purse, albaMax, cut, levelsCost, num } from '../economy.js?v=94206bad';
+export { won, albaMax, cut } from '../economy.js?v=94206bad';
 const soft = (L, max) => (max * L) / (L + 10); // 끝없이 오르지만 max는 넘지 않는다 (너무 세지면 놀이가 망가지는 것)
 const more = (step, base = 1) => (L) => base * (1 + step * L), plus = (step, base = 0) => (L) => base + step * L, upTo = (max, base = 1) => (L) => base * (1 + soft(L, max));
 const x = (v) => `${+v.toFixed(2)}배`, sec = (v) => `${+v.toFixed(1)}초`, m = (v) => `${+v.toFixed(1)}m`, pc = (v) => `${+(v * 100).toFixed(1)}%`, n1 = (v) => `${+v.toFixed(1)}개`, cash = (v) => `💰${Math.round(v).toLocaleString('ko-KR')}`;
@@ -40,7 +40,9 @@ export const ITEMS = [
   ].map(([id, icon, name, desc, price, time, at = more(0.1, time), show = sec]) => ({ id, icon, name, desc, price, time, rate: 1, free: 1, at, show })),
 ];
 export const BAG = ITEMS.slice(2);
-export const about = (t, L) => t.desc.replace('#', t.show(t.at(L))); // L은 0부터. 화면에는 Lv.1부터 보인다
+// 내가 숨을 때 쓸 수 있는 아이템. 하는 일이 달라지면 설명도 다르다
+export const SNEAK = { boots: '', spring: '', ghost: '', warp: '술래와 먼 곳으로 뿅! X-ray도 # 켜져요', feather: '술래들이 # 동안 킥킥 웃느라 멈춰요', ice: '술래들이 # 동안 꽁꽁 얼어요', megax: '# 동안 벽 너머 술래가 모두 보여요', radar: '# 동안 가장 가까운 술래까지 몇 m인지 알려 줘요', compass: '# 동안 화살표가 가장 가까운 술래를 가리켜요', magnet: '', rain: '' };
+export const about = (t, L, sneak) => ((sneak && SNEAK[t.id]) || t.desc).replace('#', t.show(t.at(L))); // L은 0부터. 화면에는 Lv.1부터 보인다
 const raise = (t) => ({ price: t.price * 2, rate: 1.35 }); // 아이템 레벨을 올리는 값
 export const UPS = [
   { id: 'xlong', icon: '⏱️', name: '오래가는 X-ray', desc: 'X-ray가 더 오래가요', price: 300, rate: 1.4, at: plus(0.5, 5), show: sec },
@@ -89,7 +91,7 @@ export class Wallet {
   read() {
     let d = {}; const { coins, rebirth } = this.purse.read(); try { d = JSON.parse(this.storage.getItem(KEY)) || {}; } catch { /* 깨진 저장은 새로 시작 */ }
     const owned = DISGUISES.map((t) => t.id).filter((id) => Array.isArray(d.owned) && d.owned.includes(id));
-    return { coins, rebirth, owned, wear: owned.includes(d.wear) ? d.wear : '', last: num(d.last) || this.now(), alba: ALBA.map((_, i) => whole(d.alba?.[i])), ups: Object.fromEntries(LEVELS.map((u) => [u.id, Math.min(u.top || Infinity, whole(d.ups?.[u.id]))])), items: Object.fromEntries(ITEMS.map((t) => [t.id, d.items && t.id in d.items ? whole(d.items[t.id]) : t.free])), ilv: Object.fromEntries(ITEMS.map((t) => [t.id, whole(d.ilv?.[t.id])])), ai: whole(d.ai), won: Object.fromEntries(Object.entries(d.won || {}).filter(([, t]) => num(t))) }; // ilv: 아이템 레벨(0이 Lv.1), ai: 이긴 가장 높은 AI 단계, won: { 맵 번호: 모두 찾은 가장 빠른 시간(초) }
+    return { coins, rebirth, owned, wear: owned.includes(d.wear) ? d.wear : '', last: num(d.last) || this.now(), alba: ALBA.map((_, i) => whole(d.alba?.[i])), ups: Object.fromEntries(LEVELS.map((u) => [u.id, Math.min(u.top || Infinity, whole(d.ups?.[u.id]))])), items: Object.fromEntries(ITEMS.map((t) => [t.id, d.items && t.id in d.items ? whole(d.items[t.id]) : t.free])), ilv: Object.fromEntries(ITEMS.map((t) => [t.id, whole(d.ilv?.[t.id])])), ai: whole(d.ai), hid: whole(d.hid), won: Object.fromEntries(Object.entries(d.won || {}).filter(([, t]) => num(t))) }; // ilv: 아이템 레벨(0이 Lv.1), ai: 이긴 가장 높은 AI 단계, hid: 내가 숨어서 이긴 단계, won: { 맵 번호: 모두 찾은 가장 빠른 시간(초) }
   }
   // 알바가 번 돈을 먼저 더하고 나서 바꾼다. fn이 false를 돌려주면 산 것이 없다는 뜻
   change(fn) {
@@ -110,5 +112,6 @@ export class Wallet {
   buyAlbaMax() { return this.change((d) => albaMax(d, ALBA) > 0); }
   use(id) { return this.change((d) => { if (!d.items[id]) return false; d.items[id]--; }); }
   give(id, n) { if (n) this.change((d) => { d.items[id] += n; }); }
+  hidden(ai) { this.change((d) => { d.hid = Math.max(d.hid, ai); }); }
   record(i, time, ai = 1) { this.change((d) => { d.ai = Math.max(d.ai, ai); d.won[i] = Math.min(d.won[i] || Infinity, time); }); }
 }
