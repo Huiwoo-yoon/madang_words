@@ -11,3 +11,12 @@
 /* 패드: 설명은 위로 올리고 들어가기는 엄지 자리의 큰 버튼으로 */
 .pad #sign { bottom: auto; top: calc(66px + env(safe-area-inset-top)); } .pad #sign em { display: none; } .pad #enter { background: #1f7a50 !important; }
 @media (max-height: 480px) { #greets { grid-template-columns: repeat(4, 1fr); width: min(680px, calc(100% - 32px)); } .pad #sign { padding: 5px 12px; } .pad #sign b { font-size: 20px; } .pad #sign span { font-size: 15px; } }
+/* 마을 상점 */
+#store { position: fixed; inset: 0; display: grid; place-items: center; padding: 12px; z-index: 6; } #store[hidden] { display: none; }
+#store .card { width: min(640px, 100%); max-height: calc(100dvh - 24px); box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+#store header { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 22px; } #store header b { font-weight: 400; color: #a3245f; font-size: 27px; }
+#store nav { display: flex; flex-wrap: wrap; gap: 6px; } #store nav[hidden], #store .goods[hidden], #store .buy[hidden] { display: none; } #store nav button { flex: 1 0 auto; min-height: 44px; padding: 6px 10px; font-size: 17px; background: #fff; border: 3px solid #dbe6ee; } #store nav button[aria-pressed=true] { background: #17324d; border-color: #17324d; color: #fff; }
+#store .goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; overflow: auto; touch-action: pan-y; padding: 3px; min-height: 100px; }
+#store .goods button { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 3px; padding: 8px 4px; background: #fff; border: 3px solid #dbe6ee; } #store .goods button[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--pink); }
+#store .goods img { height: 44px; max-width: 80px; object-fit: contain; image-rendering: pixelated; } #store .goods i { width: 44px; height: 44px; border-radius: 12px; border: 2px solid rgba(23, 50, 77, .3); } #store .goods b { font-weight: 400; font-size: 16px; line-height: 1.15; word-break: keep-all; } #store .goods small { font-size: 14px; color: #1c5f94; }
+#store p { margin: 0; min-height: 24px; font-size: 17px; } #store .row { display: flex; gap: 8px; } #store .row button { flex: 1; min-height: 50px; font-size: 19px; background: #e4eef5; } #store .row .buy { flex: 2; background: #d6307f; color: #fff; } #store .row .buy:disabled { background: #dfe6ec; color: #4a6076; }

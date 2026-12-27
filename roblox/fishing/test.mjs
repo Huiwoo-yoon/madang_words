@@ -1,9 +1,9 @@
 // node fishing/test.mjs — 낚시터 규칙을 화면 없이 확인
 import assert from 'node:assert';
-import { Lake, FISH, RODS, PLACES, HOLE, DT, land } from './fishing.js?v=8ed3c77f';
-import { ICE, FOOD, Sea, LUNCH } from '../sea/sea.js?v=8ed3c77f';
-import { Friends, startAt, MOST, GONE } from './friends.js?v=8ed3c77f';
-import { Wallet } from '../economy.js?v=8ed3c77f';
+import { Lake, FISH, RODS, PLACES, HOLE, DT, land } from './fishing.js?v=0431399d';
+import { ICE, FOOD, Sea, LUNCH } from '../sea/sea.js?v=0431399d';
+import { Friends, startAt, MOST, GONE } from './friends.js?v=0431399d';
+import { Wallet } from '../economy.js?v=0431399d';
 
 const run = (l, sec) => { for (let i = 0; i < sec * 60; i++) l.step(); }, pull = (l) => { while (l.me.fish.st !== 'bite') l.step(); assert.equal(l.rod(), 'leap'); };
 { // 던지고 → 물고 → 때려서 잡는다. 아이템 10가지와 생선이 모두 나온다. 안 때리면 도망간다
@@ -50,7 +50,7 @@ for (const P of PLACES) { const l = new Lake({}, P.id), p = l.me; for (let i = 0
   const l = new Lake(); assert(l.jump() && !l.jump()); run(l, 1); assert.equal(l.me.y, 0); l.me.fish = { st: 'fight', t: 5, kind: 0, hp: 5 }; assert(!l.jump());
   const b = new Lake({}, 'boat'); for (let i = 1; i <= 3; i++) { b.me.x = b.rings[0].x; b.me.z = b.rings[0].z; b.step(); assert.equal(b.lucky, i - 1); b.jump(); run(b, 1); assert.equal(b.lucky, i); } assert.equal(b.high, 1); b.me.x = b.me.z = 0; assert.equal(b.rod(), 'cast'); pull(b); assert(b.place.kinds.indexOf(b.me.fish.kind) >= 12); assert.equal(b.lucky, 0); }
 { // 친구들: 두 사람이 서로를 보고, 이상한 소식은 버리고, 나가거나 끊기면 사라진다
-  const ids = ['bear', 'cat'], A = new Friends('a', ids), B = new Friends('b', ids), l = new Lake({}, 'storm'), look = [2, 1, 0, 3]; l.me.x = 14; const m = A.state(l.me, 'cat', look, 6);
+  const ids = ['bear', 'cat'], A = new Friends('a', ids), B = new Friends('b', ids), l = new Lake({}, 'storm'), look = [2, 1, 0, 3, 1]; l.me.x = 14; const m = A.state(l.me, 'cat', look, 6);
   assert(A.due(m, 0) && !A.due(m, 1000) && A.due(m, 2000)); assert.equal(B.take(JSON.parse(JSON.stringify(m)), 100), 'new'); const q = B.all.get('a'); assert.deepEqual([q.x, q.char, q.look, q.rod, q.fish], [14, 'cat', look, 6, null]); assert.equal(A.take(m, 0), undefined);
   l.me.x = 12; l.me.a = 3; while (l.rod() === 'far') l.me.a += 0.3; pull(l); assert.equal(B.take(A.state(l.me, 'cat', look, 6), 200), undefined); assert.deepEqual([q.fish.st, q.fish.kind], ['fight', l.me.fish.kind]); for (let i = 0; i < 60; i++) B.step(1 / 60, 300); assert(Math.abs(q.x - 12) < 0.02 && Math.abs(Math.cos(q.a - l.me.a) - 1) < 0.01);
   for (const bad of [null, 1, {}, { k: 's', id: 5 }, { k: 's', id: 'x' }, { k: 's', id: 'x', c: '__proto__', p: [] }]) assert.equal(B.take(bad, 0), undefined); assert.equal(B.all.size, 1);

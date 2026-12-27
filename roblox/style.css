@@ -83,6 +83,9 @@ kbd { font: inherit; background: #fff; color: var(--ink); border-radius: 6px; pa
 .opts { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
 .opts button { padding: 0; height: 40px; font-size: 21px; background: #fff; border: 3px solid #dbe6ee; }
 .opts button[aria-pressed=true] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--pink); }
+.opts button[hidden], .opts[hidden], #dress h2[hidden] { display: none; } .opts button[data-price] { position: relative; height: 54px; padding-bottom: 14px; } .opts button[data-price]::after { content: '💎' attr(data-price); position: absolute; left: 50%; bottom: -4px; translate: -50% 0; padding: 0 4px; border-radius: 6px; background: #17324d; color: #fff; font-size: 12px; line-height: 16px; white-space: nowrap; }
+@media (max-width: 480px) { .opts:has([data-price]) { grid-template-columns: repeat(6, 1fr); } }
+#dress .purse { margin: 6px 0 0; } #dress .purse:empty { display: none; } #dress .buy { position: sticky; bottom: 0; z-index: 1; width: 100%; margin-top: 14px; padding: 12px; background: #1f7a50; color: #fff; font-size: 21px; } #dress .buy[hidden] { display: none; }
 #dress .go { margin: 16px 0 0; }
 
 /* 상점 */

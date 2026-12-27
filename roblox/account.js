@@ -48,14 +48,14 @@ const Roblox = (() => {
       console.warn('로블록스 게임 저장 불러오기 실패', e);
       if (!keysOf(box).length) { alert('저장을 불러오지 못했어요. 잠시 뒤에 다시 들어와 주세요.'); location.replace(home); return; }
     }
+    const later = () => push().catch((e) => console.warn('로블록스 게임 저장 올리기 실패', e));
     // 여기부터 게임이 쓰는 칸을 돌린다
     const at = (s, k) => (s === LS && MINE.test(k) ? box + k : k);
     Storage.prototype.getItem = function (k) { return raw.get.call(this, at(this, String(k))); };
     Storage.prototype.setItem = function (k, v) { return raw.set.call(this, at(this, String(k)), v); };
     Storage.prototype.removeItem = function (k) { return raw.del.call(this, at(this, String(k))); };
-    window.HOST = { award };
+    window.HOST = { award, pay, gems: () => prof.points + owed().gems, sync: later };
     bar(); const s = document.createElement('script'); s.type = 'module'; s.src = main; document.body.append(s);
-    const later = () => push().catch((e) => console.warn('로블록스 게임 저장 올리기 실패', e));
     later(); setInterval(later, 20000); addEventListener('pagehide', later); document.addEventListener('visibilitychange', () => { if (document.hidden) later(); });
   }
 
@@ -77,6 +77,15 @@ const Roblox = (() => {
       row = { trophies: got.trophies, level: got.level }; prof = { ...p, points: p.points + o.gems }; set(box + 'sync', JSON.stringify({ rev, last: now })); show();
     })().finally(() => { pushing = null; });
     return pushing;
+  }
+
+  // 마을 가게에서 💎 쓰기. 모자라면 false, 빼면 true (n이 음수면 돌려준다). push와 겹치지 않게 같은 줄에 선다
+  async function pay(n) {
+    await pushing?.catch(() => {}); await push().catch(() => {}); while (pushing) await pushing.catch(() => {}); // 아직 못 올린 💎부터 올린다
+    const run = (async () => {
+      const p = await API.restore(); if (p?.id !== prof.id) throw new Error('다른 아이디로 바뀌었어요'); if (p.points < n) { prof = p; show(); return false; }
+      const next = { ...p, points: p.points - n }; await API.saveProfile(next); prof = next; show(); return true;
+    })(); pushing = run; try { return await run; } finally { pushing = null; }
   }
 
   // 메뉴 맨 위의 '블록 마당' 줄과, 💎를 받을 때 잠깐 뜨는 글자

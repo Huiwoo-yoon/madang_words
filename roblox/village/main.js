@@ -1,23 +1,26 @@
 // 블록 마을: 걸어 다니다가 문 앞에서 들어간다. 놀이를 마치고 첫 화면으로 돌아오면 hub.js가 다시 이리로 보내 준다
-import { joystick } from '../pad.js?v=8ed3c77f';
-import { build, Walker, DT } from './town.js?v=8ed3c77f';
-import { HomeView } from './homeview.js?v=8ed3c77f';
-import { buildHome } from './home.js?v=8ed3c77f';
-import { palPet, myPet } from './pen.js?v=8ed3c77f';
-import { Pals, GREETS, REST, tagOf } from './pals.js?v=8ed3c77f';
-import { openRoom } from '../net.js?v=8ed3c77f';
-import { View } from './view.js?v=8ed3c77f';
-import { CHARS } from '../view.js?v=8ed3c77f';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=8ed3c77f';
-import { savedLook } from '../look.js?v=8ed3c77f';
-import { initDress } from '../dress.js?v=8ed3c77f';
+import { joystick } from '../pad.js?v=0431399d';
+import { build, Walker, DT } from './town.js?v=0431399d';
+import { HomeView } from './homeview.js?v=0431399d';
+import { buildHome } from './home.js?v=0431399d';
+import { initStore } from './store.js?v=0431399d';
+import { houseOf } from './paint.js?v=0431399d';
+import { dayAt, seasonAt, SEASON, DAY } from './sky.js?v=0431399d';
+import { palPet, myPet } from './pen.js?v=0431399d';
+import { Pals, GREETS, REST, tagOf } from './pals.js?v=0431399d';
+import { openRoom } from '../net.js?v=0431399d';
+import { View } from './view.js?v=0431399d';
+import { CHARS } from '../view.js?v=0431399d';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=0431399d';
+import { savedLook } from '../look.js?v=0431399d';
+import { initDress } from '../dress.js?v=0431399d';
 
 const $ = (id) => document.getElementById(id), C = $('c'), IDS = Object.keys(CHARS), AT = 'village.at', from = sessionStorage.getItem(AT) || '', [inside, host] = from.split(':'); // 'inside'는 내 집 안, 'inside:<아이디>'는 친구 집 안
 // 우리 마당 모임: { me, g: 모임 또는 null, members }. 못 읽으면 친구 없이 연다
 async function findClub() { const me = await API.restore(), all = await FAPI.myGroups(), g = all.find((q) => q.id === localStorage.getItem('fr.group')) || all[0] || null; return { me, g, members: g ? await FAPI.members(g.id) : [] }; }
 let club = await Promise.race([findClub().catch((e) => { console.warn('모임을 읽지 못함', e); return null; }), new Promise((ok) => setTimeout(ok, 4000, null))]);
 const others = (club?.members || []).filter((m) => m.user_id !== club.me.id).sort((a, b) => (a.joined_at < b.joined_at ? -1 : 1)), petDesc = (p) => (p ? ['달걀을 품고 있어요', '병아리를 키워요', '중병아리를 키워요', '닭을 키워요'][p.stage] : '');
-const town = build(GAME_ROOMS, others.map((m) => ({ uid: m.user_id, name: m.nickname || '친구', desc: `놀러 가 봐요${palPet(m.room?.pet) ? ` · ${petDesc(m.room.pet)}` : ''}` }))), out = new Walker(town, inside === 'inside' ? (host ? 'pal:' + host : 'home') : from); if (!from) { out.me.x += (Math.random() - 0.5) * 8; out.me.z += (Math.random() - 0.5) * 3; } /* 친구와 같은 자리에서 겹쳐 시작하지 않게 */ let walker = out, me = walker.me, house = null, indoor = null; // house: 들어와 있는 집 (home.js), indoor: 그 화면
+const town = build(GAME_ROOMS, others.map((m) => ({ uid: m.user_id, name: m.nickname || '친구', room: m.room, desc: `놀러 가 봐요${palPet(m.room?.pet) ? ` · ${petDesc(m.room.pet)}` : ''}` }))), out = new Walker(town, inside === 'inside' ? (host ? 'pal:' + host : 'home') : from); if (!from) { out.me.x += (Math.random() - 0.5) * 8; out.me.z += (Math.random() - 0.5) * 3; } /* 친구와 같은 자리에서 겹쳐 시작하지 않게 */ let walker = out, me = walker.me, house = null, indoor = null; // house: 들어와 있는 집 (home.js), indoor: 그 화면
 
 sessionStorage.removeItem(AT); addEventListener('pageshow', () => sessionStorage.removeItem(AT)); // 브라우저의 뒤로 가기로 돌아온 때도 지운다
 let myChar = CHARS[localStorage.getItem('ppung.char')] ? localStorage.getItem('ppung.char') : 'bear', view, near = null, leaving = false;
@@ -30,13 +33,17 @@ $('mute').onclick = () => { setMuted(!muted); picks(); }; $('quit').onclick = ()
 
 // ---------- 문 ----------
 function leave(at, href) { leaving = true; sfx.go(); sessionStorage.setItem(AT, at); location.href = '../../' + href; }
-function enter() { if (!near || leaving || $('hud').hidden) return; if (near.k === 'home') goHome(club?.me.id); else if (near.k === 'pal') goHome(near.uid); else if (near.id === 'out') goOut(); else leave(near.id, near.href); }
+function enter() { if (!near || leaving || $('hud').hidden) return; if (near.k === 'home') goHome(club?.me.id); else if (near.k === 'pal') goHome(near.uid); else if (near.k === 'shop') visit(openStore); else if (near.k === 'wear') visit(openWear); else if (near.id === 'out') goOut(); else leave(near.id, near.href); }
 $('deco').onclick = () => { if (!leaving) house.mine ? leave('inside', 'friends/index.html#room') : leave('inside:' + house.uid, 'friends/index.html#room:' + house.uid); };
 addEventListener('pageshow', () => (leaving = false));
 function sign() {
   const d = walker.near; if (d === near) return; near = d; $('sign').hidden = $('enter').hidden = !d; if (!d) return; sfx.tick();
   $('signName').textContent = `${d.emoji} ${d.name}`; $('signDesc').textContent = (d.k === 'pen' ? view.pen.say : d.desc) + (d.gem ? ` · 💎 ${d.gem}` : ''); $('signGo').textContent = d.id === 'out' ? 'E 나가기' : 'E 들어가기'; $('enter').lastElementChild.textContent = d.id === 'out' ? '나가기' : '들어가기';
 }
+
+// ---------- 가게 ----------
+let openStore, openWear; const visit = (open) => { sfx.go(); $('hud').hidden = true; held.clear(); stick.reset(); drag = -1; if (document.pointerLockElement) document.exitPointerLock(); open(back); }, back = () => { $('hud').hidden = false; };
+const repaint = (room) => { view.paint(houseOf(room)); const m = club?.members.find((q) => q.user_id === club.me.id); if (m) m.room = room; };
 
 // ---------- 집 ----------
 // 우리 마당의 미니룸을 읽어서 보여 준다. 가구를 놓는 것은 우리 마당에서 한다. 들어갈 때마다 새로 읽는다
@@ -103,10 +110,15 @@ C.onpointerup = C.onpointercancel = (e) => { if (e.pointerId === drag) drag = -1
 $('jumpBtn').onpointerdown = (e) => { e.preventDefault(); jump(); }; $('enter').onclick = $('sign').onclick = enter;
 function steer() { const on = (k) => [...held].some((c) => KEYS[c] === k), f = on('f') - on('b') - stick.dy, r = on('r') - on('l') + stick.dx; me.ctl = { x: f * Math.cos(me.a) - r * Math.sin(me.a), z: f * Math.sin(me.a) + r * Math.cos(me.a) }; }
 
+// ---------- 낮밤과 계절 ----------
+const [seasonIs, dayIs] = location.hash.slice(1).split(','), season = SEASON[seasonIs] ? seasonIs : seasonAt(new Date()); // 시험할 때만: index.html#fall,0.8 처럼 계절과 때를 정한다
+const today = () => dayAt(dayIs ? +dayIs * DAY : Date.now());
+function clock(day) { const s = SEASON[season][0] + day.icon; if ($('sky').textContent === s) return; $('sky').textContent = s; $('sky').title = `${SEASON[season][1]} ${day.name}`; $('sky').setAttribute('aria-label', $('sky').title); }
+
 let prev = performance.now(), acc = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (now - prev) / 1000); prev = now; acc += dt; steer();
-  while (acc >= DT) { acc -= DT; walker.step(); } sign(); if (walker.t + out.t > 14) $('keys').style.opacity = 0; (walker === out ? view : indoor).draw(walker, dt, network(now, dt), hi);
+  while (acc >= DT) { acc -= DT; walker.step(); } sign(); if (walker.t + out.t > 14) $('keys').style.opacity = 0; const day = today(); clock(day); (walker === out ? view : indoor).draw(walker, dt, network(now, dt), hi, day);
 }
 await document.fonts.load('56px Jua', '게임방' + [...town.doors, ...town.signs].map((d) => d.name).join('')).catch(() => {});
-view = new View(C, town); initDress(() => myChar, picks); picks(); $('count').textContent = `🎮 놀이 ${town.doors.filter((d) => d.k === 'game').length}개`; menu(false); $('greetBtn').hidden = !others.length; requestAnimationFrame(frame); if (inside === 'inside') goHome(host); refresh(); setInterval(refresh, 60000); sharePet().catch((e) => console.warn('꼬꼬를 적어 두지 못함', e));
+view = new View(C, town, season); if (club?.g) view.paint(houseOf(club.members.find((m) => m.user_id === club.me.id)?.room)); openWear = initDress(() => myChar, picks); openStore = initStore(() => club, repaint, back); picks(); $('count').textContent = `🎮 놀이 ${town.doors.filter((d) => d.k === 'game').length}개`; menu(false); $('greetBtn').hidden = !others.length; requestAnimationFrame(frame); if (inside === 'inside') goHome(host); refresh(); setInterval(refresh, 60000); sharePet().catch((e) => console.warn('꼬꼬를 적어 두지 못함', e));

@@ -9,6 +9,8 @@ const PLACES = [
   { k: 'pen', x: -34, z: 9, turn: 1, w: 10, d: 9, h: 1.6, emoji: '🐥', name: '꼬꼬 우리', desc: '달걀을 품고 꼬꼬를 돌봐요', href: 'roblox/pet/index.html' },
   { k: 'board', x: 34, z: -9, turn: 3, w: 8, d: 1, h: 4.6, emoji: '📌', name: '마을 게시판', desc: '친구들과 글을 나눠요', href: 'friends/index.html#board' },
   { k: 'post', x: 34, z: 9, turn: 3, w: 7, d: 7, h: 6.5, emoji: '📮', name: '우체국', desc: '편지를 보내고 받아요', href: 'friends/index.html#mail' },
+  { k: 'shop', x: 34, z: 23, turn: 3, w: 8, d: 6, h: 5.8, emoji: '🛍️', name: '마을 상점', desc: '집 색과 가구를 사요' },
+  { k: 'wear', x: -34, z: 23, turn: 1, w: 8, d: 6, h: 5.8, emoji: '👗', name: '옷 가게', desc: '입어 보고 살 수 있어요' },
   { k: 'dock', x: -18, z: 31.5, turn: 2, w: 7, d: 0.8, h: 4.6, emoji: '🎣', name: '낚시터 부두', desc: '배를 타고 낚시하러 가요', href: 'roblox/fishing/index.html' },
   { k: 'gate', x: 18, z: 31.5, turn: 2, w: 7, d: 1.2, h: 6, emoji: '🧱', name: '3D 블록 세상', desc: '모은 블록으로 집을 지어요', href: 'kkeutmal/index.html#blocks' },
 ];
@@ -29,8 +31,10 @@ export function build(rooms, pals = []) {
   const walls = [solidOf(-W, (end + FRONT) / 2, 0.8, FRONT - end, 3.2), solidOf(W, (end + FRONT) / 2, 0.8, FRONT - end, 3.2), solidOf(0, end, W * 2, 0.8, 3.2), ...[-1, 1].map((s) => solidOf((s * (W + AISLE)) / 2, FRONT, W - AISLE, 0.8, 3.2))];
   const posts = signs.flatMap((s) => [-1, 1].map((k) => solidOf(k * (AISLE - 0.4), s.z, 0.6, 0.6, 5.4)));
   doors.push(...PLACES.map(door), ...pals.map((p, i) => door({ ...p, id: 'pal:' + p.uid, k: 'pal', i, x: STREET - 11 * Math.floor(i / 2), z: i % 2 ? 10 : -10, turn: i % 2 ? 2 : 0, w: 8.7, d: 8.7, h: 8, emoji: '🏡', name: `${p.name}네 집` })));
-  const paths = [[0, (28 + end + 4) / 2, 7, 28 - end - 4], [0, 0, 54, 5], [-27, 0, 5, 22], [27, 0, 5, 22], [0, 27.5, 42, 5], ...(pals.length ? [[(land.x0 + 5 - 27) / 2, 0, -27 - land.x0 - 5, 6]] : [])].map(([x, z, w, d]) => ({ x, z, w, d }));
-  const solids = [...walls, ...posts, ...doors.map((d) => solidOf(d.x, d.z, d.w, d.d, d.h, d.turn)), solidOf(0, 0, 5, 5, 0.9)];
+  const paths = [[0, (28 + end + 4) / 2, 7, 28 - end - 4], [0, 0, 54, 5], [-27, 9.5, 5, 41], [27, 9.5, 5, 41], [0, 27.5, 54, 5], ...(pals.length ? [[(land.x0 + 5 - 27) / 2, 0, -27 - land.x0 - 5, 6]] : [])].map(([x, z, w, d]) => ({ x, z, w, d }));
+  // 가로등: 광장 둘레, 건물 앞길, 친구 길
+  const lamps = [...[1, 2, 4, 5, 7, 8, 10, 11].map((i) => [Math.cos((i * Math.PI) / 6) * 14.2, Math.sin((i * Math.PI) / 6) * 14.2]), ...[-1, 1].flatMap((s) => [-5, 5, 15, 23.5].map((z) => [s * 23.6, z])), ...pals.filter((_, i) => i % 2 === 0).map((_, i) => [STREET + 5.5 - 11 * i, i % 2 ? 4.2 : -4.2])].map(([x, z]) => ({ x, z }));
+  const solids = [...walls, ...posts, ...doors.map((d) => solidOf(d.x, d.z, d.w, d.d, d.h, d.turn)), solidOf(0, 0, 5, 5, 0.9), ...lamps.map((l) => solidOf(l.x, l.z, 0.5, 0.5, 4))];
   // 나무와 덤불: 길, 건물, 문 앞을 비켜서 심는다. 땅이 넓어지면 저절로 늘어난다
   const trees = []; let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, clear = (s, x, z, m) => Math.abs(x - s.x) > s.hx + m || Math.abs(z - s.z) > s.hz + m;
   for (let x = land.x0 + 5; x < land.x1 - 3; x += 9) for (let z = land.z0 + 5; z < land.z1 - 5; z += 9) {
@@ -39,14 +43,14 @@ export function build(rooms, pals = []) {
     trees.push({ x: tx, z: tz, big, v });
   }
   solids.push(...trees.filter((t) => t.big).map((t) => solidOf(t.x, t.z, 1, 1, 3)));
-  return { doors, signs, hall, land, walls, paths, trees, solids, spawn: { x: 0, z: 11, a: -Math.PI / 2, p: -0.2 } };
+  return { doors, signs, hall, land, walls, paths, lamps, trees, solids, spawn: { x: 0, z: 11, a: -Math.PI / 2, p: -0.2 } };
 }
 
 const over = (s, x, z, r) => Math.abs(x - s.x) < s.hx + r && Math.abs(z - s.z) < s.hz + r;
 export class Walker {
   constructor(town, id) { this.town = town; this.t = 0; this.start(id); }
   start(id) { // id: 놀고 온 문. 있으면 그 문 앞에서, 없으면 시작 자리에서
-    const d = this.town.doors.find((o) => o.id === id), s = this.town.spawn, a = d && (d.k === 'pen' ? Math.PI : 0) + Math.atan2(d.dz * (d.k === 'game' ? 0.5 : 1), d.k === 'game' ? -Math.sign(d.x) : d.dx); // 게임방에서는 가운데 길 쪽을, 우리 앞에서는 꼬꼬를 본다
+    const d = this.town.doors.find((o) => o.id === id), s = this.town.spawn, a = d && (['pen', 'shop', 'wear'].includes(d.k) ? Math.PI : 0) + Math.atan2(d.dz * (d.k === 'game' ? 0.5 : 1), d.k === 'game' ? -Math.sign(d.x) : d.dx); // 게임방에서는 가운데 길 쪽을, 우리와 가게 앞에서는 그쪽을 본다
     this.me = { ...(d ? { x: d.sx + d.dx, z: d.sz + d.dz, a, p: -0.2 } : s), y: 0, vy: 0, v: 0, air: false, ctl: { x: 0, z: 0 } };
   }
   jump() { if (this.me.air) return false; this.me.vy = 8; return (this.me.air = true); }

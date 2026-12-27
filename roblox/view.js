@@ -1,7 +1,7 @@
 // three.js 화면: 강과 눈길, 절벽, 장애물, 펭귄, 튜브, 캐릭터, 방귀 구름
 import * as THREE from 'three';
-import { courses, obstacleAt } from './course.js?v=8ed3c77f';
-import { PARTS, cleanLook } from './look.js?v=8ed3c77f';
+import { courses, obstacleAt } from './course.js?v=0431399d';
+import { PARTS, cleanLook } from './look.js?v=0431399d';
 
 let course = courses[0]; // 지금 그려 둔 맵
 
@@ -114,6 +114,9 @@ function faceTex(id) {
 }
 // 모자와 안경. 머리 가운데가 (0, 0, 0)이고 앞이 +x, 정수리가 y 0.44
 const cylAt = (a, b, h, col, x, y, z) => mesh(new THREE.CylinderGeometry(a, b, h, 24), plastic(col), x, y, z), blob = (r, col, x, y, z) => mesh(new THREE.SphereGeometry(r, 16, 12), plastic(col), x, y, z);
+// 앞(+x)을 보는 도톰한 별과 하트
+const plate = (shape, col, x, y, z, deep = 0.08) => { const m = mesh(new THREE.ExtrudeGeometry(shape, { depth: deep, bevelEnabled: false }), plastic(col), x - deep / 2, y, z); m.rotation.y = Math.PI / 2; return m; };
+const star = (r) => new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.48 : r; return new THREE.Vector2(Math.cos(a) * q, Math.sin(a) * q); })), starAt = (r, col, x, y, z) => plate(star(r), col, x, y, z), heart = (r) => { const s = new THREE.Shape(); s.moveTo(0, -r); s.bezierCurveTo(-r * 1.6, r * 0.1, -r * 0.9, r * 1.2, 0, r * 0.45); s.bezierCurveTo(r * 0.9, r * 1.2, r * 1.6, r * 0.1, 0, -r); return s; };
 const HATS = [
   () => [],
   () => { const dome = mesh(new THREE.SphereGeometry(0.56, 24, 10, 0, 6.2832, 0, Math.PI / 2), plastic(0x2f6fe0, { side: THREE.DoubleSide }), 0, 0.26, 0), brim = cylAt(0.4, 0.4, 0.07, 0x1f4fae, 0.5, 0.29, 0); dome.scale.y = 0.85; return [dome, brim, blob(0.07, 0xffffff, 0, 0.75, 0)]; },
@@ -123,20 +126,41 @@ const HATS = [
   () => [mesh(new THREE.ConeGeometry(0.38, 0.95, 24), plastic(0x3f7bea), 0, 0.88, 0), ...[[0.3, 0.6], [0.2, 0.86], [0.11, 1.1]].flatMap(([r, y], k) => [0, 1, 2, 3, 4].map((i) => blob(0.055, [0xffd84a, 0xffffff, 0xff7fb6][k], Math.cos(i * 1.257 + k) * r, y, Math.sin(i * 1.257 + k) * r))), blob(0.14, 0xffd84a, 0, 1.38, 0)],
   () => [...Array.from({ length: 6 }, (_, i) => { const m = blob(0.13, 0xffffff, 0.3 + 0.04, 0.5 + Math.cos(i * 1.047) * 0.19, 0.3 + Math.sin(i * 1.047) * 0.19); m.scale.x = 0.5; return m; }), blob(0.12, 0xffc21a, 0.39, 0.5, 0.3)],
   () => { const h = mesh(new THREE.TorusGeometry(0.42, 0.06, 10, 32), new THREE.MeshBasicMaterial({ color: 0xffe14d }), 0, 1.4, 0); h.rotation.x = Math.PI / 2; return [h]; },
+  // 여기부터 마을 옷 가게의 모자
+  () => { const c = mesh(new THREE.ConeGeometry(0.5, 0.9, 24), plastic(0xd62f35), -0.08, 0.88, 0); c.rotation.z = 0.22; return [cylAt(0.57, 0.57, 0.2, 0xffffff, 0, 0.46, 0), c, blob(0.16, 0xffffff, -0.2, 1.34, 0)]; },
+  () => [cylAt(0.5, 0.48, 0.42, 0xffffff, 0, 0.6, 0), ...Array.from({ length: 7 }, (_, i) => blob(i ? 0.3 : 0.42, 0xffffff, i && Math.cos(i * 1.047) * 0.34, 0.95, i && Math.sin(i * 1.047) * 0.34))],
+  () => { const c = mesh(new THREE.ConeGeometry(0.46, 1.15, 24), plastic(0x5b3fb0), -0.05, 1.02, 0); c.rotation.z = 0.12; return [cylAt(0.86, 0.86, 0.06, 0x4a3296, 0, 0.44, 0), c, cylAt(0.45, 0.47, 0.13, 0xffc21a, 0, 0.54, 0), starAt(0.15, 0xffe14d, 0.42, 0.82, 0)]; },
+  () => { const b = cylAt(0.82, 0.76, 0.08, 0xa8703c, 0, 0.44, 0); b.scale.z = 0.86; const top = cylAt(0.36, 0.46, 0.44, 0xb97f48, 0, 0.7, 0); return [b, top, cylAt(0.47, 0.47, 0.1, 0x5a3418, 0, 0.54, 0)]; },
+  () => { const hood = mesh(new THREE.SphereGeometry(0.6, 24, 12, 0, 6.2832, 0, Math.PI / 2), plastic(0x4fb04a, { side: THREE.DoubleSide }), -0.04, 0.2, 0); return [hood, ...[[0.2, 0.86], [-0.12, 0.9], [-0.42, 0.72], [-0.6, 0.44]].map(([x, y]) => mesh(new THREE.ConeGeometry(0.13, 0.3, 4), plastic(0xffb21a), x, y, 0)), ...[-0.26, 0.26].flatMap((z) => [blob(0.12, 0xffffff, 0.34, 0.66, z), blob(0.06, 0x222222, 0.43, 0.68, z)])]; },
+  () => { const glass = mesh(new THREE.SphereGeometry(0.78, 28, 20), new THREE.MeshPhongMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.28, shininess: 120, depthWrite: false }), 0, 0.02, 0), ring = mesh(new THREE.TorusGeometry(0.6, 0.09, 10, 30), plastic(0xf2f4f8), 0, -0.5, 0); glass.castShadow = false; ring.rotation.x = Math.PI / 2; return [glass, ring, mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.34, 8), plastic(0x8f98a6), 0, 0.92, 0.2), blob(0.08, 0xe5383b, 0, 1.1, 0.2)]; },
+  () => [mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.4, 8), plastic(0x4fa045), 0, 0.62, 0), ...[-1, 1].map((s) => { const l = blob(0.2, 0x6cc24a, 0, 0.86, s * 0.2); l.scale.set(0.6, 0.35, 1.1); l.rotation.x = -s * 0.45; return l; })],
+  () => { const band = mesh(new THREE.TorusGeometry(0.54, 0.045, 8, 28, Math.PI), plastic(0xd6307f), 0, 0, 0); band.rotation.y = Math.PI / 2; return [band, ...[-1, 1].flatMap((s) => [mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.36, 6), plastic(0xd6307f), 0, 0.66, s * 0.26), starAt(0.19, 0xffd84a, 0, 0.94, s * 0.28)])]; },
 ];
 function glasses(kind) {
   if (!kind) return [];
-  const col = [0, 0x222222, 0x15171c, 0x1f8fe0][kind], out = [], side = new THREE.TorusGeometry(0.56, 0.035, 6, 24, Math.PI);
-  for (const z of [-0.2, 0.2]) {
+  const col = [0, 0x222222, 0x15171c, 0x1f8fe0, 0xe5388b, 0xf2a900][kind], out = [], side = new THREE.TorusGeometry(0.56, 0.035, 6, 24, Math.PI);
+  if (kind > 3) for (const z of [-0.22, 0.22]) out.push(plate(kind === 4 ? heart(0.2) : star(0.25), col, 0.58, 0.11, z, 0.05), plate(kind === 4 ? heart(0.13) : star(0.16), kind === 4 ? 0xffc4de : 0xfff0a0, 0.61, 0.11, z, 0.03));
+  else for (const z of [-0.2, 0.2]) {
     const lens = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 20), kind === 2 ? plastic(0x15171c) : new THREE.MeshPhongMaterial({ color: kind === 3 ? 0x8fe6ff : 0xffffff, transparent: true, opacity: kind === 3 ? 0.5 : 0.2 }), 0.55, 0.11, z), ring = mesh(new THREE.TorusGeometry(0.175, kind === 3 ? 0.06 : 0.035, 8, 24), plastic(col), 0.56, 0.11, z);
     lens.rotation.z = Math.PI / 2; ring.rotation.y = Math.PI / 2; out.push(lens, ring);
   }
   const band = mesh(side, plastic(col), 0, 0.11, 0); band.rotation.set(Math.PI / 2, 0, Math.PI / 2); out.push(band, mesh(new THREE.BoxGeometry(0.05, 0.05, 0.1), plastic(col), 0.57, 0.13, 0));
   return out;
 }
+// 등에 메는 것. 몸의 뒤가 -x (x -0.29), 어깨 높이가 y 1.3
+const slab = (w, h, d, col, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), plastic(col), x, y, z), wing = (col, x, y, z, w, h, tilt) => { const m = blob(1, col, x, y, z); m.scale.set(0.07, h, w); m.rotation.x = tilt; return m; };
+const BACKS = [
+  () => [],
+  () => [slab(0.36, 0.76, 0.74, 0xe5484d, -0.48, 0.92, 0), slab(0.16, 0.34, 0.54, 0xffc21a, -0.72, 0.78, 0), slab(0.62, 0.06, 0.12, 0xb8323a, 0, 1.33, 0.3), slab(0.62, 0.06, 0.12, 0xb8323a, 0, 1.33, -0.3)],
+  () => [-1, 1].flatMap((s) => [wing(0xffffff, -0.42, 1.3, s * 0.72, 0.62, 0.3, -s * 0.5), wing(0xf2f6ff, -0.45, 1.02, s * 0.62, 0.48, 0.22, -s * 0.15), wing(0xffffff, -0.48, 0.8, s * 0.5, 0.34, 0.17, s * 0.2)]),
+  () => [-1, 1].flatMap((s) => [wing(0xff7fb6, -0.42, 1.4, s * 0.68, 0.56, 0.44, -s * 0.5), wing(0xa35be0, -0.42, 0.7, s * 0.55, 0.42, 0.32, s * 0.5), wing(0xffe14d, -0.45, 1.44, s * 0.76, 0.24, 0.2, -s * 0.5)]),
+  () => { const m = slab(0.06, 1.3, 1.12, 0xd62f35, -0.5, 0.72, 0); m.rotation.z = -0.16; return [m, slab(0.66, 0.1, 1.1, 0xffc21a, 0, 1.33, 0)]; },
+  () => { const m = blob(0.62, 0x3f9f55, -0.3, 0.86, 0); m.scale.set(0.62, 0.92, 0.95); const r = blob(0.66, 0xf0e2b0, -0.26, 0.86, 0); r.scale.set(0.3, 0.96, 1); return [r, m, ...[[0, 0], [0.32, 0.22], [0.32, -0.22], [-0.32, 0.22], [-0.32, -0.22]].map(([y, z]) => { const d = blob(0.15, 0x2c7a3e, y ? -0.58 : -0.66, 0.86 + y, z); d.scale.x = 0.35; return d; })]; },
+  () => [-0.24, 0.24].flatMap((z) => [mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.74, 18), plastic(0xdfe5ee), -0.52, 0.94, z), mesh(new THREE.ConeGeometry(0.2, 0.26, 18), plastic(0xe5484d), -0.52, 1.44, z), mesh(new THREE.CylinderGeometry(0.1, 0.17, 0.14, 14), plastic(0x3b4250), -0.52, 0.5, z), blob(0.11, 0xffa31a, -0.52, 0.36, z)]),
+];
 // 로블록스 캐릭터처럼 네모난 몸, 팔, 다리에 둥근 머리. look은 꾸미기에서 고른 차림
 export function character(id, look) {
-  const [hat, eye, top, bottom] = cleanLook(look), shirt = PARTS[2].items[top].color ?? CHARS[id].shirt, pants = PARTS[3].items[bottom].color ?? 0x33507a;
+  const [hat, eye, top, bottom, back] = cleanLook(look), shirt = PARTS[2].items[top].color ?? CHARS[id].shirt, pants = PARTS[3].items[bottom].color ?? 0x33507a;
   const c = CHARS[id], g = new THREE.Group(), skin = c.skin, part = (w, h, d, col, x, y, z) => mesh(new THREE.BoxGeometry(w, h, d), plastic(col), x, y, z);
   // 얼굴이 +x(튜브 안쪽)를 보고, 엉덩이가 -x
   g.add(part(0.58, 1, 1.06, shirt, 0, 0.8, 0));
@@ -150,7 +174,7 @@ export function character(id, look) {
   if (id === 'frog') for (const z of [-0.27, 0.27]) head.add(mesh(new THREE.SphereGeometry(0.22, 14, 10), plastic(0xffffff), 0.1, 0.5, z), mesh(new THREE.SphereGeometry(0.11, 10, 8), plastic(0x222222), 0.27, 0.53, z));
   const arms = [-0.74, 0.74].map((z) => { const a = new THREE.Group(); a.position.set(0, 1.08, z); a.rotation.z = -0.15; a.add(part(0.42, 0.42, 0.4, shirt, 0.02, 0, 0), part(0.66, 0.4, 0.38, skin, 0.55, 0, 0)); g.add(a); return a; });
   const legs = [-0.27, 0.27].map((z) => { const l = new THREE.Group(); l.position.set(-0.15, 0.35, z); l.add(part(0.86, 0.46, 0.5, pants, -0.4, 0, 0), part(0.2, 0.48, 0.52, 0x26282e, -0.9, 0, 0)); g.add(l); return l; });
-  for (const m of [...HATS[hat](), ...glasses(eye)]) head.add(m);
+  for (const m of [...HATS[hat](), ...glasses(eye)]) head.add(m); for (const m of BACKS[back]()) g.add(m);
   const butt = part(0.62, 0.62, 1.02, pants, -0.36, 0.55, 0); g.add(butt);
   g.userData = { legs, butt, head, arms };
   return g;

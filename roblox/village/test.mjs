@@ -2,16 +2,19 @@
 import assert from 'node:assert';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { buildHome, CELL } from './home.js?v=8ed3c77f';
-import { Pals, GREETS, tagOf } from './pals.js?v=8ed3c77f';
-import { build, Walker, DT, REACH } from './town.js?v=8ed3c77f';
+import { buildHome, CELL } from './home.js?v=0431399d';
+import { Pals, GREETS, tagOf } from './pals.js?v=0431399d';
+import { dayAt, seasonAt, DAY } from './sky.js?v=0431399d';
+import { houseOf, ROOFS, OUTS } from './paint.js?v=0431399d';
+import { PARTS, cleanLook, mine, keep, savedLook } from '../look.js?v=0431399d';
+import { build, Walker, DT, REACH } from './town.js?v=0431399d';
 const read = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8'), list = vm.createContext({}); vm.runInContext(read('games.js') + ';globalThis.R = GAME_ROOMS; globalThis.L = [ROBLOX_GAMES, BLOCK_GAMES, MINIGAMES, GAMES.filter((g) => !g.tab)];', list);
 const rooms = list.R, count = (r) => r.reduce((n, q) => n + q.games.length, 0), area = ({ land: l }) => (l.x1 - l.x0) * (l.z1 - l.z0);
 
 // 목록의 놀이는 빠짐없이 문이 되고, 여는 주소가 진짜 있다
 assert.equal(count(rooms), list.L.reduce((n, l) => n + l.length, 0));
-const now = build(rooms); assert.equal(new Set(now.doors.map((d) => d.id)).size, count(rooms) + 6);
-for (const d of now.doors) assert(existsSync(new URL('../../' + d.href.split('#')[0], import.meta.url)), d.href);
+const now = build(rooms); assert.equal(new Set(now.doors.map((d) => d.id)).size, count(rooms) + 8);
+for (const d of now.doors) if (d.href) assert(existsSync(new URL('../../' + d.href.split('#')[0], import.meta.url)), d.href);
 
 // 0.5칸 격자로 번져 나가며 닿는 곳을 센다
 function reach(t) {
@@ -23,7 +26,7 @@ function reach(t) {
 let last = area(now), first = last;
 for (const more of [0, 5, 20, 60]) {
   const t = build(rooms.map((r, i) => (i ? r : { ...r, games: [...r.games, ...Array.from({ length: more }, (_, k) => ({ href: 'new' + k, name: '새 놀이', emoji: '🎲' }))] }))), can = reach(t);
-  assert.equal(t.doors.length, count(rooms) + more + 6); for (const d of t.doors) assert(can(d), `${more}: ${d.name}에 갈 수 없음`);
+  assert.equal(t.doors.length, count(rooms) + more + 8); for (const d of t.doors) assert(can(d), `${more}: ${d.name}에 갈 수 없음`);
   for (const a of t.doors) for (const b of t.doors) assert(a === b || Math.hypot(a.sx - b.sx, a.sz - b.sz) > REACH * 2, `${a.name}/${b.name}`);
   for (const d of t.doors) { const w = new Walker(t, d.id); assert.equal(w.near?.id, d.id); for (const s of t.solids) assert(Math.abs(w.me.x - s.x) > s.hx + 0.4 || Math.abs(w.me.z - s.z) > s.hz + 0.4, d.name); }
   assert(area(t) >= last); last = area(t); console.log(`놀이 ${count(rooms) + more}개 → 땅 ${t.land.x1 - t.land.x0}×${t.land.z1 - t.land.z0}, 나무 ${t.trees.length}`);
@@ -46,6 +49,17 @@ for (const n of [1, 2, 7, 39]) {
   assert.equal(B.take(m, 0), 'new'); assert.equal(B.take(m, 10), undefined); assert.equal(B.at('').length, 1); assert.equal(B.at('')[0].name, '가나'); assert.equal(B.take(B.state(me, 0, 'bear', [], ''), 0), undefined); assert.equal(B.take({ ...m, id: c }, 0), undefined); assert.equal(B.all.size, 1);
   assert.equal(B.take(A.hello(1), 20), 'say'); assert.equal(B.take(A.hello(2), 30), undefined); assert.equal(B.take({ ...A.hello(0), e: '아무 말' }, 5000), undefined); assert.equal(B.take(A.hello(GREETS.length), 5000), undefined); assert.equal(B.all.get(a).say.e, 1);
   B.take(A.state({ ...me, x: 9 }, 1, 'bear', [], b), 40); assert.equal(B.at('').length, 0); assert.equal(B.at(b)[0].x, 9); /* 집에 들어가면 바로 그 자리 */ B.take({ ...m, w: '이상한 집' }, 50); assert.equal(B.at(b).length, 1); B.take({ ...m, p: [NaN, 1e9, 'x'] }, 60); assert(Number.isFinite(B.all.get(a).to.x)); B.step(1 / 60, 1e6); assert.equal(B.all.size, 0); assert.equal(B.take({ k: 'bye', id: a }, 0), undefined);
+}
+// 낮밤: 하루 내내 이어지고 (갑자기 바뀌지 않고) 낮이 밤보다 길다. 계절은 달력대로
+{
+  let dark = 0, before = dayAt(0); for (let i = 1; i <= 2000; i++) { const d = dayAt((i / 2000) * DAY); assert(d.night >= 0 && d.night <= 1 && d.glow >= 0 && d.glow <= 1); assert(Math.abs(d.night - before.night) < 0.03 && Math.abs(d.glow - before.glow) < 0.03, `${i}`); dark += d.night > 0.5; before = d; } assert(dark > 400 && dark < 700); assert.equal(dayAt(0.3 * DAY).name, '낮'); assert.equal(dayAt(5 * DAY + 0.8 * DAY).name, '밤');
+  assert.deepEqual([0, 3, 6, 9, 11].map((m) => seasonAt(new Date(2026, m, 5))), ['winter', 'spring', 'summer', 'fall', 'winter']);
+}
+// 집 색과 옷: 이상한 값은 기본으로. 예전 차림(네 칸)도 그대로 쓴다. 산 옷만 내 것이다
+{
+  assert.deepEqual(houseOf(undefined), { roof: ROOFS.red[1], out: OUTS.cream[1] }); assert.equal(houseOf({ house: { roof: 'blue' } }).roof, ROOFS.blue[1]); assert.equal(houseOf({ house: { roof: 'constructor', out: 7 } }, 5).roof, 5);
+  assert.deepEqual(cleanLook([2, 1, 0, 3]), [2, 1, 0, 3, 0]); assert.deepEqual(PARTS.slice(0, 4).map((p) => p.items.filter((o) => !o.price).length), [8, 4, 8, 8]); /* 전에 공짜였던 것은 계속 공짜 */ for (const p of PARTS) assert(!p.items[0].price && new Set(p.items.map((o) => o.name)).size === p.items.length);
+  const m = {}; globalThis.localStorage = { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }; assert(mine(0, 7) && !mine(0, 8)); keep(['0:8']); keep(['4:2', '0:8']); assert(mine(0, 8) && mine(4, 2) && !mine(4, 1)); assert.deepEqual(JSON.parse(m['ppung.closet']), ['0:8', '4:2']); m['ppung.look'] = '[8,1,0,3,2]'; assert.deepEqual(savedLook(), [8, 1, 0, 3, 2]); delete globalThis.localStorage;
 }
 // 내 집: 물건마다 하나씩 놓아 본다 (돌려서도). 방을 벗어나지 않고, 밖으로 나가는 자리는 늘 비어 있다
 const pen = new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : () => {}), set: () => true }), friends = vm.createContext({ document: { createElement: () => ({ getContext: () => pen, toDataURL: () => '' }) } });
