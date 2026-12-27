@@ -1,7 +1,7 @@
 // 상점 화면: 아이템, 알바
-import { ITEMS, ALBA, levelCost, albaMax, albaRate, won, cut } from './economy.js?v=f726860a';
-import { GUNS } from './rivals/guns.js?v=f726860a';
-import { sfx } from './sound.js?v=f726860a';
+import { ITEMS, ALBA, levelCost, albaMax, albaRate, won, cut } from './economy.js?v=8ed3c77f';
+import { GUNS } from './rivals/guns.js?v=8ed3c77f';
+import { sfx } from './sound.js?v=8ed3c77f';
 
 const $ = (id) => document.getElementById(id);
 

@@ -1,15 +1,15 @@
-import { joystick } from '../pad.js?v=f726860a';
-import { Hide, AI_TOP, aiOf, MAPS, THEMES, DT, COUNT } from './hide.js?v=f726860a';
-import { Sneak, seekerOf, HEAD } from './sneak.js?v=f726860a';
-import { View } from './view.js?v=f726860a';
-import { Farm } from './farm.js?v=f726860a';
-import { Wallet, BAG, about, SNEAK, power, trickOf, won } from './economy.js?v=f726860a';
-import { initShop } from './shop.js?v=f726860a';
-import { CHARS } from '../view.js?v=f726860a';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=f726860a';
-import { savedLook } from '../look.js?v=f726860a';
-import { initDress } from '../dress.js?v=f726860a';
-import { initBank } from '../bank.js?v=f726860a';
+import { joystick } from '../pad.js?v=8ed3c77f';
+import { Hide, AI_TOP, aiOf, MAPS, THEMES, DT, COUNT } from './hide.js?v=8ed3c77f';
+import { Sneak, seekerOf, HEAD } from './sneak.js?v=8ed3c77f';
+import { View } from './view.js?v=8ed3c77f';
+import { Farm } from './farm.js?v=8ed3c77f';
+import { Wallet, BAG, about, SNEAK, power, trickOf, won } from './economy.js?v=8ed3c77f';
+import { initShop } from './shop.js?v=8ed3c77f';
+import { CHARS } from '../view.js?v=8ed3c77f';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=8ed3c77f';
+import { savedLook } from '../look.js?v=8ed3c77f';
+import { initDress } from '../dress.js?v=8ed3c77f';
+import { initBank } from '../bank.js?v=8ed3c77f';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), wallet = new Wallet(localStorage), C = $('c'), ICONS = ['🎠', '🌲', '🚜', '🏖️', '🌵', '⛄', '🍬', '🏰', '👻', '🚀'];
 const clock = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;

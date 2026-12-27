@@ -2,8 +2,9 @@
 import assert from 'node:assert';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { buildHome, CELL } from './home.js?v=f726860a';
-import { build, Walker, DT, REACH } from './town.js?v=f726860a';
+import { buildHome, CELL } from './home.js?v=8ed3c77f';
+import { Pals, GREETS, tagOf } from './pals.js?v=8ed3c77f';
+import { build, Walker, DT, REACH } from './town.js?v=8ed3c77f';
 const read = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8'), list = vm.createContext({}); vm.runInContext(read('games.js') + ';globalThis.R = GAME_ROOMS; globalThis.L = [ROBLOX_GAMES, BLOCK_GAMES, MINIGAMES, GAMES.filter((g) => !g.tab)];', list);
 const rooms = list.R, count = (r) => r.reduce((n, q) => n + q.games.length, 0), area = ({ land: l }) => (l.x1 - l.x0) * (l.z1 - l.z0);
 
@@ -34,6 +35,18 @@ run(0, -1, 3); assert(w.me.z > 2.5 && w.me.z < 3.2); run(1, 0, 0.6); run(0, -1, 
 run(0, 0, 0.1); assert(w.jump()); assert(!w.jump()); run(0, 0, 0.3); assert(w.me.y > 0.5); run(0, 0, 1); assert.equal(w.me.y, 0);
 run(0, 1, 60); assert(w.me.z < now.land.z1); run(-1, 0, 60); assert(w.me.x > now.land.x0);
 
+// 친구 길: 친구 수만큼 집이 생기고 땅이 길어진다. 모든 문에 갈 수 있다
+for (const n of [1, 2, 7, 39]) {
+  const t = build(rooms, Array.from({ length: n }, (_, i) => ({ uid: 'u' + i, name: '친구' + i }))), can = reach(t); assert.equal(t.doors.length, now.doors.length + n); for (const d of t.doors) { assert(can(d), `${n}: ${d.name}`); assert(d.x - d.w / 2 > t.land.x0, d.name); }
+  for (const a of t.doors) for (const b of t.doors) assert(a === b || Math.hypot(a.sx - b.sx, a.sz - b.sz) > REACH * 2, `${a.name}/${b.name}`); for (const d of t.doors) for (const s of t.solids) assert(Math.abs(d.sx - s.x) > s.hx + 0.4 || Math.abs(d.sz - s.z) > s.hz + 0.4, d.name); assert.equal(new Walker(t, 'pal:u0').near.uid, 'u0'); if (n > 2) assert(area(t) > area(now)); console.log(`친구 ${n}명 → 땅 ${t.land.x1 - t.land.x0}×${t.land.z1 - t.land.z0}`);
+}
+// 친구 소식: 명단에 있는 사람만, 정해진 인사만. 이름과 아이디는 보내는 글에 없다
+{
+  const [a, b, c] = await Promise.all(['a', 'b', 'c'].map((u) => tagOf('모임', u))), names = new Map([[a, '가나'], [b, '다라']]), A = new Pals(a, ['bear'], names), B = new Pals(b, ['bear'], names), me = { x: 3, y: 0, z: 4, v: 9, air: false }, m = A.state(me, 1, 'bear', [0, 0, 0, 0], ''); assert.notEqual(a, await tagOf('다른 모임', 'a')); assert(!JSON.stringify(m).includes('가나'));
+  assert.equal(B.take(m, 0), 'new'); assert.equal(B.take(m, 10), undefined); assert.equal(B.at('').length, 1); assert.equal(B.at('')[0].name, '가나'); assert.equal(B.take(B.state(me, 0, 'bear', [], ''), 0), undefined); assert.equal(B.take({ ...m, id: c }, 0), undefined); assert.equal(B.all.size, 1);
+  assert.equal(B.take(A.hello(1), 20), 'say'); assert.equal(B.take(A.hello(2), 30), undefined); assert.equal(B.take({ ...A.hello(0), e: '아무 말' }, 5000), undefined); assert.equal(B.take(A.hello(GREETS.length), 5000), undefined); assert.equal(B.all.get(a).say.e, 1);
+  B.take(A.state({ ...me, x: 9 }, 1, 'bear', [], b), 40); assert.equal(B.at('').length, 0); assert.equal(B.at(b)[0].x, 9); /* 집에 들어가면 바로 그 자리 */ B.take({ ...m, w: '이상한 집' }, 50); assert.equal(B.at(b).length, 1); B.take({ ...m, p: [NaN, 1e9, 'x'] }, 60); assert(Number.isFinite(B.all.get(a).to.x)); B.step(1 / 60, 1e6); assert.equal(B.all.size, 0); assert.equal(B.take({ k: 'bye', id: a }, 0), undefined);
+}
 // 내 집: 물건마다 하나씩 놓아 본다 (돌려서도). 방을 벗어나지 않고, 밖으로 나가는 자리는 늘 비어 있다
 const pen = new Proxy({}, { get: (_, k) => (k === 'then' ? undefined : () => {}), set: () => true }), friends = vm.createContext({ document: { createElement: () => ({ getContext: () => pen, toDataURL: () => '' }) } });
 vm.runInContext(['pixel.js', 'friends/costume.js', 'friends/isoroom.js', 'friends/items.js'].map(read).join('\n') + ';Object.assign(globalThis, { Iso, ITEMS, fixRoom });', friends); const { Iso, ITEMS, fixRoom } = friends;

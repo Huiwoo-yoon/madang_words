@@ -1,5 +1,5 @@
 // 숨바꼭질 상점 화면: 도구, 가방 아이템 20가지, 변장, 알바 5가지, 업그레이드 20가지. 모두 +1과 +100으로 살 수 있다. 아이템은 개수와 레벨을 따로 산다
-import { DISGUISES, cut, TOOLS, ITEMS, BAG, about, UPS, ALBA, albaRate, albaMax, won } from './economy.js?v=f726860a';
+import { DISGUISES, cut, TOOLS, ITEMS, BAG, about, UPS, ALBA, albaRate, albaMax, won } from './economy.js?v=8ed3c77f';
 const $ = (id) => document.getElementById(id), STEPS = [1, 100];
 
 export function initShop(wallet, farm, sfx, onDress) {

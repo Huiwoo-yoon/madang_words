@@ -1,5 +1,6 @@
 // 블록 마을의 땅과 걷기 규칙 (화면 없이 계산만). 북쪽이 -z. 게임방의 문은 ../../games.js의 놀이 수만큼 생기고, 문이 늘면 방과 땅이 같이 커진다.
 export const DT = 1 / 60, WALK = 9, REACH = 2.6, AISLE = 5, PITCH = 7.5, ROW = 12, FRONT = -26; // AISLE: 가운데 길의 반 너비, PITCH: 문 사이, ROW: 줄 사이, FRONT: 게임방 입구
+const STREET = -51; // 친구 길의 첫 집
 const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // turn 0 남, 1 동, 2 북, 3 서를 본다
 
 // 마을 건물. 놀이가 아니라 늘 있는 곳
@@ -15,7 +16,8 @@ const solidOf = (x, z, w, d, h, turn = 0) => ({ x, z, hx: (turn % 2 ? d : w) / 2
 const door = (o) => { const [dx, dz] = DIR[o.turn]; return { ...o, id: o.id || o.k, dx, dz, sx: o.x + dx * (o.d / 2 + 1.5), sz: o.z + dz * (o.d / 2 + 1.5) }; }; // sx, sz: 문 앞에 서는 자리
 
 // rooms: [{ emoji, name, games: [{ href, emoji, name, desc, gem }] }]
-export function build(rooms) {
+// pals: 같은 모임 친구 [{ uid, name, desc }]. 서쪽 친구 길에 한 집씩 생기고, 많아지면 길과 땅이 길어진다
+export function build(rooms, pals = []) {
   const all = rooms.reduce((n, r) => n + r.games.length, 0), side = 3 + Math.floor(Math.max(0, all - 1) / 24), W = AISLE + side * PITCH + 1.5; // 놀이가 24개씩 늘 때마다 방이 옆으로도 넓어진다
   const doors = [], signs = []; let row = 0;
   for (const r of rooms) {
@@ -23,11 +25,11 @@ export function build(rooms) {
     r.games.forEach((g, i) => { const n = i % (side * 2), s = n % 2 ? 1 : -1; doors.push(door({ ...g, id: g.href, k: 'game', room: r.name, x: s * (AISLE + PITCH * (Math.floor(n / 2) + 0.5)), z: FRONT - 9 - (row + Math.floor(i / (side * 2))) * ROW, turn: 0, w: 6, d: 3, h: 5.4 })); });
     row += Math.ceil(r.games.length / (side * 2));
   }
-  const end = FRONT - 3 - row * ROW, hall = { W, z0: end, z1: FRONT }, X = Math.max(48, W + 14), land = { x0: -X, x1: X, z0: end - 14, z1: 33 };
+  const end = FRONT - 3 - row * ROW, hall = { W, z0: end, z1: FRONT }, X = Math.max(48, W + 14), land = { x0: Math.min(-X, pals.length ? STREET - 11 * Math.floor((pals.length - 1) / 2) - 10 : 0), x1: X, z0: end - 14, z1: 33 };
   const walls = [solidOf(-W, (end + FRONT) / 2, 0.8, FRONT - end, 3.2), solidOf(W, (end + FRONT) / 2, 0.8, FRONT - end, 3.2), solidOf(0, end, W * 2, 0.8, 3.2), ...[-1, 1].map((s) => solidOf((s * (W + AISLE)) / 2, FRONT, W - AISLE, 0.8, 3.2))];
   const posts = signs.flatMap((s) => [-1, 1].map((k) => solidOf(k * (AISLE - 0.4), s.z, 0.6, 0.6, 5.4)));
-  doors.push(...PLACES.map(door));
-  const paths = [[0, (28 + end + 4) / 2, 7, 28 - end - 4], [0, 0, 54, 5], [-27, 0, 5, 22], [27, 0, 5, 22], [0, 27.5, 42, 5]].map(([x, z, w, d]) => ({ x, z, w, d }));
+  doors.push(...PLACES.map(door), ...pals.map((p, i) => door({ ...p, id: 'pal:' + p.uid, k: 'pal', i, x: STREET - 11 * Math.floor(i / 2), z: i % 2 ? 10 : -10, turn: i % 2 ? 2 : 0, w: 8.7, d: 8.7, h: 8, emoji: '🏡', name: `${p.name}네 집` })));
+  const paths = [[0, (28 + end + 4) / 2, 7, 28 - end - 4], [0, 0, 54, 5], [-27, 0, 5, 22], [27, 0, 5, 22], [0, 27.5, 42, 5], ...(pals.length ? [[(land.x0 + 5 - 27) / 2, 0, -27 - land.x0 - 5, 6]] : [])].map(([x, z, w, d]) => ({ x, z, w, d }));
   const solids = [...walls, ...posts, ...doors.map((d) => solidOf(d.x, d.z, d.w, d.d, d.h, d.turn)), solidOf(0, 0, 5, 5, 0.9)];
   // 나무와 덤불: 길, 건물, 문 앞을 비켜서 심는다. 땅이 넓어지면 저절로 늘어난다
   const trees = []; let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, clear = (s, x, z, m) => Math.abs(x - s.x) > s.hx + m || Math.abs(z - s.z) > s.hz + m;

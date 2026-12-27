@@ -1,7 +1,7 @@
 // three.js 화면: 강과 눈길, 절벽, 장애물, 펭귄, 튜브, 캐릭터, 방귀 구름
 import * as THREE from 'three';
-import { courses, obstacleAt } from './course.js?v=f726860a';
-import { PARTS, cleanLook } from './look.js?v=f726860a';
+import { courses, obstacleAt } from './course.js?v=8ed3c77f';
+import { PARTS, cleanLook } from './look.js?v=8ed3c77f';
 
 let course = courses[0]; // 지금 그려 둔 맵
 
@@ -148,11 +148,11 @@ export function character(id, look) {
   if (id === 'cat') for (const z of [-0.3, 0.3]) { const e = mesh(new THREE.ConeGeometry(0.24, 0.42, 4), plastic(skin), 0, 0.6, z); e.rotation.y = Math.PI / 4; head.add(e); }
   if (id === 'bunny') for (const z of [-0.22, 0.22]) head.add(part(0.16, 0.85, 0.24, skin, 0, 0.82, z), part(0.05, 0.58, 0.12, 0xff9ab8, 0.08, 0.82, z));
   if (id === 'frog') for (const z of [-0.27, 0.27]) head.add(mesh(new THREE.SphereGeometry(0.22, 14, 10), plastic(0xffffff), 0.1, 0.5, z), mesh(new THREE.SphereGeometry(0.11, 10, 8), plastic(0x222222), 0.27, 0.53, z));
-  for (const z of [-0.74, 0.74]) { const a = new THREE.Group(); a.position.set(0, 1.08, z); a.rotation.z = -0.15; a.add(part(0.42, 0.42, 0.4, shirt, 0.02, 0, 0), part(0.66, 0.4, 0.38, skin, 0.55, 0, 0)); g.add(a); }
+  const arms = [-0.74, 0.74].map((z) => { const a = new THREE.Group(); a.position.set(0, 1.08, z); a.rotation.z = -0.15; a.add(part(0.42, 0.42, 0.4, shirt, 0.02, 0, 0), part(0.66, 0.4, 0.38, skin, 0.55, 0, 0)); g.add(a); return a; });
   const legs = [-0.27, 0.27].map((z) => { const l = new THREE.Group(); l.position.set(-0.15, 0.35, z); l.add(part(0.86, 0.46, 0.5, pants, -0.4, 0, 0), part(0.2, 0.48, 0.52, 0x26282e, -0.9, 0, 0)); g.add(l); return l; });
   for (const m of [...HATS[hat](), ...glasses(eye)]) head.add(m);
   const butt = part(0.62, 0.62, 1.02, pants, -0.36, 0.55, 0); g.add(butt);
-  g.userData = { legs, butt, head };
+  g.userData = { legs, butt, head, arms };
   return g;
 }
 

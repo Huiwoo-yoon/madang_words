@@ -1,8 +1,8 @@
 // 낚시하는 곳마다의 풍경. build[id](g, S)가 g에 물건을 넣고, 매 화면마다 부를 함수(t, dt, lake)를 돌려줄 수 있다
 import * as THREE from 'three';
-import { mesh, box, brick, lam, penguin } from '../view.js?v=f726860a';
-import { label } from '../sea/view.js?v=f726860a';
-import { SHORE, SIDE, PIER, HOLE, FLOE, ISLES, ROCK } from './fishing.js?v=f726860a';
+import { mesh, box, brick, lam, penguin } from '../view.js?v=8ed3c77f';
+import { label } from '../sea/view.js?v=8ed3c77f';
+import { SHORE, SIDE, PIER, HOLE, FLOE, ISLES, ROCK } from './fishing.js?v=8ed3c77f';
 
 export const GROUND = 1; // 땅 높이
 export const cyl = (a, b, h, c, x, y, z, n = 8) => mesh(new THREE.CylinderGeometry(a, b, h, n), lam(c), x, y, z), ball = (r, c, x, y, z) => mesh(new THREE.SphereGeometry(r, 12, 8), lam(c), x, y, z);
