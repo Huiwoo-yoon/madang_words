@@ -6,11 +6,11 @@
 <title>블록 마을 - 블록 마당</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏘️</text></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
-<link rel="stylesheet" href="../style.css?v=2ed70b07">
-<link rel="stylesheet" href="../sea/style.css?v=2ed70b07">
-<link rel="stylesheet" href="../bank.css?v=2ed70b07">
-<link rel="stylesheet" href="style.css?v=2ed70b07">
-<link rel="stylesheet" href="../pad.css?v=2ed70b07">
+<link rel="stylesheet" href="../style.css?v=6e85b92e">
+<link rel="stylesheet" href="../sea/style.css?v=6e85b92e">
+<link rel="stylesheet" href="../bank.css?v=6e85b92e">
+<link rel="stylesheet" href="style.css?v=6e85b92e">
+<link rel="stylesheet" href="../pad.css?v=6e85b92e">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
 </head>
 <body>
@@ -20,11 +20,11 @@
   <div id="info"><span id="where">🏘️ 블록 마을</span><span id="sky" role="img"></span><span id="count"></span><span id="pals" hidden></span></div>
   <button id="quit">메뉴</button>
   <button id="deco" hidden>🎨 꾸미기</button>
-  <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>스페이스</kbd> 점프 · <kbd>E</kbd> 들어가기 · <kbd>H</kbd> 인사 · <kbd>Esc</kbd> 마우스 보이기</div>
+  <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>스페이스</kbd> 점프 · <kbd>E</kbd> 들어가기 · <kbd>H</kbd> 인사 · <kbd>T</kbd> 채팅 · <kbd>Esc</kbd> 마우스 보이기</div>
   <button id="sign" hidden><b id="signName"></b><span id="signDesc"></span><em id="signGo">E 들어가기</em></button>
   <div id="say" role="status" hidden></div>
-  <div id="touch"><button id="enter" data-p="1" hidden>🚪<small>들어가기</small></button><button id="jumpBtn" data-p="2">⬆️<small>점프</small></button><button id="greetBtn" data-p="3" hidden>👋<small>인사</small></button></div>
-  <div id="greets" role="group" aria-label="인사 고르기" hidden></div>
+  <div id="touch"><button id="enter" data-p="1" hidden>🚪<small>들어가기</small></button><button id="jumpBtn" data-p="2">⬆️<small>점프</small></button><button id="greetBtn" data-p="3" hidden>💬<small>말하기</small></button></div>
+  <div id="greets" role="group" aria-label="말하기" hidden><form id="chat"><input id="chatText" maxlength="40" placeholder="하고 싶은 말을 써요" aria-label="채팅" autocomplete="off" enterkeyhint="send"><button>보내기</button></form></div>
 </div>
 
 <main id="menu" hidden>
@@ -38,15 +38,15 @@
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../../config.js?v=2ed70b07"></script>
-<script src="../../api.js?v=2ed70b07"></script>
-<script src="../../pixel.js?v=2ed70b07"></script>
-<script src="../../friends/fapi.js?v=2ed70b07"></script>
-<script src="../../friends/costume.js?v=2ed70b07"></script>
-<script src="../../friends/isoroom.js?v=2ed70b07"></script>
-<script src="../../friends/items.js?v=2ed70b07"></script>
-<script src="../../games.js?v=2ed70b07"></script>
-<script src="../../roblox/account.js?v=2ed70b07"></script>
-<script>Roblox.boot('main.js?v=2ed70b07', '../../');</script>
+<script src="../../config.js?v=6e85b92e"></script>
+<script src="../../api.js?v=6e85b92e"></script>
+<script src="../../pixel.js?v=6e85b92e"></script>
+<script src="../../friends/fapi.js?v=6e85b92e"></script>
+<script src="../../friends/costume.js?v=6e85b92e"></script>
+<script src="../../friends/isoroom.js?v=6e85b92e"></script>
+<script src="../../friends/items.js?v=6e85b92e"></script>
+<script src="../../games.js?v=6e85b92e"></script>
+<script src="../../roblox/account.js?v=6e85b92e"></script>
+<script>Roblox.boot('main.js?v=6e85b92e', '../../');</script>
 </body>
 </html>

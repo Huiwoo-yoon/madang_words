@@ -1,6 +1,6 @@
-import { Wallet as Purse, albaMax, cut, levelCost, num } from '../economy.js?v=2ed70b07';
-import { GUNS } from './rivals/guns.js?v=2ed70b07';
-export { won, cut, albaMax, levelCost } from '../economy.js?v=2ed70b07';
+import { Wallet as Purse, albaMax, cut, levelCost, num } from '../economy.js?v=6e85b92e';
+import { GUNS } from './rivals/guns.js?v=6e85b92e';
+export { won, cut, albaMax, levelCost } from '../economy.js?v=6e85b92e';
 // 돈, 아이템, 알바. 화면과 무관해서 node로도 돌릴 수 있다. 저장은 이 브라우저에만 된다.
 // max = 한 판에 쓸 수 있는 횟수 (망치로 미로를 다 뚫어 버리지 못하게)
 export const ITEMS = [

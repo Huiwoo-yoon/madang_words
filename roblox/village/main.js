@@ -1,19 +1,19 @@
 // 블록 마을: 걸어 다니다가 문 앞에서 들어간다. 놀이를 마치고 첫 화면으로 돌아오면 hub.js가 다시 이리로 보내 준다
-import { joystick } from '../pad.js?v=2ed70b07';
-import { build, Walker, DT } from './town.js?v=2ed70b07';
-import { HomeView } from './homeview.js?v=2ed70b07';
-import { buildHome } from './home.js?v=2ed70b07';
-import { initStore } from './store.js?v=2ed70b07';
-import { houseOf } from './paint.js?v=2ed70b07';
-import { dayAt, seasonAt, SEASON, DAY } from './sky.js?v=2ed70b07';
-import { palPet, myPet } from './pen.js?v=2ed70b07';
-import { Pals, GREETS, REST, tagOf } from './pals.js?v=2ed70b07';
-import { openRoom } from '../net.js?v=2ed70b07';
-import { View } from './view.js?v=2ed70b07';
-import { CHARS } from '../view.js?v=2ed70b07';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=2ed70b07';
-import { savedLook } from '../look.js?v=2ed70b07';
-import { initDress } from '../dress.js?v=2ed70b07';
+import { joystick } from '../pad.js?v=6e85b92e';
+import { build, Walker, DT } from './town.js?v=6e85b92e';
+import { HomeView } from './homeview.js?v=6e85b92e';
+import { buildHome } from './home.js?v=6e85b92e';
+import { initStore } from './store.js?v=6e85b92e';
+import { houseOf } from './paint.js?v=6e85b92e';
+import { dayAt, seasonAt, SEASON, DAY } from './sky.js?v=6e85b92e';
+import { palPet, myPet } from './pen.js?v=6e85b92e';
+import { Pals, GREETS, REST, cleanSay, tagOf } from './pals.js?v=6e85b92e';
+import { openRoom } from '../net.js?v=6e85b92e';
+import { View } from './view.js?v=6e85b92e';
+import { CHARS } from '../view.js?v=6e85b92e';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=6e85b92e';
+import { savedLook } from '../look.js?v=6e85b92e';
+import { initDress } from '../dress.js?v=6e85b92e';
 
 const $ = (id) => document.getElementById(id), C = $('c'), IDS = Object.keys(CHARS), AT = 'village.at', from = sessionStorage.getItem(AT) || '', [inside, host] = from.split(':'); // 'inside'는 내 집 안, 'inside:<아이디>'는 친구 집 안
 // 우리 마당 모임: { me, g: 모임 또는 null, members }. 못 읽으면 친구 없이 연다
@@ -61,24 +61,27 @@ async function goHome(uid) {
 function goOut() { sfx.go(); out.start(house.mine ? 'home' : 'pal:' + house.uid); swap(out); }
 
 // ---------- 친구 ----------
-let pals = null, room = null, tags = new Map(), hi = null, joining = false; // tags: 아이디 → 표, hi: 내가 한 인사
+let pals = null, room = null, tags = new Map(), hi = null, joining = false; // tags: 아이디 → 표, hi: 내가 한 말
 async function join() {
   if (room || joining || !club?.g || !others.length) return; joining = true;
   try {
     for (const m of club.members) tags.set(m.user_id, await tagOf(club.g.id, m.user_id)); pals ||= new Pals(tags.get(club.me.id), IDS, new Map(others.map((m) => [tags.get(m.user_id), m.nickname || '친구'])));
-    room = await openRoom('VILLAGE-' + (await tagOf(club.g.id)), (m) => { const r = pals.take(m, performance.now()); if (r === 'new') { sfx.cp(); say(`👋 ${pals.names.get(m.id)} 친구가 마을에 있어요!`); } else if (r === 'say' && pals.all.get(m.id).where === where()) sfx.tick(); });
+    room = await openRoom('VILLAGE-' + (await tagOf(club.g.id)), (m) => { const r = pals.take(m, performance.now()); if (r === 'new') { sfx.cp(); say(`👋 ${pals.names.get(m.id)} 친구가 마을에 있어요!`); } else if (r === 'say') heard(pals.all.get(m.id)); });
   } catch (e) { console.warn('친구 연결 실패', e); } joining = false;
 }
+// 같은 곳에 있는 친구의 말만 들린다. 멀거나 화면 밖에 있어서 말풍선이 안 보일 때는 위에 글로 보여 준다
+function heard(q) { if (q.where !== where()) return; sfx.tick(); const { cam } = walker === out ? view : indoor, p = cam.position.clone().set(q.x, q.y + 3.4, q.z).project(cam); if (Math.hypot(q.x - me.x, q.z - me.z) > 16 || Math.abs(p.x) > (cam.aspect < 1 ? 0.4 : 0.8) || Math.abs(p.y) > 0.9 || p.z > 1) say(`💬 ${q.name}: ${q.say.s || GREETS[q.say.e]}`); }
 const where = () => (walker === out ? '' : tags.get(house.uid) || '');
 function network(now, dt) {
   if (!pals) return []; pals.step(dt, now); if (room) { const m = pals.state(me, walker === out ? me.a : indoor.face, myChar, savedLook(), where()); if (pals.due(m, now)) room.send(m); }
-  const n = pals.all.size; if ($('pals').dataset.n !== String(n)) { $('pals').dataset.n = n; $('pals').hidden = !n; $('pals').textContent = `👫 친구 ${n}명`; } return pals.at(where());
+  const n = pals.all.size; if ($('pals').dataset.n !== String(n)) { $('pals').dataset.n = n; $('pals').hidden = false; $('pals').textContent = `👫 친구 ${n}명`; } return pals.at(where());
 }
 addEventListener('pagehide', () => room?.send({ k: 'bye', id: pals.id }));
-// 인사: 정해진 말만 할 수 있다. 긴 글은 부모님도 보는 게시판에 쓴다
-GREETS.forEach((s, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd>${s}`; b.onclick = () => greet(i); $('greets').append(b); });
-function greets(open) { $('greets').hidden = !open; if (open) { held.clear(); if (document.pointerLockElement) document.exitPointerLock(); } }
-function greet(e) { greets(false); const now = performance.now(); if (hi && now - hi.at < REST) return; hi = { e, at: now }; sfx.cp(); room?.send(pals.hello(e)); }
+// 말하기: 정해진 인사를 고르거나 직접 써서 채팅한다. 모임 친구에게만 간다
+GREETS.forEach((s, i) => { const b = document.createElement('button'); b.innerHTML = `<kbd>${i + 1}</kbd>${s}`; b.onclick = () => speak({ e: i }); $('greets').append(b); });
+function greets(open, type) { $('greets').hidden = !open; if (!open) $('chatText').blur(); else if (type) $('chatText').focus(); if (open) { held.clear(); if (document.pointerLockElement) document.exitPointerLock(); } }
+function speak(it) { const now = performance.now(); if (hi && now - hi.at < REST) return false; greets(false); hi = { ...it, at: now }; sfx.cp(); room?.send(it.s ? pals.chat(it.s) : pals.hello(it.e)); return true; }
+$('chat').onsubmit = (e) => { e.preventDefault(); const s = cleanSay($('chatText').value); if (!s) return greets(false); if (speak({ s })) $('chatText').value = ''; };
 $('greetBtn').onclick = () => greets($('greets').hidden);
 
 // ---------- 게시판과 우체국 소식 ----------
@@ -101,7 +104,7 @@ async function sharePet() {
 const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, held = new Set(), stick = joystick($('hud')); let drag = -1, x0 = 0, y0 = 0;
 const look = (x, y, k) => { const [a0, a1, p0, p1] = walker.town.look || [-Infinity, Infinity, -1.1, 0.5]; me.a = Math.max(a0, Math.min(a1, me.a + x * k)); me.p = Math.max(p0, Math.min(p1, me.p - y * k)); }, jump = () => { if (walker.jump()) sfx.bounce(); };
 addEventListener('pointerdown', unlock, true); addEventListener('keydown', (e) => {
-  unlock(); if ($('hud').hidden) return; if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jump(); } if (!e.repeat && e.code === 'KeyH') greets($('greets').hidden); if (!$('greets').hidden && /^Digit[1-8]$/.test(e.code)) greet(+e.code[5] - 1); if (!e.repeat && (e.code === 'KeyE' || e.code === 'Enter')) { e.preventDefault(); enter(); }
+  unlock(); if ($('hud').hidden) return; if (e.code === 'Escape') greets(false); if (e.target === $('chatText')) return; if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) jump(); } if (!e.repeat && e.code === 'KeyH') greets($('greets').hidden); if (!e.repeat && e.code === 'KeyT' && others.length) { e.preventDefault(); greets(true, true); } if (!$('greets').hidden && /^Digit[1-8]$/.test(e.code)) speak({ e: +e.code[5] - 1 }); if (!e.repeat && (e.code === 'KeyE' || e.code === 'Enter')) { e.preventDefault(); enter(); }
 });
 addEventListener('keyup', (e) => held.delete(e.code)); addEventListener('blur', () => held.clear());
 C.onpointerdown = (e) => { if ($('hud').hidden) return; greets(false); if (e.pointerType === 'mouse' && document.pointerLockElement !== C) C.requestPointerLock?.()?.catch?.(() => {}); if (drag < 0) { drag = e.pointerId; x0 = e.clientX; y0 = e.clientY; try { C.setPointerCapture(drag); } catch { /* 마우스가 이미 잡힌 때 */ } } };
@@ -121,4 +124,4 @@ function frame(now) {
   while (acc >= DT) { acc -= DT; walker.step(); } sign(); if (walker.t + out.t > 14) $('keys').style.opacity = 0; const day = today(); clock(day); (walker === out ? view : indoor).draw(walker, dt, network(now, dt), hi, day);
 }
 await document.fonts.load('56px Jua', '게임방' + [...town.doors, ...town.signs].map((d) => d.name).join('')).catch(() => {});
-view = new View(C, town, season); if (club?.g) view.paint(houseOf(club.members.find((m) => m.user_id === club.me.id)?.room)); openWear = initDress(() => myChar, picks); openStore = initStore(() => club, repaint, back); picks(); $('count').textContent = `🎮 놀이 ${town.doors.filter((d) => d.k === 'game').length}개`; menu(false); $('greetBtn').hidden = !others.length; requestAnimationFrame(frame); if (inside === 'inside') goHome(host); refresh(); setInterval(refresh, 60000); sharePet().catch((e) => console.warn('꼬꼬를 적어 두지 못함', e));
+view = new View(C, town, season); if (club?.g) view.paint(houseOf(club.members.find((m) => m.user_id === club.me.id)?.room)); openWear = initDress(() => myChar, picks); openStore = initStore(() => club, repaint, back); picks(); $('count').textContent = `🎮 놀이 ${town.doors.filter((d) => d.k === 'game').length}개`; menu(false); $('greetBtn').hidden = !others.length; requestAnimationFrame(frame); if (inside === 'inside') goHome(host); if (club && !others.length && !from) say(club.g ? '우리 마당 초대 코드로 친구를 부르면 마을에서 만날 수 있어요!' : '우리 마당 모임에 들어가면 마을에서 친구를 만날 수 있어요!'); refresh(); setInterval(refresh, 60000); sharePet().catch((e) => console.warn('꼬꼬를 적어 두지 못함', e));

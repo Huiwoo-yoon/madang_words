@@ -1,12 +1,14 @@
 // 마을의 꼬꼬 우리: '꼬꼬 키우기'에서 키우는 아이가 우리 안을 돌아다닌다. 저장은 읽기만 하고 바꾸지 않는다
 import * as THREE from 'three';
-import { bird, egg } from '../pet/bird.js?v=2ed70b07';
-import { KINDS, STAGES, load, catchUp, troubles, stageOf, grown } from '../pet/pet.js?v=2ed70b07';
+import { bird, egg } from '../pet/bird.js?v=6e85b92e';
+import { KINDS, STAGES, load, catchUp, troubles, stageOf, grown } from '../pet/pet.js?v=6e85b92e';
 
 const SCALE = [0.75, 0.75, 0.8, 0.85], FAR = 60; // SCALE: 달걀, 병아리, 중병아리, 닭
-export function bubble(text) { // 말풍선
-  const c = document.createElement('canvas'), g = c.getContext('2d'); c.height = 96; g.font = '44px Jua, sans-serif'; const w = (c.width = Math.ceil(g.measureText(text).width) + 56); g.font = '44px Jua, sans-serif'; g.fillStyle = '#17324d'; g.beginPath(); g.roundRect(0, 0, w, 80, 26); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(5, 5, w - 10, 70, 22); g.fill(); g.beginPath(); g.moveTo(w / 2 - 12, 74); g.lineTo(w / 2 + 12, 74); g.lineTo(w / 2, 94); g.fill();
-  g.fillStyle = '#17324d'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 42); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); s.scale.set((w / 96) * 0.75, 0.75, 1); s.center.set(0.5, 0); return s;
+export function bubble(text) { // 말풍선. 길면 줄을 바꾼다 (띄어쓴 곳에서, 없으면 글자에서)
+  const c = document.createElement('canvas'), g = c.getContext('2d'), MOST = 400, lines = ['']; g.font = '44px Jua, sans-serif'; const wide = (s) => g.measureText(s).width;
+  for (const word of text.split(/(?<= )/)) for (const bit of wide(word) > MOST ? [...word] : [word]) { if (lines.at(-1) && wide(lines.at(-1) + bit.trimEnd()) > MOST) lines.push(''); lines[lines.length - 1] += bit; }
+  const more = (lines.length - 1) * 50, w = (c.width = Math.ceil(Math.max(...lines.map((s) => wide(s.trimEnd())))) + 56); c.height = 96 + more; g.font = '44px Jua, sans-serif'; g.fillStyle = '#17324d'; g.beginPath(); g.roundRect(0, 0, w, 80 + more, 26); g.fill(); g.fillStyle = '#fffaf0'; g.beginPath(); g.roundRect(5, 5, w - 10, 70 + more, 22); g.fill(); g.beginPath(); g.moveTo(w / 2 - 12, 74 + more); g.lineTo(w / 2 + 12, 74 + more); g.lineTo(w / 2, 94 + more); g.fill();
+  g.fillStyle = '#17324d'; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((s, i) => g.fillText(s.trimEnd(), w / 2, 42 + i * 50)); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t })); s.scale.set((w / 96) * 0.75, (c.height / 96) * 0.75, 1); s.center.set(0.5, 0); return s;
 }
 // 내 꼬꼬의 지금 모습. share: 모임 친구에게 보여 줄 것 (단계와 종류만. 지어 준 이름은 넣지 않는다)
 export function myPet() {

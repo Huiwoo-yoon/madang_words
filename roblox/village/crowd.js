@@ -1,10 +1,10 @@
-// 한 화면(마을이나 집 안)에 같이 있는 친구들의 몸, 이름표, 인사 말풍선
+// 한 화면(마을이나 집 안)에 같이 있는 친구들의 몸, 이름표, 말풍선
 import * as THREE from 'three';
-import { character } from '../view.js?v=2ed70b07';
-import { label } from '../sea/view.js?v=2ed70b07';
-import { wash, stride } from '../hide/view.js?v=2ed70b07';
-import { bubble } from './pen.js?v=2ed70b07';
-import { GREETS, SAY } from './pals.js?v=2ed70b07';
+import { character } from '../view.js?v=6e85b92e';
+import { label } from '../sea/view.js?v=6e85b92e';
+import { wash, stride } from '../hide/view.js?v=6e85b92e';
+import { bubble } from './pen.js?v=6e85b92e';
+import { GREETS, saying } from './pals.js?v=6e85b92e';
 
 const SIZE = 0.72, FEET = 0.47, HEAD = 2.55;
 export class Crowd {
@@ -12,10 +12,10 @@ export class Crowd {
   drop(q) { this.scene.remove(q.g); wash(q.g); }
   // 인사: 말풍선을 띄우고, 손 흔들기면 팔을 든다
   talk(q, say, body, t, now) {
-    const on = say && now - say.at < SAY; if (on && q.at !== say.at) { if (q.b) { q.g.remove(q.b); wash(q.b); } q.at = say.at; q.b = bubble(GREETS[say.e]); q.b.renderOrder = 5; q.g.add(q.b); }
+    const on = saying(say, now); if (on && q.at !== say.at) { if (q.b) { q.g.remove(q.b); wash(q.b); } q.at = say.at; q.b = bubble(say.s || GREETS[say.e]); q.b.renderOrder = 5; q.g.add(q.b); }
     if (q.b) { q.b.visible = !!on; q.b.position.y = q.up + (on ? Math.min(1, (now - say.at) / 150) * 0.2 : 0); } body.userData.arms.forEach((a, i) => { a.rotation.z = on && i && (say.e === 0 || say.e === 7) ? 1.75 + Math.sin(t * 14) * 0.45 : -0.15; });
   }
-  // list: pals.js의 친구들, me: 나 { x, y, z }, body: 내 몸, say: 내 인사
+  // list: pals.js의 친구들, me: 나 { x, y, z }, body: 내 몸, say: 내가 한 말
   draw(list, me, body, say, t, now) {
     for (const [id, q] of this.have) if (!list.some((p) => p.id === id)) { this.drop(q); this.have.delete(id); }
     for (const p of list) {

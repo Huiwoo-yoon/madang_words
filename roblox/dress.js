@@ -1,8 +1,8 @@
 // 꾸미기 화면. 첫 화면의 #dressUp 단추로 열고, 빙글 도는 캐릭터를 보며 고른다. 가진 옷만 나온다
 // 돌려주는 shop(닫을 때 할 일)은 블록 마을의 옷 가게: 모든 옷을 입어 보고 💎로 산다
 import * as THREE from 'three';
-import { character } from './view.js?v=2ed70b07';
-import { PARTS, savedLook, mine, keep } from './look.js?v=2ed70b07';
+import { character } from './view.js?v=6e85b92e';
+import { PARTS, savedLook, mine, keep } from './look.js?v=6e85b92e';
 
 export function initDress(getChar, onDone) {
   const $ = (id) => document.getElementById(id), el = document.createElement('div'); el.id = 'dress'; el.hidden = true;
