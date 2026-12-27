@@ -4,7 +4,7 @@ const DIR = [[0, 1], [1, 0], [0, -1], [-1, 0]]; // turn 0 남, 1 동, 2 북, 3 �
 
 // 마을 건물. 놀이가 아니라 늘 있는 곳
 const PLACES = [
-  { k: 'home', x: -34, z: -9, turn: 1, w: 8.7, d: 8.7, h: 8, emoji: '🏠', name: '내 집', desc: '내 미니룸을 꾸미고 방명록을 봐요', href: 'friends/index.html#room' },
+  { k: 'home', x: -34, z: -9, turn: 1, w: 8.7, d: 8.7, h: 8, emoji: '🏠', name: '내 집', desc: '안으로 들어가 봐요', href: 'friends/index.html#room' },
   { k: 'pen', x: -34, z: 9, turn: 1, w: 10, d: 9, h: 1.6, emoji: '🐥', name: '꼬꼬 우리', desc: '달걀을 품고 꼬꼬를 돌봐요', href: 'roblox/pet/index.html' },
   { k: 'board', x: 34, z: -9, turn: 3, w: 8, d: 1, h: 4.6, emoji: '📌', name: '마을 게시판', desc: '친구들과 글을 나눠요', href: 'friends/index.html#board' },
   { k: 'post', x: 34, z: 9, turn: 3, w: 7, d: 7, h: 6.5, emoji: '📮', name: '우체국', desc: '편지를 보내고 받아요', href: 'friends/index.html#mail' },
@@ -37,14 +37,15 @@ export function build(rooms) {
     trees.push({ x: tx, z: tz, big, v });
   }
   solids.push(...trees.filter((t) => t.big).map((t) => solidOf(t.x, t.z, 1, 1, 3)));
-  return { doors, signs, hall, land, walls, paths, trees, solids };
+  return { doors, signs, hall, land, walls, paths, trees, solids, spawn: { x: 0, z: 11, a: -Math.PI / 2, p: -0.2 } };
 }
 
 const over = (s, x, z, r) => Math.abs(x - s.x) < s.hx + r && Math.abs(z - s.z) < s.hz + r;
 export class Walker {
-  constructor(town, id) { // id: 놀고 온 문. 있으면 그 문 앞에서, 없으면 광장에서 시작한다
-    const d = town.doors.find((o) => o.id === id); this.town = town; this.t = 0;
-    this.me = { x: d ? d.sx + d.dx : 0, z: d ? d.sz + d.dz : 11, y: 0, vy: 0, a: d ? Math.atan2(d.dz * (d.k === 'game' ? 0.5 : 1), d.k === 'game' ? -Math.sign(d.x) : d.dx) : -Math.PI / 2 /* 게임방에서는 가운데 길 쪽을 본다 */, p: -0.2, v: 0, air: false, ctl: { x: 0, z: 0 } };
+  constructor(town, id) { this.town = town; this.t = 0; this.start(id); }
+  start(id) { // id: 놀고 온 문. 있으면 그 문 앞에서, 없으면 시작 자리에서
+    const d = this.town.doors.find((o) => o.id === id), s = this.town.spawn, a = d && (d.k === 'pen' ? Math.PI : 0) + Math.atan2(d.dz * (d.k === 'game' ? 0.5 : 1), d.k === 'game' ? -Math.sign(d.x) : d.dx); // 게임방에서는 가운데 길 쪽을, 우리 앞에서는 꼬꼬를 본다
+    this.me = { ...(d ? { x: d.sx + d.dx, z: d.sz + d.dz, a, p: -0.2 } : s), y: 0, vy: 0, v: 0, air: false, ctl: { x: 0, z: 0 } };
   }
   jump() { if (this.me.air) return false; this.me.vy = 8; return (this.me.air = true); }
   get near() { let best = null, min = REACH; for (const d of this.town.doors) { const q = Math.hypot(d.sx - this.me.x, d.sz - this.me.z); if (q < min) { min = q; best = d; } } return best; }

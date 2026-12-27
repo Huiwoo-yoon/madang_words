@@ -323,5 +323,5 @@ const Iso = (() => {
     R.placed.forEach((p) => { if (p.z !== 'floor' || !SEAT[p.i]) return; const [a, b, w, d] = foot(ITEMS, p); if (x >= a && x < a + w && y >= b && y < b + d) h = Math.max(h, SEAT[p.i]); });
     return h;
   }
-  return { N, LV, W, H, P, draw, seatAt, cellAt, toCanvas, fits, autoPlace, foot, thumb, prepare, zoneOf };
+  return { N, LV, W, H, P, draw, seatAt, cellAt, toCanvas, fits, autoPlace, foot, thumb, prepare, zoneOf, MODELS, WH, wsize, tex, wallTex, floorTex, sprite: (ITEMS, i) => spriteOf((ITEMS[i] || ['❓'])[0]) /* 뒤의 것들은 블록 마을의 3D 내 집이 써요 */ };
 })();

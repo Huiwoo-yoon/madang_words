@@ -1,6 +1,6 @@
 // 달걀과 새의 3D 모양 (three.js). 솜털은 얇은 껍질을 여러 겹 겹쳐서 만든다. 그림 파일은 쓰지 않는다
 import * as THREE from 'three';
-import { KINDS } from './pet.js?v=01c45fa2';
+import { KINDS } from './pet.js?v=ffd4df70';
 
 const canvas = (s, draw) => { const c = document.createElement('canvas'); c.width = c.height = s; draw(c.getContext('2d'), s); return c; };
 const hairs = new THREE.CanvasTexture(canvas(128, (g, s) => { for (let x = 0; x < s; x += 2) for (let y = 0; y < s; y += 2) { const v = Math.floor(Math.random() * 256); g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 2, 2); } })); hairs.wrapS = hairs.wrapT = THREE.RepeatWrapping; hairs.generateMipmaps = false; hairs.minFilter = THREE.LinearFilter;

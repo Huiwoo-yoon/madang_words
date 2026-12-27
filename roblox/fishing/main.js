@@ -1,15 +1,15 @@
-import { joystick } from '../pad.js?v=01c45fa2';
-import { Lake, FISH, RODS, PLACES, placeOf, rodLevel, DT } from './fishing.js?v=01c45fa2';
-import { View } from './view.js?v=01c45fa2';
-import { ITEMS, FOOD } from '../sea/sea.js?v=01c45fa2';
-import { CHARS } from '../view.js?v=01c45fa2';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=01c45fa2';
-import { Wallet, won, cut } from '../economy.js?v=01c45fa2';
-import { openRoom } from '../net.js?v=01c45fa2';
-import { Friends, startAt } from './friends.js?v=01c45fa2';
-import { savedLook } from '../look.js?v=01c45fa2';
-import { initDress } from '../dress.js?v=01c45fa2';
-import { initUps } from '../upgrades.js?v=01c45fa2';
+import { joystick } from '../pad.js?v=ffd4df70';
+import { Lake, FISH, RODS, PLACES, placeOf, rodLevel, DT } from './fishing.js?v=ffd4df70';
+import { View } from './view.js?v=ffd4df70';
+import { ITEMS, FOOD } from '../sea/sea.js?v=ffd4df70';
+import { CHARS } from '../view.js?v=ffd4df70';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=ffd4df70';
+import { Wallet, won, cut } from '../economy.js?v=ffd4df70';
+import { openRoom } from '../net.js?v=ffd4df70';
+import { Friends, startAt } from './friends.js?v=ffd4df70';
+import { savedLook } from '../look.js?v=ffd4df70';
+import { initDress } from '../dress.js?v=ffd4df70';
+import { initUps } from '../upgrades.js?v=ffd4df70';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), wallet = new Wallet(localStorage), touch = matchMedia('(pointer: coarse)').matches;
 let myChar = CHARS[localStorage.getItem('ppung.char')] ? localStorage.getItem('ppung.char') : 'bear', place = placeOf(localStorage.getItem('ppung.place')).id, view, lake = new Lake({}, place), playing = false, caught = 0, last = {};

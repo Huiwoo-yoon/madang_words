@@ -6,21 +6,23 @@
 <title>블록 마을 - 블록 마당</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏘️</text></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
-<link rel="stylesheet" href="../style.css?v=01c45fa2">
-<link rel="stylesheet" href="../sea/style.css?v=01c45fa2">
-<link rel="stylesheet" href="../bank.css?v=01c45fa2">
-<link rel="stylesheet" href="style.css?v=01c45fa2">
-<link rel="stylesheet" href="../pad.css?v=01c45fa2">
+<link rel="stylesheet" href="../style.css?v=ffd4df70">
+<link rel="stylesheet" href="../sea/style.css?v=ffd4df70">
+<link rel="stylesheet" href="../bank.css?v=ffd4df70">
+<link rel="stylesheet" href="style.css?v=ffd4df70">
+<link rel="stylesheet" href="../pad.css?v=ffd4df70">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
 </head>
 <body>
 <canvas id="c"></canvas>
 
 <div id="hud" hidden>
-  <div id="info"><span>🏘️ 블록 마을</span><span id="count"></span></div>
+  <div id="info"><span id="where">🏘️ 블록 마을</span><span id="count"></span></div>
   <button id="quit">메뉴</button>
+  <button id="deco" hidden>🎨 꾸미기</button>
   <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>스페이스</kbd> 점프 · <kbd>E</kbd> 들어가기 · <kbd>Esc</kbd> 마우스 보이기</div>
-  <button id="sign" hidden><b id="signName"></b><span id="signDesc"></span><em>E 들어가기</em></button>
+  <button id="sign" hidden><b id="signName"></b><span id="signDesc"></span><em id="signGo">E 들어가기</em></button>
+  <div id="say" role="status" hidden></div>
   <div id="touch"><button id="enter" data-p="1" hidden>🚪<small>들어가기</small></button><button id="jumpBtn" data-p="2">⬆️<small>점프</small></button></div>
 </div>
 
@@ -35,10 +37,15 @@
   </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../../config.js?v=01c45fa2"></script>
-<script src="../../api.js?v=01c45fa2"></script>
-<script src="../../games.js?v=01c45fa2"></script>
-<script src="../../roblox/account.js?v=01c45fa2"></script>
-<script>Roblox.boot('main.js?v=01c45fa2', '../../');</script>
+<script src="../../config.js?v=ffd4df70"></script>
+<script src="../../api.js?v=ffd4df70"></script>
+<script src="../../pixel.js?v=ffd4df70"></script>
+<script src="../../friends/fapi.js?v=ffd4df70"></script>
+<script src="../../friends/costume.js?v=ffd4df70"></script>
+<script src="../../friends/isoroom.js?v=ffd4df70"></script>
+<script src="../../friends/items.js?v=ffd4df70"></script>
+<script src="../../games.js?v=ffd4df70"></script>
+<script src="../../roblox/account.js?v=ffd4df70"></script>
+<script>Roblox.boot('main.js?v=ffd4df70', '../../');</script>
 </body>
 </html>

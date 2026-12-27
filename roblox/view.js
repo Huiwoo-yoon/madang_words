@@ -1,7 +1,7 @@
 // three.js 화면: 강과 눈길, 절벽, 장애물, 펭귄, 튜브, 캐릭터, 방귀 구름
 import * as THREE from 'three';
-import { courses, obstacleAt } from './course.js?v=01c45fa2';
-import { PARTS, cleanLook } from './look.js?v=01c45fa2';
+import { courses, obstacleAt } from './course.js?v=ffd4df70';
+import { PARTS, cleanLook } from './look.js?v=ffd4df70';
 
 let course = courses[0]; // 지금 그려 둔 맵
 

@@ -1,15 +1,15 @@
-import { joystick } from '../../pad.js?v=01c45fa2';
-import { Rivals, DT, N, HP, WIN, LONG, TRAPS, mid } from './rivals.js?v=01c45fa2';
-import { GUNS } from './guns.js?v=01c45fa2';
-import { Bot } from './bot.js?v=01c45fa2';
-import { DX, DZ } from '../maze.js?v=01c45fa2';
-import { CHARS, IDS } from '../chars.js?v=01c45fa2';
-import { View } from '../view.js?v=01c45fa2';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=01c45fa2';
-import { openRoom, newCode } from '../net.js?v=01c45fa2';
-import { Wallet, won } from '../economy.js?v=01c45fa2';
-import { initBank } from '../../bank.js?v=01c45fa2';
-import { initUps } from '../../upgrades.js?v=01c45fa2';
+import { joystick } from '../../pad.js?v=ffd4df70';
+import { Rivals, DT, N, HP, WIN, LONG, TRAPS, mid } from './rivals.js?v=ffd4df70';
+import { GUNS } from './guns.js?v=ffd4df70';
+import { Bot } from './bot.js?v=ffd4df70';
+import { DX, DZ } from '../maze.js?v=ffd4df70';
+import { CHARS, IDS } from '../chars.js?v=ffd4df70';
+import { View } from '../view.js?v=ffd4df70';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=ffd4df70';
+import { openRoom, newCode } from '../net.js?v=ffd4df70';
+import { Wallet, won } from '../economy.js?v=ffd4df70';
+import { initBank } from '../../bank.js?v=ffd4df70';
+import { initUps } from '../../upgrades.js?v=ffd4df70';
 
 const $ = (id) => document.getElementById(id), KO_MONEY = 100, WIN_MONEY = 1000;
 const store = { get: (k) => localStorage.getItem('mirror.' + k), set: (k, v) => localStorage.setItem('mirror.' + k, v) };
