@@ -76,5 +76,6 @@ h2 { margin: 18px 0 10px; }
 .friends-card .fc-icon { font-size: 44px; }
 .friends-card .fc-text { flex: 1; display: flex; flex-direction: column; gap: 3px; }
 .friends-card .fc-text b { font-size: 20px; } .friends-card .fc-text small { color: #7a6a5a; }
+.village-card { background: linear-gradient(120deg, #d3f2c8, #fff); border-color: #4fae45; } .village-card .fc-text small { color: #4d6a48; }
 .fc-badge { background: #e63946; color: #fff; border-radius: 99px; padding: 4px 12px; font-weight: bold; animation: frPulse 1.2s infinite; }
 @keyframes frPulse { 50% { transform: scale(1.08); } }

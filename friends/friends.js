@@ -3,7 +3,7 @@
 // 🏡 미니룸(꾸미기·방명록·발자국·기분·트로피) · 💝 추억(앨범·타임캡슐·생일) · 🧑 부모님(초대 코드·가족·속상해요)
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-let ME = null, G = null, MEM = [], byId = {}, view = 'home', roomOf = null, memTab = 'album', boardFilter = 'all', showAllMail = false;
+let ME = null, G = null, MEM = [], byId = {}, view = ['board', 'mail', 'room'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home' /* 블록 마을의 건물에서 바로 온다 */, roomOf = null, memTab = 'album', boardFilter = 'all', showAllMail = false;
 const isParent = () => G && G.role === 'parent';
 const STICKERS = ['😀', '😂', '🥰', '😮', '😢', '👍', '👏', '🎉', '💖', '🌈', '⭐', '🐶', '🐱', '🦄', '🍰', '⚽'];
 const STAMPS = ['🌸', '🚀', '🐬', '🍓', '🎈', '🌙', '🦖', '🍀'];
@@ -158,6 +158,7 @@ async function boot() {
   await Promise.all([Iso.prepare(ITEMS), Minimi.prepare(ACC)]);
   if (!ME) { location.href = '../index.html'; return; }
   $('meBox').innerHTML = `${Pixel.img(ME.character || 'kid', 2, true)} <b>${esc(ME.nickname)}</b> · 💎 <span id="gems">${ME.points.toLocaleString('ko-KR')}</span>`;
+  if (view === 'room') roomOf = ME.id;
   let groups;
   try { groups = await FAPI.myGroups(); } catch (e) { $('view').innerHTML = `<div class="card"><h2>아직 준비 중이에요</h2><p>${esc(e.message)}</p></div>`; return; }
   if (!groups.length) return onboard();

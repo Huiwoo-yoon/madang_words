@@ -1,0 +1,9 @@
+/* 블록 마을. 기본 모양은 ../style.css와 ../sea/style.css */
+#keys { top: auto; right: auto; left: 50%; translate: -50% 0; bottom: calc(150px + env(safe-area-inset-bottom)); text-align: center; transition: opacity .6s; }
+#sign { position: absolute; left: 50%; translate: -50% 0; bottom: calc(20px + env(safe-area-inset-bottom)); width: min(420px, calc(100% - 32px)); padding: 10px 16px; background: rgba(255, 250, 240, .96); border: 4px solid var(--ink); border-radius: 16px; line-height: 1.3; word-break: keep-all; }
+#sign b { display: block; font-weight: 400; font-size: 25px; color: #a3245f; } #sign span { display: block; font-size: 17px; } #sign em { display: inline-block; margin-top: 6px; padding: 4px 14px; border-radius: 10px; background: #d6307f; color: #fff; font-style: normal; font-size: 18px; }
+#hud:has(#sign:not([hidden])) #keys { display: none; }
+#touch { position: static; }
+/* 패드: 설명은 위로 올리고 들어가기는 엄지 자리의 큰 버튼으로 */
+.pad #sign { bottom: auto; top: calc(66px + env(safe-area-inset-top)); } .pad #sign em { display: none; } .pad #enter { background: #1f7a50 !important; }
+@media (max-height: 480px) { .pad #sign { padding: 5px 12px; } .pad #sign b { font-size: 20px; } .pad #sign span { font-size: 15px; } }

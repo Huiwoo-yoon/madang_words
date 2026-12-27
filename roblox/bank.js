@@ -1,5 +1,5 @@
 // 환전소와 환생 화면. class="bankBtn" 단추로 열고, 게임마다 같은 것을 쓴다
-import { GEMS, REBIRTH, saleOf, won } from './economy.js?v=2bb8e5c0';
+import { GEMS, REBIRTH, saleOf, won } from './economy.js?v=01c45fa2';
 
 export function initBank(wallet, sfx) {
   const $ = (id) => document.getElementById(id), el = document.createElement('div'); el.id = 'bank'; el.hidden = true;

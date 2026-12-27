@@ -1,15 +1,15 @@
-import { joystick } from '../pad.js?v=2bb8e5c0';
-import { Sea, DT, ITEMS, TRAPS, ICE, FOOD, FULL, GOAL, TIME, SEA } from './sea.js?v=2bb8e5c0';
-import { Bot } from './bot.js?v=2bb8e5c0';
-import { View } from './view.js?v=2bb8e5c0';
-import { CHARS } from '../view.js?v=2bb8e5c0';
-import { sfx, fart, unlock, setMuted, muted } from '../sound.js?v=2bb8e5c0';
-import { openRoom, newCode } from '../net.js?v=2bb8e5c0';
-import { Wallet, won, cut } from '../economy.js?v=2bb8e5c0';
-import { cleanLook, savedLook } from '../look.js?v=2bb8e5c0';
-import { initDress } from '../dress.js?v=2bb8e5c0';
-import { initBank } from '../bank.js?v=2bb8e5c0';
-import { initUps } from '../upgrades.js?v=2bb8e5c0';
+import { joystick } from '../pad.js?v=01c45fa2';
+import { Sea, DT, ITEMS, TRAPS, ICE, FOOD, FULL, GOAL, TIME, SEA } from './sea.js?v=01c45fa2';
+import { Bot } from './bot.js?v=01c45fa2';
+import { View } from './view.js?v=01c45fa2';
+import { CHARS } from '../view.js?v=01c45fa2';
+import { sfx, fart, unlock, setMuted, muted } from '../sound.js?v=01c45fa2';
+import { openRoom, newCode } from '../net.js?v=01c45fa2';
+import { Wallet, won, cut } from '../economy.js?v=01c45fa2';
+import { cleanLook, savedLook } from '../look.js?v=01c45fa2';
+import { initDress } from '../dress.js?v=01c45fa2';
+import { initBank } from '../bank.js?v=01c45fa2';
+import { initUps } from '../upgrades.js?v=01c45fa2';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), KO_MONEY = 100, WIN_MONEY = 500;
 const store = { get: (k) => localStorage.getItem('ppung.' + k), set: (k, v) => localStorage.setItem('ppung.' + k, v) };

@@ -1,7 +1,7 @@
 // 내가 숨기: 술래 친구들(AI)이 세는 동안 숨고, 시간이 끝날 때까지 안 잡히면 이긴다. 맵, 걷기, 코인, 아이템은 hide.js를 그대로 쓴다.
 // 술래는 game.hiders에 들어 있다 (그래서 레이더, 나침반, X-ray가 술래를 가리킨다)
-import { Hide, cellAt, cellOf, pathTo, hit, aiOf, AI_TOP, DT } from './hide.js?v=2bb8e5c0';
-import { SNEAK } from './economy.js?v=2bb8e5c0';
+import { Hide, cellAt, cellOf, pathTo, hit, aiOf, AI_TOP, DT } from './hide.js?v=01c45fa2';
+import { SNEAK } from './economy.js?v=01c45fa2';
 
 export const HEAD = 12, STAY = 10; // HEAD: 술래가 세는 시간(초), STAY: 이만큼 버틸 때마다 상금의 절반
 // 술래 AI 1~30단계: 수, 찾을 때와 쫓을 때 빠르기(m/초), 보이는 거리(m), 알아채는 시간, 놓친 뒤에도 쫓는 시간(초), 내 가까이를 뒤질 확률

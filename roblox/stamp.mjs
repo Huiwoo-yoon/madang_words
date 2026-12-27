@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const DIR = dirname(fileURLToPath(import.meta.url)), plain = (f) => readFileSync(join(DIR, f), 'utf8').replace(/\?v=[0-9a-f]{8}/g, '');
 const files = readdirSync(DIR, { recursive: true }).map(String).filter((f) => /\.(js|css|html|mjs)$/.test(f) && f !== 'stamp.mjs').sort();
-const hash = createHash('sha256'); for (const f of [...files.filter((f) => !f.endsWith('.mjs')), '../api.js', '../config.js']) hash.update(plain(f));
+const hash = createHash('sha256'); for (const f of [...files.filter((f) => !f.endsWith('.mjs')), '../api.js', '../config.js', '../games.js']) hash.update(plain(f));
 const v = '?v=' + hash.digest('hex').slice(0, 8);
 for (const f of files) {
   let t = plain(f);

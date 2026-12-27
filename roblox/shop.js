@@ -1,7 +1,7 @@
 // 상점 화면: 튜브, 물약, 무기, 알바
-import { TUBES, ALBA, POTION, levelCost, albaMax, albaRate, won, cut } from './economy.js?v=2bb8e5c0';
-import { ARMS } from './sea/arms.js?v=2bb8e5c0';
-import { sfx } from './sound.js?v=2bb8e5c0';
+import { TUBES, ALBA, POTION, levelCost, albaMax, albaRate, won, cut } from './economy.js?v=01c45fa2';
+import { ARMS } from './sea/arms.js?v=01c45fa2';
+import { sfx } from './sound.js?v=01c45fa2';
 
 const $ = (id) => document.getElementById(id);
 

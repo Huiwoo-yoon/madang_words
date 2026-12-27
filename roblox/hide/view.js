@@ -1,14 +1,14 @@
 // 숨바꼭질 화면 (three.js). 사람, 카메라, X-ray, 힌트 빛기둥. 맵의 모양은 scenes.js
 import * as THREE from 'three';
-import { character, CHARS } from '../view.js?v=2bb8e5c0';
-import { V, tex, label } from '../sea/view.js?v=2bb8e5c0';
-import { LOOK, DRESS, Batch, buildWorld } from './scenes.js?v=2bb8e5c0';
-import { hit } from './hide.js?v=2bb8e5c0';
+import { character, CHARS } from '../view.js?v=01c45fa2';
+import { V, tex, label } from '../sea/view.js?v=01c45fa2';
+import { LOOK, DRESS, Batch, buildWorld } from './scenes.js?v=01c45fa2';
+import { hit } from './hide.js?v=01c45fa2';
 
 const SIZE = 0.72, FEET = 0.47, IDS = Object.keys(CHARS), pick = (n) => Math.floor(Math.random() * n), basic = (color, o) => new THREE.MeshBasicMaterial({ color, transparent: true, fog: false, ...o });
-const studs = tex(128, (g) => { g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 128, 128); for (const x of [32, 96]) for (const y of [32, 96]) { g.fillStyle = '#d2d2d2'; g.beginPath(); g.arc(x + 2, y + 3, 17, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, 16, 0, 7); g.fill(); } }); // 로블록스 바닥
-const wash = (o) => o.traverse((m) => { if (m.isInstancedMesh) m.dispose(); m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); });
-const stride = (body, t, on, air) => body.userData.legs.forEach((l, i) => (l.rotation.z = Math.PI / 2 + (air ? (i ? -0.5 : 0.5) : on ? Math.sin(t * 11 + i * Math.PI) * 0.6 : 0)));
+export const studs = tex(128, (g) => { g.fillStyle = '#f2f2f2'; g.fillRect(0, 0, 128, 128); for (const x of [32, 96]) for (const y of [32, 96]) { g.fillStyle = '#d2d2d2'; g.beginPath(); g.arc(x + 2, y + 3, 17, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, y, 16, 0, 7); g.fill(); } }); // 로블록스 바닥
+export const wash = (o) => o.traverse((m) => { if (m.isInstancedMesh) m.dispose(); m.geometry?.dispose(); m.material?.map?.dispose(); m.material?.dispose(); });
+export const stride = (body, t, on, air) => body.userData.legs.forEach((l, i) => (l.rotation.z = Math.PI / 2 + (air ? (i ? -0.5 : 0.5) : on ? Math.sin(t * 11 + i * Math.PI) * 0.6 : 0)));
 
 export class View {
   constructor(canvas) {
