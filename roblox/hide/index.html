@@ -6,10 +6,10 @@
 <title>숨바꼭질 - 뿡뿡 튜브</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🙈</text></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
-<link rel="stylesheet" href="../style.css?v=e97a4d0e">
-<link rel="stylesheet" href="../sea/style.css?v=e97a4d0e">
-<link rel="stylesheet" href="../bank.css?v=e97a4d0e">
-<link rel="stylesheet" href="style.css?v=e97a4d0e">
+<link rel="stylesheet" href="../style.css?v=9bb88828">
+<link rel="stylesheet" href="../sea/style.css?v=9bb88828">
+<link rel="stylesheet" href="../bank.css?v=9bb88828">
+<link rel="stylesheet" href="style.css?v=9bb88828">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
 </head>
 <body>
@@ -20,13 +20,18 @@
   <div id="info"><span id="found"></span><span id="time"></span></div>
   <button id="quit">나가기</button>
   <div id="aim"></div>
-  <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>스페이스</kbd> 점프 · <kbd>왼쪽 클릭</kbd><kbd>E</kbd> 잡기<br><kbd>1</kbd> X-ray · <kbd>2</kbd> 힌트 · <kbd>Esc</kbd> 마우스 보이기</div>
+  <div id="fx"></div>
+  <div id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 걷기 · <kbd>스페이스</kbd> 점프 · <kbd>왼쪽 클릭</kbd><kbd>E</kbd> 잡기<br><kbd>1</kbd> X-ray · <kbd>2</kbd> 힌트 · <kbd>3</kbd> 가방 · <kbd>Esc</kbd> 마우스 보이기</div>
   <div id="tools">
     <button id="xBtn">🩻 <b id="nx"></b><small>X-ray <kbd>1</kbd></small><em id="xt"></em></button>
     <button id="hBtn">💡 <b id="nh"></b><small>힌트 <kbd>2</kbd></small><em id="ht"></em></button>
+    <button id="bBtn">🎒 <b id="nb"></b><small>가방 <kbd>3</kbd></small></button>
   </div>
   <div id="stick" hidden><i></i></div>
   <div id="touch"><button id="jumpBtn">⬆️ 점프</button><button id="grabBtn">👋 잡기</button></div>
+</div>
+<div id="bag" hidden role="dialog" aria-label="가방">
+  <section class="card"><header><h2>🎒 가방 <small>시간이 멈췄어요</small></h2><button id="closeBag">닫기</button></header><div id="bagList"></div></section>
 </div>
 <div id="toast" role="status"></div>
 
@@ -52,6 +57,7 @@
     <p id="shopMsg" role="status"></p>
     <button class="bankBtn">🌟 환생·환전</button>
     <h2>찾기 도구와 친구</h2><div id="tools5"></div>
+    <h2>가방 아이템 20가지 <small>놀이 중에 🎒를 눌러서 써요</small></h2><div id="bagShop"></div>
     <h2>변장 <small>한 번 사면 계속 내 거예요</small></h2><div id="disguises"></div>
     <h2>술래 알바 <small id="rate"></small></h2><div id="workShop"><canvas id="farm" aria-label="술래 알바생들이 덤불을 뒤지는 모습"></canvas></div><button id="albaMax"></button><div id="alba"></div>
     <h2>업그레이드 20가지 <small>끝없이 올릴 수 있어요</small></h2><div id="more"></div>
@@ -69,9 +75,9 @@
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../../config.js?v=e97a4d0e"></script>
-<script src="../../api.js?v=e97a4d0e"></script>
-<script src="../../roblox/account.js?v=e97a4d0e"></script>
-<script>Roblox.boot('main.js?v=e97a4d0e', '../../');</script>
+<script src="../../config.js?v=9bb88828"></script>
+<script src="../../api.js?v=9bb88828"></script>
+<script src="../../roblox/account.js?v=9bb88828"></script>
+<script>Roblox.boot('main.js?v=9bb88828', '../../');</script>
 </body>
 </html>

@@ -1,13 +1,13 @@
-import { Maze, LEVELS, DX, DZ, COIN, GIFT, newSeed, turnTo, autopilot } from './maze.js?v=e97a4d0e';
-import { CHARS, IDS } from './chars.js?v=e97a4d0e';
-import { View } from './view.js?v=e97a4d0e';
-import { sfx, unlock, setMuted, muted } from './sound.js?v=e97a4d0e';
-import { openRoom, newCode } from './net.js?v=e97a4d0e';
-import { Wallet, ITEMS, COIN_MONEY, WIN_BONUS, won } from './economy.js?v=e97a4d0e';
-import { initShop } from './shop.js?v=e97a4d0e';
-import { Farm } from './farm.js?v=e97a4d0e';
-import { initBank } from '../bank.js?v=e97a4d0e';
-import { initUps } from '../upgrades.js?v=e97a4d0e';
+import { Maze, LEVELS, DX, DZ, COIN, GIFT, newSeed, turnTo, autopilot } from './maze.js?v=9bb88828';
+import { CHARS, IDS } from './chars.js?v=9bb88828';
+import { View } from './view.js?v=9bb88828';
+import { sfx, unlock, setMuted, muted } from './sound.js?v=9bb88828';
+import { openRoom, newCode } from './net.js?v=9bb88828';
+import { Wallet, ITEMS, COIN_MONEY, WIN_BONUS, won } from './economy.js?v=9bb88828';
+import { initShop } from './shop.js?v=9bb88828';
+import { Farm } from './farm.js?v=9bb88828';
+import { initBank } from '../bank.js?v=9bb88828';
+import { initUps } from '../upgrades.js?v=9bb88828';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (s) => `${Math.floor(s / 60)}:${(Math.floor(s * 10) / 10 % 60).toFixed(1).padStart(4, '0')}`;

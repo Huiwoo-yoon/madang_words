@@ -1,5 +1,5 @@
-// 숨바꼭질 상점 화면: 도구, 변장, 알바 5가지, 업그레이드 20가지. 모두 +1과 +100으로 살 수 있다
-import { DISGUISES, cut, TOOLS, ITEMS, UPS, ALBA, albaRate, albaMax, won } from './economy.js?v=e97a4d0e';
+// 숨바꼭질 상점 화면: 도구, 가방 아이템 20가지, 변장, 알바 5가지, 업그레이드 20가지. 모두 +1과 +100으로 살 수 있다
+import { DISGUISES, cut, TOOLS, ITEMS, BAG, UPS, ALBA, albaRate, albaMax, won } from './economy.js?v=9bb88828';
 const $ = (id) => document.getElementById(id), STEPS = [1, 100];
 
 export function initShop(wallet, farm, sfx, onDress) {
@@ -14,7 +14,8 @@ export function initShop(wallet, farm, sfx, onDress) {
       return el;
     };
   };
-  const rows = [[TOOLS[0], 'ups'], ...ITEMS.map((t) => [t, 'items']), [TOOLS[1], 'ups'], [TOOLS[2], 'ups']].map(([t, kind]) => ['tools5', row(kind, t.id, t)]);
+  const rows = [[TOOLS[0], 'ups'], ...ITEMS.slice(0, 2).map((t) => [t, 'items']), [TOOLS[1], 'ups'], [TOOLS[2], 'ups']].map(([t, kind]) => ['tools5', row(kind, t.id, t)]);
+  rows.push(...BAG.map((t) => ['bagShop', row('items', t.id, t)]));
   rows.push(...ALBA.map((t, i) => ['alba', row('alba', i, t)]), ...UPS.map((t) => ['more', row('ups', t.id, t)]));
   rows.push(...DISGUISES.map((t) => {
     const el = document.createElement('div'); el.className = 'item'; el.innerHTML = `<span class="ic">${t.icon}</span><div><b>${t.name}</b><small>${t.trick}m 안의 숨은 사람이 속아서 3배 자주 웃어요</small></div><button></button>`; const b = el.querySelector('button'); b.onclick = () => { say(wallet.dress(t.id)); onDress(); };

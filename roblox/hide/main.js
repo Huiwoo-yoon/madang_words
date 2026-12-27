@@ -1,13 +1,13 @@
-import { Hide, MAPS, THEMES, DT, COUNT } from './hide.js?v=e97a4d0e';
-import { View } from './view.js?v=e97a4d0e';
-import { Farm } from './farm.js?v=e97a4d0e';
-import { Wallet, power, trickOf, won } from './economy.js?v=e97a4d0e';
-import { initShop } from './shop.js?v=e97a4d0e';
-import { CHARS } from '../view.js?v=e97a4d0e';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=e97a4d0e';
-import { savedLook } from '../look.js?v=e97a4d0e';
-import { initDress } from '../dress.js?v=e97a4d0e';
-import { initBank } from '../bank.js?v=e97a4d0e';
+import { Hide, MAPS, THEMES, DT, COUNT } from './hide.js?v=9bb88828';
+import { View } from './view.js?v=9bb88828';
+import { Farm } from './farm.js?v=9bb88828';
+import { Wallet, BAG, power, trickOf, won } from './economy.js?v=9bb88828';
+import { initShop } from './shop.js?v=9bb88828';
+import { CHARS } from '../view.js?v=9bb88828';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=9bb88828';
+import { savedLook } from '../look.js?v=9bb88828';
+import { initDress } from '../dress.js?v=9bb88828';
+import { initBank } from '../bank.js?v=9bb88828';
 
 const $ = (id) => document.getElementById(id), IDS = Object.keys(CHARS), wallet = new Wallet(localStorage), C = $('c'), ICONS = ['🎠', '🌲', '🚜', '🏖️', '🌵', '⛄', '🍬', '🏰', '👻', '🚀'];
 const clock = (s) => `${Math.floor(Math.ceil(s) / 60)}:${String(Math.ceil(s) % 60).padStart(2, '0')}`;
@@ -28,7 +28,7 @@ function start() {
   for (const [id, v] of [['xray', P.xfree], ['hint', P.hfree]]) wallet.give(id, Math.floor(v) + (Math.random() < v % 1)); // 공짜 X-ray와 힌트
   held.clear(); last = {}; playing = true; $('menu').hidden = $('end').hidden = true; $('hud').hidden = false; $('veil50').hidden = false; $('keys').style.opacity = 1; items();
 }
-function stop() { playing = false; held.clear(); game.me.ctl = { x: 0, z: 0 }; stick.id = drag = -1; stick.dx = stick.dy = 0; $('stick').hidden = $('hud').hidden = $('veil50').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); }
+function stop() { playing = false; held.clear(); game.me.ctl = { x: 0, z: 0 }; stick.id = drag = -1; stick.dx = stick.dy = 0; $('stick').hidden = $('bag').hidden = $('hud').hidden = $('veil50').hidden = true; if (document.pointerLockElement) document.exitPointerLock(); }
 function menu() { stop(); $('end').hidden = true; $('menu').hidden = false; setMap(mapNo); }
 $('start').onclick = $('again').onclick = start; $('next').onclick = () => { mapNo = (mapNo + 1) % 50; localStorage.setItem('ppung.hidemap', mapNo); start(); }; $('quit').onclick = $('toMenu').onclick = menu;
 $('dice').onclick = () => setMap((mapNo + 1 + Math.floor(Math.random() * 49)) % 50);
@@ -36,12 +36,23 @@ $('dice').onclick = () => setMap((mapNo + 1 + Math.floor(Math.random() * 49)) % 
 // ---------- 조작 ----------
 const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' }, held = new Set(), stick = { id: -1, dx: 0, dy: 0 }; let drag = -1, dx0 = 0, dy0 = 0;
 const look = (x, y, k) => { game.me.a += x * k; game.me.p = Math.max(-1.1, Math.min(0.5, game.me.p - y * k)); };
-const items = () => { const n = wallet.read().items; $('nx').textContent = won(n.xray); $('nh').textContent = won(n.hint); $('xBtn').classList.toggle('none', !n.xray); $('hBtn').classList.toggle('none', !n.hint); };
+const items = () => { const n = wallet.read().items; $('nx').textContent = won(n.xray); $('nh').textContent = won(n.hint); $('xBtn').classList.toggle('none', !n.xray); $('hBtn').classList.toggle('none', !n.hint);
+  const all = BAG.reduce((s, t) => s + n[t.id], 0); $('nb').textContent = won(all); $('bBtn').classList.toggle('none', !all); [...$('bagList').children].forEach((b, i) => { const k = n[BAG[i].id]; b.classList.toggle('none', !k); b.querySelector('em').textContent = `${won(k)}개`; });
+};
+// 가방: 열려 있는 동안 놀이가 멈춘다
+for (const t of BAG) { const b = document.createElement('button'); b.innerHTML = `<i>${t.icon}</i><b>${t.name} <em></em></b><small>${t.desc}</small>`; b.onclick = () => unpack(t); $('bagList').append(b); }
+function bag(open) { if (open && (!playing || !game.on())) return; $('bag').hidden = !open; held.clear(); stick.id = drag = -1; stick.dx = stick.dy = 0; $('stick').hidden = true; if (open) { items(); if (document.pointerLockElement) document.exitPointerLock(); } }
+function unpack(t) {
+  if (!wallet.read().items[t.id]) { sfx.no(); toast('없어요! 상점에서 살 수 있어요'); return; }
+  const ok = game.useItem(t.id); if (ok !== true) { sfx.no(); toast(ok); return; }
+  wallet.use(t.id); view.sync(game); sfx.zap(); toast(`${t.icon} ${t.name}!`, 1400); items(); bag(false);
+}
+$('closeBag').onclick = () => bag(false);
 function tool(id) { // 가진 것이 있고 지금 쓸 수 있을 때만 하나 줄어든다
   if (!playing || !game.on()) return; if (!wallet.read().items[id]) { sfx.no(); toast('다 썼어요! 상점에서 살 수 있어요'); return; }
   if (id === 'xray' ? game.useXray() : game.useHint()) { wallet.use(id); sfx.zap(); toast(id === 'xray' ? '🩻 초록색으로 보여요!' : '💡 빛기둥 안에 있어요!', 1400); } items();
 }
-addEventListener('keydown', (e) => { if (!playing) return; if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) game.jump(); } if (e.repeat) return; if (e.code === 'KeyE') game.grab(); if (e.code === 'Digit1') tool('xray'); if (e.code === 'Digit2') tool('hint'); });
+addEventListener('keydown', (e) => { if (!playing) return; if (!$('bag').hidden) { if (!e.repeat && (e.code === 'Digit3' || e.code === 'Escape')) bag(false); return; } if (KEYS[e.code]) { e.preventDefault(); held.add(e.code); } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) game.jump(); } if (e.repeat) return; if (e.code === 'KeyE') game.grab(); if (e.code === 'Digit1') tool('xray'); if (e.code === 'Digit2') tool('hint'); if (e.code === 'Digit3') bag(true); });
 addEventListener('keyup', (e) => held.delete(e.code)); addEventListener('blur', () => held.clear()); addEventListener('contextmenu', (e) => { if (playing) e.preventDefault(); });
 C.onpointerdown = (e) => {
   if (!playing) return;
@@ -55,6 +66,7 @@ C.onpointermove = (e) => {
 };
 C.onpointerup = C.onpointercancel = (e) => { if (e.pointerId === stick.id) { stick.id = -1; stick.dx = stick.dy = 0; $('stick').hidden = true; } if (e.pointerId === drag) drag = -1; };
 for (const [id, fn] of [['grabBtn', () => game.grab()], ['jumpBtn', () => game.jump()], ['xBtn', () => tool('xray')], ['hBtn', () => tool('hint')]]) $(id).onpointerdown = (e) => { e.preventDefault(); fn(); };
+$('bBtn').onclick = () => bag(true); // 누를 때 열면 손을 떼는 자리의 아이템이 눌린다
 function steer() { const me = game.me, on = (k) => [...held].some((c) => KEYS[c] === k), f = on('f') - on('b') - stick.dy, r = on('r') - on('l') + stick.dx; me.ctl = { x: f * Math.cos(me.a) - r * Math.sin(me.a), z: f * Math.sin(me.a) + r * Math.cos(me.a) }; }
 
 // ---------- 화면 표시 ----------
@@ -68,7 +80,7 @@ function onEvent(e) {
     case 'giggle': if (e.d < game.P.ear) sfx.giggle(); break;
     case 'coin': wallet.earn(e.pay); sfx.coin(); view.burst(e.x, 1, e.z, 6, 0xffc21a); break;
     case 'found': wallet.earn(e.pay + e.extra); view.burst(e.x, 1.4, e.z); (e.by === 'me' ? sfx.cp : sfx.coin)(); toast(e.by === 'me' ? `찾았다! +💰${won(e.pay)}${e.extra ? ` · ${e.combo}연속 +💰${won(e.extra)}` : ''}` : `친구가 찾았어요! +💰${won(e.pay)}`); break;
-    case 'clear': wallet.earn(e.pay); wallet.record(mapNo, Math.ceil(game.full - game.left)); if (game.sum.mine) globalThis.HOST?.award('hide', game.sum.mine); sfx.done(); finish(); break;
+    case 'clear': wallet.earn(e.pay); wallet.record(mapNo, Math.max(1, Math.ceil(game.play))); if (game.sum.mine) globalThis.HOST?.award('hide', game.sum.mine); sfx.done(); finish(); break;
     case 'late': sfx.over(); finish(); break;
   }
 }
@@ -82,12 +94,15 @@ function hud() {
   const n = Math.ceil(game.count); put('count', n, () => { $('veil50').hidden = !n; $('num').textContent = n; if (n && n < COUNT) sfx.tick(); });
   put('found', game.hiders.length - game.hidden.length, (v) => ($('found').textContent = `🙈 ${v}/${game.hiders.length}`)); put('time', clock(game.left), (v) => { $('time').textContent = `⏱ ${v}`; $('time').classList.toggle('low', game.left < 15); });
   put('x', game.xray > 0 ? Math.ceil(game.xray) : 0, (v) => { $('xt').textContent = v ? `${v}초` : ''; $('xBtn').classList.toggle('on', !!v); }); put('h', game.hint ? Math.ceil(game.hint.t) : 0, (v) => { $('ht').textContent = v ? `${v}초` : ''; $('hBtn').classList.toggle('on', !!v); });
+  // 쓰고 있는 아이템과 남은 시간. 나침반은 화살표, 레이더는 거리도 보여 준다
+  const h = game.nearest, me = game.me, turn = h && Math.round(((Math.atan2(h.z - me.z, h.x - me.x) - me.a) * 180) / Math.PI);
+  put('fx', BAG.filter((t) => game.fx[t.id] && !game.over).map((t) => `<span>${t.icon} ${t.id === 'compass' ? `<i style="rotate:${turn}deg">⬆</i> ` : t.id === 'radar' ? `<b>${Math.round(game.away(h))}m</b> ` : ''}${Math.ceil(game.fx[t.id])}초</span>`).join(''), (v) => ($('fx').innerHTML = v));
   if (game.t > 18) $('keys').style.opacity = 0;
 }
 let prev = performance.now(), acc = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(0.1, (now - prev) / 1000); prev = now; acc += dt;
-  while (acc >= DT) { acc -= DT; if (playing) { steer(); game.step(); const ev = game.events; game.events = []; ev.forEach(onEvent); } else game.t += DT; }
+  while (acc >= DT) { acc -= DT; if (!$('bag').hidden) continue; if (playing) { steer(); game.step(); const ev = game.events; game.events = []; ev.forEach(onEvent); } else game.t += DT; }
   view.draw(game, dt, !playing && $('end').hidden); if (playing) hud(); if (!$('shop').hidden) farm.draw(dt);
 }
 await document.fonts.load('56px Jua', '숨바꼭질').catch(() => {});

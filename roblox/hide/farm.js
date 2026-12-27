@@ -1,7 +1,7 @@
 // 술래 알바생들이 돋보기를 들고 덤불을 뒤지는 작은 장면. 게임 화면과 따로 그린다.
 import * as THREE from 'three';
-import { character, box, lam, CHARS } from '../view.js?v=e97a4d0e';
-import { Batch, LOOK } from './scenes.js?v=e97a4d0e';
+import { character, box, lam, CHARS } from '../view.js?v=9bb88828';
+import { Batch, LOOK } from './scenes.js?v=9bb88828';
 
 const SHOWN = 6, GAP = 4.2; // 화면에 보이는 알바생 수 한계 (버는 돈은 전부 계산된다)
 export class Farm {

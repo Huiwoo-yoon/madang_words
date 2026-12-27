@@ -1,7 +1,7 @@
 // 숨바꼭질 상점: 도구, 알바 5가지, 업그레이드 20가지. 화면과 무관해서 node로도 돌릴 수 있다.
 // 돈과 환생은 뿡뿡 튜브와 한 지갑(purse)을 쓰고, 나머지는 'ppung.hide'에 저장한다.
-import { Wallet as Purse, albaMax, cut, levelsCost, num } from '../economy.js?v=e97a4d0e';
-export { won, albaMax, cut } from '../economy.js?v=e97a4d0e';
+import { Wallet as Purse, albaMax, cut, levelsCost, num } from '../economy.js?v=9bb88828';
+export { won, albaMax, cut } from '../economy.js?v=9bb88828';
 const soft = (L, max) => (max * L) / (L + 10); // 끝없이 오르지만 max는 넘지 않는다 (너무 세지면 놀이가 망가지는 것)
 const more = (step, base = 1) => (L) => base * (1 + step * L), plus = (step, base = 0) => (L) => base + step * L, upTo = (max, base = 1) => (L) => base * (1 + soft(L, max));
 const x = (v) => `${+v.toFixed(2)}배`, sec = (v) => `${+v.toFixed(1)}초`, m = (v) => `${+v.toFixed(1)}m`, pc = (v) => `${+(v * 100).toFixed(1)}%`, n1 = (v) => `${+v.toFixed(1)}개`, cash = (v) => `💰${Math.round(v).toLocaleString('ko-KR')}`;
@@ -15,7 +15,31 @@ export const TOOLS = [
 export const ITEMS = [
   { id: 'xray', icon: '🩻', name: 'X-ray', desc: '벽 뒤에 숨은 사람이 보여요', price: 200, rate: 1, free: 3 },
   { id: 'hint', icon: '💡', name: '힌트', desc: '한 명이 숨은 곳에 빛기둥이 서요', price: 150, rate: 1, free: 3 },
+  // 가방에 넣고 쓰는 아이템 20가지: 이름, 설명, 값, 가는 시간(초, 0이면 쓰는 즉시). 처음에 하나씩 준다. 하는 일은 hide.js useItem
+  ...[
+    ['sand', '⏳', '모래시계', '찾는 시간이 20초 늘어요', 200, 0],
+    ['ice', '🧊', '시간 얼음', '시계가 10초 동안 멈춰요', 250, 10],
+    ['boots', '🚀', '로켓 신발', '8초 동안 2배 빨리 달려요', 200, 8],
+    ['spring', '🐸', '개구리 신발', '10초 동안 훨씬 높이 뛰어요', 150, 10],
+    ['glove', '🧤', '왕손 장갑', '10초 동안 2배 멀리서 잡아요', 200, 10],
+    ['ghost', '👻', '유령 망토', '6초 동안 벽을 뚫고 다녀요', 400, 6],
+    ['warp', '🌀', '순간 이동 문', '숨은 사람 가까이로 뿅! 옮겨 가요', 400, 0],
+    ['net', '🕸️', '큰 그물', '앞쪽 9m 안에 보이는 사람을 모두 잡아요', 400, 0],
+    ['boomerang', '🪃', '부메랑', '14m 안의 한 명을 잡아요. 벽도 넘어가요', 500, 0],
+    ['feather', '🪶', '간지럼 깃털', '숨은 사람이 모두 한꺼번에 킥킥 웃어요', 150, 0],
+    ['music', '🎵', '춤추는 음악', '8초 동안 모두 폴짝폴짝 춤춰서 머리가 보여요', 300, 8],
+    ['megax', '🛰️', '왕 X-ray', '5초 동안 맵 끝까지 모두 보여요', 500, 5],
+    ['radar', '📡', '레이더', '20초 동안 가장 가까운 사람까지 몇 m인지 알려 줘요', 250, 20],
+    ['compass', '🧭', '나침반', '12초 동안 화살표가 가장 가까운 사람을 가리켜요', 300, 12],
+    ['steps', '👣', '발자국', '12초 동안 숨은 사람에게 가는 길이 보여요', 450, 12],
+    ['double', '✌️', '두 배 딱지', '20초 동안 내가 잡으면 상금이 2배', 300, 20],
+    ['magnet', '🧲', '코인 자석', '10초 동안 가까운 코인이 날아와요', 150, 10],
+    ['rain', '🌧️', '코인 비', '둘레에 코인 12개가 떨어져요', 300, 0],
+    ['pizza', '🍕', '친구 피자', '15초 동안 친구들이 3배 빨라져요', 250, 15],
+    ['robot', '🤖', '찾기 로봇', '이번 판에 같이 찾아 줘요 (한 판에 4대까지)', 600, 0],
+  ].map(([id, icon, name, desc, price, time]) => ({ id, icon, name, desc, price, time, rate: 1, free: 1 })),
 ];
+export const BAG = ITEMS.slice(2);
 export const UPS = [
   { id: 'xlong', icon: '⏱️', name: '오래가는 X-ray', desc: 'X-ray가 더 오래가요', price: 300, rate: 1.4, at: plus(0.5, 5), show: sec },
   { id: 'xfar', icon: '🔭', name: '멀리 보는 X-ray', desc: '더 먼 곳까지 보여요', price: 300, rate: 1.4, at: plus(1, 18), show: m },
@@ -63,7 +87,7 @@ export class Wallet {
   read() {
     let d = {}; const { coins, rebirth } = this.purse.read(); try { d = JSON.parse(this.storage.getItem(KEY)) || {}; } catch { /* 깨진 저장은 새로 시작 */ }
     const owned = DISGUISES.map((t) => t.id).filter((id) => Array.isArray(d.owned) && d.owned.includes(id));
-    return { coins, rebirth, owned, wear: owned.includes(d.wear) ? d.wear : '', last: num(d.last) || this.now(), alba: ALBA.map((_, i) => whole(d.alba?.[i])), ups: Object.fromEntries(LEVELS.map((u) => [u.id, Math.min(u.top || Infinity, whole(d.ups?.[u.id]))])), items: Object.fromEntries(ITEMS.map((t) => [t.id, d.items ? whole(d.items[t.id]) : t.free])), won: Object.fromEntries(Object.entries(d.won || {}).filter(([, t]) => num(t))) }; // won: { 맵 번호: 모두 찾은 가장 빠른 시간(초) }
+    return { coins, rebirth, owned, wear: owned.includes(d.wear) ? d.wear : '', last: num(d.last) || this.now(), alba: ALBA.map((_, i) => whole(d.alba?.[i])), ups: Object.fromEntries(LEVELS.map((u) => [u.id, Math.min(u.top || Infinity, whole(d.ups?.[u.id]))])), items: Object.fromEntries(ITEMS.map((t) => [t.id, d.items && t.id in d.items ? whole(d.items[t.id]) : t.free])), won: Object.fromEntries(Object.entries(d.won || {}).filter(([, t]) => num(t))) }; // won: { 맵 번호: 모두 찾은 가장 빠른 시간(초) }
   }
   // 알바가 번 돈을 먼저 더하고 나서 바꾼다. fn이 false를 돌려주면 산 것이 없다는 뜻
   change(fn) {
