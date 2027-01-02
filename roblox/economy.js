@@ -1,5 +1,5 @@
 // 돈, 상점 물건, 알바. 화면과 무관해서 node로도 돌릴 수 있다. 저장은 이 브라우저에만 된다.
-import { cleanUps, powers } from './upgrades.js?v=6e85b92e';
+import { cleanUps, powers } from './upgrades.js?v=077846d4';
 export const TUBES = [
   { id: 'donut', icon: '🍩', name: '도넛 튜브', price: 0, grip: 0, desc: '많이 미끄러워요', base: 0xe9b36c, top: 0xff7fb6, dots: [0xffffff, 0xffe14d, 0x59d0ff, 0x8be36b] },
   { id: 'melon', icon: '🍉', name: '수박 튜브', price: 2000, grip: 0.7, desc: '조금 덜 미끄러워요', base: 0x2f9e44, top: 0xff5a5f, dots: [0x222222] },

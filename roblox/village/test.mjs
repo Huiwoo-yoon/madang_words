@@ -2,12 +2,12 @@
 import assert from 'node:assert';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { buildHome, CELL } from './home.js?v=6e85b92e';
-import { Pals, GREETS, LONG, SAY, cleanSay, saying, tagOf } from './pals.js?v=6e85b92e';
-import { dayAt, seasonAt, DAY } from './sky.js?v=6e85b92e';
-import { houseOf, ROOFS, OUTS } from './paint.js?v=6e85b92e';
-import { PARTS, cleanLook, mine, keep, savedLook } from '../look.js?v=6e85b92e';
-import { build, Walker, DT, REACH } from './town.js?v=6e85b92e';
+import { buildHome, CELL } from './home.js?v=077846d4';
+import { Pals, GREETS, LONG, SAY, cleanSay, saying, tagOf } from './pals.js?v=077846d4';
+import { dayAt, seasonAt, DAY } from './sky.js?v=077846d4';
+import { houseOf, ROOFS, OUTS } from './paint.js?v=077846d4';
+import { PARTS, cleanLook, mine, keep, savedLook } from '../look.js?v=077846d4';
+import { build, Walker, DT, REACH } from './town.js?v=077846d4';
 const read = (f) => readFileSync(new URL('../../' + f, import.meta.url), 'utf8'), list = vm.createContext({}); vm.runInContext(read('games.js') + ';globalThis.R = GAME_ROOMS; globalThis.L = [ROBLOX_GAMES, BLOCK_GAMES, MINIGAMES, GAMES.filter((g) => !g.tab)];', list);
 const rooms = list.R, count = (r) => r.reduce((n, q) => n + q.games.length, 0), area = ({ land: l }) => (l.x1 - l.x0) * (l.z1 - l.z0);
 

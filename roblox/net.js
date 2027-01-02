@@ -1,5 +1,5 @@
 // 온라인 협동: Supabase Realtime broadcast. 방장이 게임을 계산하고 손님은 버튼만 보낸다.
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=6e85b92e';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=077846d4';
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/+esm';
 const ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 헷갈리는 글자(I, L, O, 0, 1) 제외
 let client;

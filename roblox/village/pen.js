@@ -1,7 +1,7 @@
 // 마을의 꼬꼬 우리: '꼬꼬 키우기'에서 키우는 아이가 우리 안을 돌아다닌다. 저장은 읽기만 하고 바꾸지 않는다
 import * as THREE from 'three';
-import { bird, egg } from '../pet/bird.js?v=6e85b92e';
-import { KINDS, STAGES, load, catchUp, troubles, stageOf, grown } from '../pet/pet.js?v=6e85b92e';
+import { bird, egg } from '../pet/bird.js?v=077846d4';
+import { KINDS, STAGES, load, catchUp, troubles, stageOf, grown } from '../pet/pet.js?v=077846d4';
 
 const SCALE = [0.75, 0.75, 0.8, 0.85], FAR = 60; // SCALE: 달걀, 병아리, 중병아리, 닭
 export function bubble(text) { // 말풍선. 길면 줄을 바꾼다 (띄어쓴 곳에서, 없으면 글자에서)

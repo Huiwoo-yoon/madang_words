@@ -1,19 +1,19 @@
 // 블록 마을: 걸어 다니다가 문 앞에서 들어간다. 놀이를 마치고 첫 화면으로 돌아오면 hub.js가 다시 이리로 보내 준다
-import { joystick } from '../pad.js?v=6e85b92e';
-import { build, Walker, DT } from './town.js?v=6e85b92e';
-import { HomeView } from './homeview.js?v=6e85b92e';
-import { buildHome } from './home.js?v=6e85b92e';
-import { initStore } from './store.js?v=6e85b92e';
-import { houseOf } from './paint.js?v=6e85b92e';
-import { dayAt, seasonAt, SEASON, DAY } from './sky.js?v=6e85b92e';
-import { palPet, myPet } from './pen.js?v=6e85b92e';
-import { Pals, GREETS, REST, cleanSay, tagOf } from './pals.js?v=6e85b92e';
-import { openRoom } from '../net.js?v=6e85b92e';
-import { View } from './view.js?v=6e85b92e';
-import { CHARS } from '../view.js?v=6e85b92e';
-import { sfx, unlock, setMuted, muted } from '../sound.js?v=6e85b92e';
-import { savedLook } from '../look.js?v=6e85b92e';
-import { initDress } from '../dress.js?v=6e85b92e';
+import { joystick } from '../pad.js?v=077846d4';
+import { build, Walker, DT } from './town.js?v=077846d4';
+import { HomeView } from './homeview.js?v=077846d4';
+import { buildHome } from './home.js?v=077846d4';
+import { initStore } from './store.js?v=077846d4';
+import { houseOf } from './paint.js?v=077846d4';
+import { dayAt, seasonAt, SEASON, DAY } from './sky.js?v=077846d4';
+import { palPet, myPet } from './pen.js?v=077846d4';
+import { Pals, GREETS, REST, cleanSay, tagOf } from './pals.js?v=077846d4';
+import { openRoom } from '../net.js?v=077846d4';
+import { View } from './view.js?v=077846d4';
+import { CHARS } from '../view.js?v=077846d4';
+import { sfx, unlock, setMuted, muted } from '../sound.js?v=077846d4';
+import { savedLook } from '../look.js?v=077846d4';
+import { initDress } from '../dress.js?v=077846d4';
 
 const $ = (id) => document.getElementById(id), C = $('c'), IDS = Object.keys(CHARS), AT = 'village.at', from = sessionStorage.getItem(AT) || '', [inside, host] = from.split(':'); // 'inside'는 내 집 안, 'inside:<아이디>'는 친구 집 안
 // 우리 마당 모임: { me, g: 모임 또는 null, members }. 못 읽으면 친구 없이 연다

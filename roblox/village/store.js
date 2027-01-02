@@ -1,5 +1,5 @@
 // 마을 상점: 집 바깥 색과 미니룸 물건. 모두 우리 마당의 미니룸(room)에 저장되고, 물건을 놓는 것은 미니룸 꾸미기에서 한다
-import { ROOFS, OUTS } from './paint.js?v=6e85b92e';
+import { ROOFS, OUTS } from './paint.js?v=077846d4';
 
 const css = (n) => '#' + n.toString(16).padStart(6, '0'), picture = (c) => { const q = document.createElement('canvas'); q.width = 48; q.height = 48; q.getContext('2d').drawImage(c, 0, 0, 48, 48, 0, 0, 48, 48); return `<img alt="" src="${q.toDataURL()}">`; };
 const TABS = [

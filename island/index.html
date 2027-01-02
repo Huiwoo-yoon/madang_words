@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>무인도 탈출</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;600&display=swap">
+<style>
+:root{--deep:#07333d;--deep2:#0d4653;--line:#2b6672;--sand:#ffe9b8;--ink:#fdf6e3;--dim:#b9d3d1;--hot:#ff6b4a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden}
+body{color-scheme:dark;background:#0b6e7f;color:var(--ink);font:16px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+h1,h2,h3,.t{font-family:"Do Hyeon","IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}
+p{margin:0}
+button{font:600 16px/1.2 "IBM Plex Sans KR",system-ui,sans-serif;color:inherit;border:0;border-radius:12px;min-height:44px;padding:8px 14px;background:var(--line);cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sand);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.go{background:var(--hot);color:#2a0b03}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.full{position:fixed;inset:0;z-index:10;overflow:hidden;background:#f79a62}
+.full>svg{position:absolute;inset:0;width:100%;height:100%}
+.full .txt{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:max(9vh,28px) 20px max(4vh,20px)}
+.full h1{font-size:clamp(48px,14vw,84px);color:#4a1430}
+.full .sub{color:#4a1430;font-weight:600;margin-top:10px}
+.full .btns{display:grid;gap:10px;width:min(320px,100%)}
+.full .btns button{min-height:54px;font-size:18px}
+.full .btns .alt{background:#07333d;color:var(--ink)}
+.full .how{font-size:14px;color:#e4f5f1;margin-top:4px}
+@media(max-height:520px){.full .txt{padding-block:14px}.full h1{font-size:44px}}
+</style>
+<section class="full" id="start">
+<svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd489"/><stop offset="1" stop-color="#f77f5c"/></linearGradient><linearGradient id="se" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f9a9c"/><stop offset="1" stop-color="#073b48"/></linearGradient></defs>
+<rect x="-600" width="1600" height="460" fill="url(#sk)"/><circle cx="292" cy="392" r="74" fill="#fff0b5"/>
+<path d="M-600 330q90-40 190-8t190-10 170 12 130-22 150 18 190-16 300 14 280-6v40H-600z" fill="#ffb176" opacity=".6"/>
+<path d="M-600 458h1600v342H-600z" fill="url(#se)"/>
+<path d="M230 474h124M246 490h92M262 508h60M276 528h34" stroke="#ffe3a0" stroke-width="6" stroke-linecap="round" opacity=".8"/>
+<path d="M10 462q34-78 78-92 26-8 44 22 20-20 46 4 28 26 44 66z" fill="#7a3f5c"/><path d="M88 370q26-8 44 22-10 30-4 70H94q14-46-6-92z" fill="#5c2c4c"/>
+<path d="M-60 566q60-62 190-66 130-2 200 60 20 22-10 34-190 40-360 6-40-10-20-34z" fill="#c98a55"/><path d="M-60 556q60-62 190-66 130-2 200 60 14 20-10 28-190 34-360 4-36-8-20-26z" fill="#ffdc97"/>
+<path d="M118 520q-14-92 26-182l14 4q-30 86-10 180z" fill="#6a3340"/><path d="M142 520q-14-90 16-178l-6-2q-30 88-14 182z" fill="#a4573f"/>
+<g fill="#1d5a4c"><path d="M152 344q-60-44-116 10 62-22 116-2z"/><path d="M152 344q-52-4-84 58 40-40 88-50z"/><path d="M152 344q68-40 114 20-52-26-112-12z"/><path d="M152 344q48 6 68 70-28-48-72-62z"/></g>
+<g fill="#2f8560"><path d="M152 344q-28-60-88-54 52 14 84 58z"/><path d="M152 344q30-62 88-46-54 8-82 50z"/></g>
+<circle cx="146" cy="352" r="8" fill="#5a2a22"/><circle cx="160" cy="354" r="8" fill="#7a3b28"/>
+<g transform="translate(216 512)"><ellipse cx="6" cy="34" rx="26" ry="6" fill="#c98a55"/><path d="M-10 10h20l4 24h-28z" fill="#ff6b4a"/><path d="M2 10h8l4 24H4z" fill="#cf4630"/><circle cy="0" r="11" fill="#f2bd8e"/><path d="M-20-3q20-8 40 0l-8-4q-2-12-12-12t-12 12z" fill="#f7e2a5"/><path d="M10 14l16-26" stroke="#f2bd8e" stroke-width="6" stroke-linecap="round"/></g>
+<g transform="translate(34 520)"><path d="M0 20l56-12 4 10-56 14z" fill="#7a4633"/><path d="M6 6l48 6-2 10-48-6z" fill="#a4643f"/></g>
+<path d="M-600 640q50-14 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0" fill="none" stroke="#5fc6bd" stroke-width="4" opacity=".35"/>
+</svg>
+<div class="txt"><div><h1>무인도 탈출</h1><p class="sub">집을 짓고, 섬을 탈출하고, 다시 돌아오세요</p></div>
+<div class="btns"><button class="go" id="bNew" disabled>섬을 불러오는 중</button><button class="alt" id="bCont" hidden>이어하기</button><button class="alt" onclick="Escape.go()">🏠 블록 마당 <b id="gems"></b></button>
+<p class="how">왼쪽을 끌어 이동, 오른쪽을 끌어 시점 회전<br>키보드는 방향키와 스페이스, Q와 R로 회전, C는 가방</p></div></div>
+</section>
+
+<style>
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#start.live{background:none}#start.live>svg{display:none}#start.live .txt{background:linear-gradient(#fff3d2d9,#fff3d200 38%,#07333d00 62%,#07333de6)}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none;padding:12px}
+#hud button{pointer-events:auto}
+#top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+#bars{display:grid;gap:5px;width:min(46vw,190px);background:#07333dd9;border-radius:14px;padding:9px 11px}
+.bar{display:grid;grid-template-columns:42px minmax(0,1fr);gap:6px;align-items:center;font-size:13px;line-height:1.2}
+.bar i{height:9px;border-radius:9px;background:#03222a;overflow:hidden;display:block}
+.bar b{display:block;height:100%;border-radius:9px}
+.bar.low i{box-shadow:0 0 0 2px var(--hot)}
+#right{display:flex;gap:8px;align-items:flex-start}
+#clock{background:#07333dd9;border-radius:14px;padding:7px 12px;text-align:center;font-size:13px;line-height:1.25}
+#clock .t{font-size:21px;display:block}#clock span{display:block}#coin{color:var(--sand);font-weight:600}
+#snd,#home{padding:0;width:44px;background:#07333dd9}
+#obj{display:flex;gap:9px;align-items:center;margin-top:8px;background:#07333dd9;border-radius:14px;padding:7px 12px;width:fit-content;max-width:min(100%,430px);font-size:14px;line-height:1.35}
+#arr{flex:none;width:22px;height:22px}
+#toast{word-break:keep-all;text-wrap:balance;margin:10px auto 0;width:fit-content;max-width:min(92%,420px);background:var(--sand);color:#3b2413;font-weight:600;font-size:15px;border-radius:12px;padding:8px 14px;text-align:center;transition:opacity .25s}
+#acts{position:fixed;right:16px;bottom:22px;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+#bag{background:#07333de6;min-height:52px;padding-inline:18px}
+#act{width:104px;height:104px;border-radius:50%;font-size:16px;padding:8px;word-break:keep-all;box-shadow:0 6px 0 #a53a22;touch-action:none}
+#act:active{transform:translateY(4px);box-shadow:0 2px 0 #a53a22}
+#act:disabled{background:#07333db0;color:var(--dim);opacity:1;box-shadow:none}
+</style>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="c" aria-label="무인도 게임 화면"></canvas>
+<div id="hud" hidden>
+<div id="top"><div id="bars">
+<div class="bar"><span>체력</span><i><b id="hp" style="background:#ff6b4a"></b></i></div>
+<div class="bar"><span>배고픔</span><i><b id="fd" style="background:#ffc658"></b></i></div>
+<div class="bar"><span>목마름</span><i><b id="wt" style="background:#5fd0e6"></b></i></div></div>
+<div id="right"><div id="clock"><span class="t" id="day"></span><span id="ph"></span><span id="coin"></span></div>
+<button id="home" aria-label="블록 마당으로 나가기" onclick="Escape.go()">🏠</button><button id="snd" aria-label="소리 켜고 끄기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path id="on" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/><path id="off" d="M17 9l5 6M22 9l-5 6"/></svg></button></div></div>
+<div id="obj"><svg id="arr" viewBox="0 0 24 24"><path d="M12 2l7 18-7-4-7 4z" fill="#ff6b4a"/></svg><span id="otx"></span></div>
+<div id="toast" role="status" style="opacity:0"></div>
+<div id="acts"><button id="bag">가방·제작</button><button id="act" class="go" disabled>행동</button></div>
+</div>
+
+<style>
+#sheet{position:fixed;inset:0;z-index:6;background:#03222a99;display:flex;align-items:flex-end;justify-content:center}
+#box{width:min(620px,100%);max-height:86%;display:flex;flex-direction:column;background:var(--deep);border-radius:22px 22px 0 0;padding:16px 16px 20px}
+#box header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+#box h2{font-size:26px;word-break:keep-all}#x{flex:none}
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+#tabs button{background:var(--deep2);padding-inline:4px}#tabs [aria-pressed=true]{background:var(--sand);color:#3b2413}
+#body{overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--deep2)}
+.row:first-child{border-top:0}.row h3{font-size:19px}.row p{font-size:14px;color:var(--dim);line-height:1.4}
+#rq,.inp{width:100%;min-height:46px;border-radius:12px;border:2px solid var(--line);background:#03222a;color:var(--ink);font:16px "IBM Plex Sans KR",system-ui,sans-serif;padding:8px 14px;user-select:text;-webkit-user-select:text;touch-action:auto;}#rq{margin-top:10px}#rq:focus,.inp:focus{outline:none;border-color:var(--sand)}#gs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}#gs button{padding:6px 12px;background:var(--deep2)}#gs [aria-pressed=true]{background:var(--sand);color:#3b2413}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ms{text-align:center;min-height:1.6em;margin-top:10px}
+.two{display:flex;gap:6px}.two button{padding-inline:11px}
+.row svg{width:44px;height:44px}
+.need{display:flex;flex-wrap:wrap;gap:3px 10px;font-size:14px}.need .no{color:#ffa48d}
+.pg{background:var(--sand);color:#3b2413;border-radius:10px;padding:12px 14px;margin-top:10px;font-size:15px}
+#map{width:100%;max-width:340px;aspect-ratio:1;display:block;margin:0 auto}
+#fish{position:relative;height:56px;border-radius:14px;background:#03222a;margin:16px 0;overflow:hidden}#fish i{position:absolute;inset-block:0;background:#5fd0a0}#fish b{position:absolute;inset-block:0;width:6px;margin-left:-3px;background:var(--hot)}
+#dial{display:grid;grid-template-columns:repeat(3,72px);gap:14px;justify-content:center;margin:16px 0}
+#dial div{display:grid;gap:6px;text-align:center}#dial .t{font-size:52px;background:#03222a;border-radius:12px;padding:8px 0}
+#box .go.w{width:100%;min-height:52px}
+@media(min-width:700px){#sheet{align-items:center}#box{border-radius:22px}}
+#end .btns .alt{background:#0d4653}#end h1{font-size:clamp(38px,11vw,64px)}
+#end{background:#ffb068;color:#4a1430}#end.dead{background:#07333d}#end.dead h1,#end.dead p{color:var(--ink)}
+#end p{max-width:26em;word-break:keep-all}
+</style>
+<div id="sheet" hidden><div id="box" role="dialog" aria-modal="true"><header><h2 id="ttl"></h2><button id="x">닫기</button></header><div id="tabs"></div><div id="body"></div></div></div>
+<section class="full" id="end" hidden><svg viewBox="0 0 400 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g id="endart"></g></svg><div class="txt"><div><h1 id="eT"></h1><p class="sub" id="eP" style="margin-inline:auto"></p></div><div class="btns"><button class="go" id="eA"></button><button class="alt" id="eB">처음부터 다시</button></div></div></section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<!-- 블록 마당 계정 연결: 로그인 확인, 저장, 에메랄드·트로피 (../escape.js) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script src="../api.js"></script>
+<script src="../escape.js?v=20270102a"></script>
+<script>Escape.boot({ game: 'island', keys: ['island-escape-v1', 'island-escape-v1-dawn'], level: (s) => Object.values(s.esc || {}).reduce((a, b) => a + b, 0), scripts: ['view3d.js?v=20270102a', 'game.js?v=20270102a'] });</script>
+</body></html>

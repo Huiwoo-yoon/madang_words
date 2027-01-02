@@ -1,6 +1,6 @@
 // 게임 규칙과 물리. 화면과 무관해서 node로도 돌릴 수 있다 (test.mjs).
-import { powers } from './upgrades.js?v=6e85b92e';
-import { courses, obstacleAt, RAFT_R } from './course.js?v=6e85b92e';
+import { powers } from './upgrades.js?v=077846d4';
+import { courses, obstacleAt, RAFT_R } from './course.js?v=077846d4';
 
 export const DT = 1 / 60;
 const THRUST = 8.5, DRAG = 0.8, CURRENT = 0.9, GRAVITY = 18;

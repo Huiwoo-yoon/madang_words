@@ -1,7 +1,7 @@
 // 숨바꼭질 상점: 도구, 알바 5가지, 업그레이드 20가지. 화면과 무관해서 node로도 돌릴 수 있다.
 // 돈과 환생은 뿡뿡 튜브와 한 지갑(purse)을 쓰고, 나머지는 'ppung.hide'에 저장한다.
-import { Wallet as Purse, albaMax, cut, levelsCost, num } from '../economy.js?v=6e85b92e';
-export { won, albaMax, cut } from '../economy.js?v=6e85b92e';
+import { Wallet as Purse, albaMax, cut, levelsCost, num } from '../economy.js?v=077846d4';
+export { won, albaMax, cut } from '../economy.js?v=077846d4';
 const soft = (L, max) => (max * L) / (L + 10); // 끝없이 오르지만 max는 넘지 않는다 (너무 세지면 놀이가 망가지는 것)
 const more = (step, base = 1) => (L) => base * (1 + step * L), plus = (step, base = 0) => (L) => base + step * L, upTo = (max, base = 1) => (L) => base * (1 + soft(L, max));
 const x = (v) => `${+v.toFixed(2)}배`, sec = (v) => `${+v.toFixed(1)}초`, m = (v) => `${+v.toFixed(1)}m`, pc = (v) => `${+(v * 100).toFixed(1)}%`, n1 = (v) => `${+v.toFixed(1)}개`, cash = (v) => `💰${Math.round(v).toLocaleString('ko-KR')}`;

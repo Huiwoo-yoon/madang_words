@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>블록 감옥 대탈출</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#111;color:#fff;font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{display:block}
+#view{position:fixed;inset:0;touch-action:none}
+.panel{background:rgba(12,14,18,.78);border:3px solid #555;box-shadow:inset 0 0 0 2px #222;padding:8px 12px}
+#goal{position:fixed;left:10px;top:10px;max-width:min(340px,52vw);font-size:14px;line-height:1.5}
+#inv{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:4px}
+.slot{width:54px;height:54px;border:3px solid #777;background:rgba(0,0,0,.55);font-size:11px;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.2}
+.slot .ic{font-size:22px}.slot{position:relative;padding:0;margin:0;font-weight:700}.slot i{position:absolute;left:3px;top:0;font:10px sans-serif;color:#ccc}.slot em{position:absolute;right:3px;bottom:0;font:bold 12px sans-serif}.slot.on{border-color:#ffe066;background:rgba(90,75,0,.6)}
+#map{position:fixed;right:10px;top:10px;width:160px;height:auto;cursor:pointer;border:3px solid #555;background:#000;image-rendering:pixelated}
+#map.big{width:min(88vw,calc(88vh*var(--r,.78)));right:50%;top:50%;transform:translate(50%,-50%);z-index:3}
+#cross{position:fixed;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;mix-blend-mode:difference}
+#cross:before{left:8px;top:0;width:2px;height:18px}#cross:after{top:8px;left:0;height:2px;width:18px}
+#hint{position:fixed;left:50%;top:58%;transform:translateX(-50%);font-size:15px;white-space:nowrap;text-shadow:0 2px 3px #000;pointer-events:none}
+#msg{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);width:max-content;max-width:86vw;text-align:center;display:none}
+#alert{position:fixed;left:50%;top:32%;transform:translateX(-50%);width:180px;display:none;text-align:center;font-weight:700;text-shadow:0 2px 3px #000}
+#bar{height:10px;border:2px solid #fff;margin-top:4px}#fill{height:100%;background:#ff4438;width:0}
+.screen{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:5}
+.box{max-width:520px;width:88vw;max-height:90vh;overflow:auto;padding:20px;line-height:1.65}
+h1{margin:0 0 10px;font-size:28px;text-shadow:3px 3px #000}
+button{font:inherit;font-weight:700;color:#fff;background:#6b6f76;border:3px solid;border-color:#aaa #333 #333 #aaa;padding:9px 16px;margin:4px;cursor:pointer}
+button:active{border-color:#333 #aaa #aaa #333}
+.hidden{display:none!important}
+#touch button{position:fixed;width:66px;height:66px;border-radius:8px;opacity:.75;z-index:2;touch-action:none}
+#stick{position:fixed;left:24px;bottom:84px;width:120px;height:120px;border:3px solid #fff8;border-radius:50%;z-index:2;touch-action:none}
+#knob{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#fff8}
+@media(max-width:640px){#map{width:96px}.slot{width:38px;height:44px}.slot .ic{font-size:18px}#goal{font-size:12px}}
+#fx{position:fixed;left:10px;bottom:84px;font-size:13px;line-height:1.6;text-shadow:0 1px 3px #000;pointer-events:none}
+.wide{max-width:880px;width:94vw;box-sizing:border-box}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.card{display:flex;gap:10px;align-items:center;text-align:left;background:#2c3038;border:2px solid #4a4f59;padding:8px;font-size:13px;line-height:1.35}
+.card .ic{font-size:26px;width:32px;text-align:center;flex:none}.card .tx{flex:1;min-width:0}.card button{flex:none;margin:0;padding:6px 9px;font-size:13px}
+.card b{font-size:14px}.card small{color:#ffe066}button:disabled{opacity:.4;cursor:default}
+#lvls{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px}#lvls button{margin:0;padding:10px 0}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:10px}.head h1{margin:0 auto 0 0;font-size:22px}
+.sel{outline:3px solid #ffe066}
+#menuB{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:2;padding:5px 12px;font-size:13px}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div id="goal" class="panel"></div>
+<canvas id="map"></canvas>
+<button id="menuB">☰ 메뉴 (P)</button>
+<div id="cross"></div><div id="hint"></div>
+<div id="alert">⚠ 발각 중!<div id="bar"><div id="fill"></div></div></div>
+<div id="fx"></div>
+<div id="msg" class="panel"></div>
+<div id="inv"></div>
+<div id="touch" class="hidden">
+ <div id="stick"><div id="knob"></div></div>
+ <button id="tAct" style="right:18px;bottom:90px">행동</button>
+ <button id="tJump" style="right:94px;bottom:90px">점프</button>
+ <button id="tSneak" style="right:18px;bottom:166px">살금</button>
+ <button id="tBag" style="right:94px;bottom:166px">가방</button>
+</div>
+<div id="start" class="screen"><div class="box panel wide">
+ <h1>⛏ 블록 감옥 대탈출</h1>
+ <p>30개의 거대한 감옥을 차례로 탈출하세요. 감옥과 알바에서 코인을 모아 업그레이드하고, 아이템으로 경비를 따돌리세요.</p>
+ <p><b>PC</b>: WASD 이동 · 마우스 시점 · 스페이스 점프 · Shift 살금살금 · 클릭/E 상호작용(벽 파기는 누르고 있기) · 1~8 아이템 · I 가방 · M 지도 · P 메뉴<br>
+ <b>휴대폰</b>: 왼쪽 원으로 이동 · 화면을 끌어 시점 · 오른쪽 버튼</p>
+ <div class="head"><b>난이도</b><span id="diffs"></span><button id="shop0">🛒 상점</button><button id="job0">💼 알바</button><b id="coin0"></b><button onclick="Escape.go()">🏠 블록 마당 <span id="gems"></span></button></div>
+ <div id="lvls"></div>
+</div></div>
+<div id="menu" class="screen hidden"><div class="box panel" style="max-width:300px;text-align:center"><h1>일시정지</h1>
+ <button id="mGo">계속하기</button><button id="mBag">🎒 가방</button><button id="mShop">🛒 상점</button><button id="mJob">💼 알바</button><button id="mCell">독방으로 돌아가기</button><button id="mRe">레벨 다시 시작</button><button id="mLv">레벨 선택</button><button onclick="Escape.go()">🏠 블록 마당</button></div></div>
+<div id="shop" class="screen hidden"><div class="box panel wide"><div class="head"><h1 id="shT"></h1><b id="shC"></b><button id="tabU">업그레이드 20</button><button id="tabI">아이템 30</button><button id="shX">닫기</button></div><div id="shG" class="grid"></div></div></div>
+<div id="pad" class="screen hidden"><div class="box panel" style="max-width:260px;text-align:center">
+ <b>교도소장실 비밀번호</b><div id="code" style="font-size:34px;letter-spacing:8px;margin:8px">____</div>
+ <div id="keys"></div>
+</div></div>
+<style>
+#shop .head,#job .head{position:sticky;top:-20px;background:#14171d;padding:8px 0;z-index:1}
+#jobA{position:relative;min-height:300px;touch-action:manipulation}
+#jobA .g{display:grid;gap:6px;max-width:420px;margin:0 auto}
+#jobA .g button{margin:0;height:74px;font-size:30px;padding:0}
+#jobInfo{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px}
+#jobA .big{font-size:64px;text-align:center;line-height:1.3;min-height:84px}
+#track{position:relative;height:46px;background:#333;border:3px solid #777;margin:30px 0}#zone{position:absolute;top:0;bottom:0;background:#3a3}#brk{position:absolute;top:3px;width:30px;height:40px;background:#c65a3a}
+</style>
+<div id="job" class="screen hidden"><div class="box panel wide"><div class="head"><h1 id="jT">💼 알바</h1><b id="jC"></b><button id="jX">닫기</button></div><div id="jobInfo"></div><div id="jobA"></div></div></div>
+<div id="end" class="screen hidden"><div class="box panel"><h1 id="endT"></h1><p id="result"></p><button id="eNext">다음 레벨 ▶</button><button id="eShop">🛒 상점</button><button id="eJob">💼 알바</button><button id="eLv">레벨 선택</button></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- 블록 마당 계정 연결: 로그인 확인, 저장, 에메랄드·트로피 (../escape.js) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script src="../api.js"></script>
+<script src="../escape.js?v=20270102a"></script>
+<script>Escape.boot({ game: 'prison', keys: ['block-prison-save-1'], level: (p) => Math.max(0, ...Object.keys(p.best || {})), scripts: ['game.js?v=20270102a'] });</script>
+</body>
+</html>
