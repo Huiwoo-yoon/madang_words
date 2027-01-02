@@ -1,7 +1,7 @@
 // 마을의 꼬꼬 우리: '꼬꼬 키우기'에서 키우는 아이가 우리 안을 돌아다닌다. 저장은 읽기만 하고 바꾸지 않는다
 import * as THREE from 'three';
-import { bird, egg } from '../pet/bird.js?v=077846d4';
-import { KINDS, STAGES, load, catchUp, troubles, stageOf, grown } from '../pet/pet.js?v=077846d4';
+import { bird, egg } from '../pet/bird.js?v=015fdb33';
+import { KINDS, STAGES, load, fresh as never, catchUp, troubles, stageOf, grown } from '../pet/pet.js?v=015fdb33';
 
 const SCALE = [0.75, 0.75, 0.8, 0.85], FAR = 60; // SCALE: 달걀, 병아리, 중병아리, 닭
 export function bubble(text) { // 말풍선. 길면 줄을 바꾼다 (띄어쓴 곳에서, 없으면 글자에서)
@@ -12,7 +12,7 @@ export function bubble(text) { // 말풍선. 길면 줄을 바꾼다 (띄어쓴 
 }
 // 내 꼬꼬의 지금 모습. share: 모임 친구에게 보여 줄 것 (단계와 종류만. 지어 준 이름은 넣지 않는다)
 export function myPet() {
-  const fresh = !localStorage.getItem('ppung.pet'), s = load(localStorage, Date.now(), () => 0); catchUp(s, Date.now()); const bad = troubles(s)[0], name = s.stage ? s.name || KINDS[s.kind].name : '달걀';
+  const fresh = never(localStorage), s = load(localStorage, Date.now(), () => 0).list.filter((p) => p.sp === 'hen').reduce((a, b) => (b.stage > a.stage ? b : a)); /* 제일 많이 자란 닭 */ catchUp(s, Date.now()); const bad = troubles(s)[0], name = s.stage ? s.name || KINDS[s.kind].name : '달걀';
   const now = fresh ? '달걀을 품어 볼까요?' : s.ready ? (s.stage ? '알을 낳으려고 해요!' : '곧 태어나요!') : bad ? `${bad.icon} ${bad.say}` : s.asleep ? '💤 쿨쿨' : '', say = `${s.stage ? `${name} (${stageOf(s).name})` : name}${now ? ` · ${now}` : s.stage ? ' · 기분이 좋아요!' : ' · 따뜻하게 품고 있어요'}`;
   return { stage: s.stage, kind: s.kind, crack: s.ready ? 3 : Math.floor(grown(s) * 3), asleep: s.asleep, still: s.ready || !!bad || s.asleep, now, say, share: fresh ? null : { stage: s.stage, kind: s.kind } };
 }

@@ -59,6 +59,7 @@ export const sfx = {
   // 바다 싸움터
   throw: () => tone(320, 760, 0.13, 'sine', 0.25), smack: () => { tone(260, 90, 0.13, 'square', 0.25); splash(0.15); }, plop: () => splash(0.12), boom: () => { tone(120, 35, 0.6, 'sawtooth', 0.4); splash(0.8); },
   bite: () => { tone(900, 1300, 0.09, 'square', 0.2); tone(900, 1300, 0.09, 'square', 0.2, 0.13); }, leap: () => { splash(0.7); tone(180, 620, 0.4, 'sawtooth', 0.18); }, punch: () => tone(190 + Math.random() * 60, 80, 0.09, 'square', 0.32),
+  bark: (big) => { for (let i = 0; i < 2; i++) tone(big ? 420 : 760, big ? 170 : 380, 0.11, 'sawtooth', 0.16, i * 0.2); }, // 멍멍
   chirp: (big) => { for (let i = 0; i < 2; i++) big ? tone(520, 380 + i * 160, 0.16, 'triangle', 0.22, i * 0.19) : tone(2300, 3300, 0.08, 'sine', 0.2, i * 0.13); }, // 삐약, 꼬꼬
   giggle: () => { for (let i = 0; i < 4; i++) tone(760 - i * 50, 980 - i * 60, 0.07, 'triangle', 0.2, i * 0.1); }, // 킥킥킥
   thunder: () => { tone(90, 30, 1.4, 'sawtooth', 0.3); splash(0.6); }, wind: () => splash(0.3),

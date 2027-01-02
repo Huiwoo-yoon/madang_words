@@ -1,9 +1,9 @@
 // node fishing/test.mjs — 낚시터 규칙을 화면 없이 확인
 import assert from 'node:assert';
-import { Lake, FISH, RODS, PLACES, HOLE, DT, land } from './fishing.js?v=077846d4';
-import { ICE, FOOD, Sea, LUNCH } from '../sea/sea.js?v=077846d4';
-import { Friends, startAt, MOST, GONE } from './friends.js?v=077846d4';
-import { Wallet } from '../economy.js?v=077846d4';
+import { Lake, FISH, RODS, PLACES, HOLE, DT, land } from './fishing.js?v=015fdb33';
+import { ICE, FOOD, Sea, LUNCH } from '../sea/sea.js?v=015fdb33';
+import { Friends, startAt, MOST, GONE } from './friends.js?v=015fdb33';
+import { Wallet } from '../economy.js?v=015fdb33';
 
 const run = (l, sec) => { for (let i = 0; i < sec * 60; i++) l.step(); }, pull = (l) => { while (l.me.fish.st !== 'bite') l.step(); assert.equal(l.rod(), 'leap'); };
 { // 던지고 → 물고 → 때려서 잡는다. 아이템 10가지와 생선이 모두 나온다. 안 때리면 도망간다

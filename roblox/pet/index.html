@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>꼬꼬 키우기 - 블록 마당</title>
+<title>동물 키우기 - 블록 마당</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐥</text></svg>">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
-<link rel="stylesheet" href="../style.css?v=077846d4">
-<link rel="stylesheet" href="style.css?v=077846d4">
+<link rel="stylesheet" href="../style.css?v=015fdb33">
+<link rel="stylesheet" href="style.css?v=015fdb33">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js"}}</script>
 </head>
 <body>
-<canvas id="c" aria-label="닭장 안의 꼬꼬"></canvas>
+<canvas id="c" aria-label="우리 안의 동물"></canvas>
 
 <div id="hud" hidden>
   <header id="top">
@@ -20,20 +20,28 @@
     <button id="album">📖 앨범</button>
   </header>
   <div id="needs"></div>
+  <nav id="turn"><button id="prev" aria-label="앞 동물">◀</button><div id="dots"></div><button id="next" aria-label="다음 동물">▶</button></nav>
   <div id="help" hidden role="alert"><b>⏸ 잠깐 멈췄어요</b><span id="helpSay"></span><small>돌봐 주면 시간이 다시 흘러요</small></div>
   <div id="care">
     <div id="temp"><button data-do="cool">❄️<small>시원하게</small></button><div id="gauge"><b id="deg"></b><div id="bar"><i id="zone"></i><u id="pin"></u></div><small id="degSay"></small></div><button data-do="warm">🔥<small>따뜻하게</small></button></div>
     <div id="acts"><button data-do="water">💧<small>물</small></button><button data-do="food">🌾<small>모이</small></button><button data-do="clean">🧹<small>치우기</small></button><button data-do="love">🤚<small>쓰다듬기</small></button><button data-do="sleep">💤<small>재우기</small></button></div>
+    <button id="extra" class="go" hidden></button>
     <button id="open" class="go" hidden></button>
+    <button id="adopt" class="go" hidden>🐶 강아지 데려오기</button>
   </div>
+</div>
+<div id="date" hidden>
+  <header><button id="home">🏠 집으로</button><b id="dateName"></b></header>
+  <div id="likes"><div><span>내 강아지</span><i><u></u></i><b></b></div><div><span>친구 강아지</span><i><u></u></i><b></b></div></div>
+  <footer><p id="why"></p><div id="plays"></div><button id="love" class="go" hidden>💞 둘이 신나게 놀기</button></footer>
 </div>
 <div id="toast" role="status"></div>
 
 <main id="menu">
   <section class="card">
     <a id="back" href="../">← 뿡뿡 튜브</a>
-    <h1>꼬꼬 키우기</h1>
-    <p>달걀을 따뜻하게 품어 주면<br>병아리가 태어나고, 닭으로 자라요!</p>
+    <h1>동물 키우기</h1>
+    <p>달걀을 품어 닭으로 키우고,<br>강아지를 데려와 친구네에 놀러 가요!</p>
     <p id="now"></p>
     <button class="go" id="start">돌보러 가기</button>
     <p id="safe">힘들어지면 시간이 저절로 멈춰요.<br>언제 다시 와도 괜찮아요 💛</p>
@@ -42,15 +50,22 @@
 </main>
 
 <div id="naming" class="over" hidden role="dialog" aria-label="이름 짓기">
-  <form class="card"><h1 id="nameTitle"></h1><p id="kindSay"></p><input id="nameIn" maxlength="8" autocomplete="off" aria-label="이름"><button class="go">이 이름으로!</button></form>
+  <form class="card"><h1 id="nameTitle"></h1><p id="kindSay"></p><input id="nameIn" maxlength="8" autocomplete="off" aria-label="이름"><button class="go">이 이름으로!</button><button type="button" id="retire" hidden>🚜 넓은 농장으로 보내기</button></form>
+</div>
+<div id="pick" class="over" hidden role="dialog" aria-label="강아지 데려오기">
+  <section class="card"><h1>어떤 강아지?</h1><div id="sexes"><button data-sex="f">암컷 <small>분홍 목걸이</small></button><button data-sex="m">수컷 <small>파랑 목걸이</small></button></div><div id="breeds"></div><button class="go" id="take">데려오기</button><button id="closePick">다음에</button></section>
+</div>
+<div id="pals" class="over" hidden role="dialog" aria-label="다른 집에 놀러 가기">
+  <section class="card"><h1>어디로 갈까?</h1><p id="palSay"></p><div id="palList"></div><button class="go" id="closePals">닫기</button></section>
 </div>
 <div id="book" class="over" hidden role="dialog" aria-label="앨범">
   <section class="card"><h1>앨범</h1><p id="bookSay"></p><div id="kinds"></div><ul id="list"></ul><button class="go" id="closeBook">닫기</button></section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../../config.js?v=077846d4"></script>
-<script src="../../api.js?v=077846d4"></script>
-<script src="../../roblox/account.js?v=077846d4"></script>
-<script>Roblox.boot('main.js?v=077846d4', '../../');</script>
+<script src="../../config.js?v=015fdb33"></script>
+<script src="../../api.js?v=015fdb33"></script>
+<script src="../../friends/fapi.js?v=015fdb33"></script>
+<script src="../../roblox/account.js?v=015fdb33"></script>
+<script>Roblox.boot('main.js?v=015fdb33', '../../');</script>
 </body>
 </html>

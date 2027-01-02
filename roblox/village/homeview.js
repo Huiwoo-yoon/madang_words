@@ -1,11 +1,11 @@
 // 내 집 화면: 두 벽이 있는 방을 비스듬히 내려다본다. 가구 자리는 home.js, 벽지와 물건 그림은 friends/isoroom.js
 import * as THREE from 'three';
-import { character } from '../view.js?v=077846d4';
-import { wash, stride } from '../hide/view.js?v=077846d4';
-import { Crowd } from './crowd.js?v=077846d4';
-import { Pet } from './pen.js?v=077846d4';
-import { wash as washAll } from '../pet/bird.js?v=077846d4';
-import { CELL, GAP } from './home.js?v=077846d4';
+import { character } from '../view.js?v=015fdb33';
+import { wash, stride } from '../hide/view.js?v=015fdb33';
+import { Crowd } from './crowd.js?v=015fdb33';
+import { Pet } from './pen.js?v=015fdb33';
+import { wash as washAll } from '../pet/bird.js?v=015fdb33';
+import { CELL, GAP } from './home.js?v=015fdb33';
 
 const SIZE = 0.72, FEET = 0.47, lam = (o) => new THREE.MeshLambertMaterial(o);
 const pix = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };

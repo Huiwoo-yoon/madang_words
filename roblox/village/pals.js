@@ -1,7 +1,7 @@
 // 마을에서 만나는 우리 마당 모임 친구들 (화면 없이 계산만). 저마다 자기 모습만 보낸다.
 // 이름은 보내지 않는다: 모임 번호와 아이디로 만든 표(tag)만 보내고, 받는 쪽이 자기가 가진 모임 명단에서 이름을 찾는다. 명단에 없는 사람은 보이지 않는다
-import { Friends } from '../fishing/friends.js?v=077846d4';
-import { cleanLook } from '../look.js?v=077846d4';
+import { Friends } from '../fishing/friends.js?v=015fdb33';
+import { cleanLook } from '../look.js?v=015fdb33';
 
 export const GREETS = ['👋 안녕!', '💗', '😆 하하하', '같이 놀자!', '우리 집에 놀러 와!', '따라와!', '고마워!', '잘 가!'], SAY = 3500, REST = 1000, LONG = 40; // SAY: 말풍선이 떠 있는 시간, REST: 다음 말까지(ms), LONG: 채팅 한 번의 글자 수
 // 채팅: 보낼 때도 받을 때도 한 줄로 다듬고 길이를 자른다. 어디에도 저장하지 않는다
